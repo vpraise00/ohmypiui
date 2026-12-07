@@ -24,7 +24,9 @@ const UI_DIR = path.resolve(here, "..", "dist");
 const APK_FILE = path.resolve(here, "..", "dist-android", "ompui.apk");
 const ANDROID_PACKAGE = "dev.ohmypiui.remote";
 const DOWNLOAD_TTL_MS = 10 * 60_000;
-const DOWNLOAD_MAX = 5;
+// A browser may ask for the file more than once per tap (navigation, then its download manager,
+// then retries), so the cap is a flood guard rather than a count of installs.
+const DOWNLOAD_MAX = 40;
 
 const MIME: Record<string, string> = {
 	".html": "text/html; charset=utf-8",
@@ -246,7 +248,9 @@ export async function startServer(opts: ServerOptions = {}) {
 		const hash = apk ? (apk.sha256.match(/.{1,8}/g) ?? []).join(" ") : "";
 		const install = apk
 			? `<div class="card"><b>1. 앱 설치</b><p class="muted">Android 10 이상 · ${mb} MB · 버전 ${VERSION}</p><a class="btn" href="/m/${esc(token)}/ompui.apk" download="ompui.apk">APK 내려받기</a>
-<p class="muted" style="margin-top:12px">내려받은 파일을 열어 설치합니다. 처음이면 “출처를 알 수 없는 앱 설치”를 이 브라우저에 한 번 허용해야 합니다.</p>
+<p class="muted" style="margin-top:12px">내려받은 파일을 열어 설치합니다. 처음에는 설정 화면이 열립니다. 거기서 <b>“이 출처 허용”</b>을 켜고 뒤로 가면 설치가 이어집니다.</p>
+<p class="muted">스위치가 꺼진 채 눌리지 않으면(갤럭시): 설정 › 보안 및 개인정보 보호 › <b>보안 위험 자동 차단</b>을 잠시 끄고 다시 시도하세요. 설치 후 다시 켜도 됩니다.</p>
+<p class="muted">브라우저가 “안전하지 않은 다운로드”라고 막으면 ‘계속’ 또는 ‘유지’를 누르세요. 같은 Wi-Fi 안에서 PC가 직접 보내는 파일입니다.</p>
 <p class="muted">파일 지문(SHA-256) — PC 화면에 표시된 값과 같은지 확인하세요.</p><div class="hash">${hash}</div></div>
 <div class="card"><b>2. PC에 연결</b><p class="muted">설치가 끝나면 아래 버튼으로 앱을 열고, PC 화면의 6자리 페어링 코드를 입력합니다.</p><a class="btn" href="${esc(open)}">앱에서 열기</a></div>`
 			: `<div class="card"><b>앱 파일이 아직 없습니다</b><p class="muted">PC에서 <code>npm run build:android</code>로 앱을 빌드하면 이 화면에서 내려받을 수 있습니다. 그 전에는 브라우저로 접속해 같은 화면을 쓸 수 있습니다.</p></div>`;
