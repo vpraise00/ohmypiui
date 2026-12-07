@@ -18,12 +18,16 @@ async function createWindow() {
 		electron: true,
 		demo: process.argv.includes("--demo") || process.env.OMPUI_DEMO === "1",
 		pickFolder,
+		// Notifications from the UI: flash the taskbar entry until the window gets focus.
+		attention: () => {
+			if (win && !win.isFocused()) win.flashFrame(true);
+		},
 	});
 	win = new BrowserWindow({
 		width: 1360,
 		height: 880,
-		minWidth: 900,
-		minHeight: 600,
+		minWidth: 420,
+		minHeight: 480,
 		backgroundColor: "#f6f5f2",
 		autoHideMenuBar: true,
 		title: "OhmyPiUI",
@@ -48,6 +52,7 @@ async function createWindow() {
 		}
 	});
 	await win.loadURL(server.url);
+	win.on("focus", () => win?.flashFrame(false));
 	win.on("closed", () => {
 		win = null;
 	});

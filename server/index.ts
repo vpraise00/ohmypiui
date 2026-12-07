@@ -1,6 +1,6 @@
 // Bridge server: static UI over HTTP, everything else over one WebSocket.
 // Loopback-only unless the user turns Remote Control on.
-import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -8,16 +8,21 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import QRCode from "qrcode";
 import { type WebSocket, WebSocketServer } from "ws";
-import type { AppConfig, Hello, OmpInfo, Push, RemoteStatus } from "../shared/types";
+import type { AppConfig, Hello, MobileLink, MobileStatus, OmpInfo, Push, RemoteStatus } from "../shared/types";
 import { APP_DIR, loadConfig, rememberProject, saveConfig } from "./appconfig";
 import * as cli from "./cli";
 import { SessionHub } from "./hub";
 import { describeOmp, type OmpCommand } from "./locate";
 import { isSessionPath, listSessions, readSession } from "./store";
 
-const VERSION = "0.1.0";
+const VERSION = "0.2.0";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const UI_DIR = path.resolve(here, "..", "dist");
+/** The Android app, when it has been built (npm run build:android). */
+const APK_FILE = path.resolve(here, "..", "dist-android", "ompui.apk");
+const ANDROID_PACKAGE = "dev.ohmypiui.remote";
+const DOWNLOAD_TTL_MS = 10 * 60_000;
+const DOWNLOAD_MAX = 5;
 
 const MIME: Record<string, string> = {
 	".html": "text/html; charset=utf-8",
@@ -35,6 +40,8 @@ export interface ServerOptions {
 	port?: number;
 	electron?: boolean;
 	pickFolder?: () => Promise<string | null>;
+	/** Draws attention to the desktop window (taskbar flash) for a notification. */
+	attention?: () => void;
 	/** Fixed local token, for development and automated checks only. */
 	token?: string;
 }
@@ -56,7 +63,7 @@ interface Device {
 /** RPC commands a paired remote device may not send. */
 const REMOTE_BLOCKED_RPC = new Set(["login", "logout", "bash", "set_host_tools", "set_host_uri_schemes", "export_html", "open_session"]);
 /** Bridge ops available to remote devices: conversation control only. */
-const REMOTE_OPS = new Set(["hello", "sessions.list", "sessions.read", "live.list", "live.start", "live.rpc", "live.ui", "live.stop", "fs.readText"]);
+const REMOTE_OPS = new Set(["hello", "sessions.list", "sessions.read", "live.list", "live.start", "live.rpc", "live.ui", "live.stop", "fs.readText", "device.forget"]);
 
 function safeEqual(a: string, b: string): boolean {
 	const x = Buffer.from(a);
@@ -163,9 +170,105 @@ export async function startServer(opts: ServerOptions = {}) {
 		broadcast({ ev: "remote.changed", status }, c => c.role === "local");
 	};
 
+	// ── Phone app download ──────────────────────────────────────────────────
+	// The QR code carries one random, short-lived token that unlocks the download page and
+	// the APK, and nothing else: no pairing code, no device token. Pairing stays a separate
+	// step with the 6-digit code.
+	let apkCache: { mtime: number; size: number; sha256: string } | null = null;
+	const apkInfo = () => {
+		try {
+			const st = fs.statSync(APK_FILE);
+			if (!apkCache || apkCache.mtime !== st.mtimeMs)
+				apkCache = { mtime: st.mtimeMs, size: st.size, sha256: createHash("sha256").update(fs.readFileSync(APK_FILE)).digest("hex") };
+			return apkCache;
+		} catch {
+			apkCache = null;
+			return null;
+		}
+	};
+	let download: { token: string; expires: number; left: number; misses: number } | null = null;
+	const mobileStatus = (): MobileStatus => {
+		const apk = apkInfo();
+		return { available: !!apk, size: apk?.size, sha256: apk?.sha256, builtAt: apk?.mtime, remoteEnabled: !!remoteServer };
+	};
+	const downloadFor = (token: string) => {
+		if (!download) return null;
+		if (Date.now() > download.expires) {
+			download = null;
+			return null;
+		}
+		if (!safeEqual(token, download.token)) {
+			// Guessing guard: a handful of wrong tokens ends the current link.
+			if (++download.misses >= 10) download = null;
+			return null;
+		}
+		return download;
+	};
+	const esc = (v: string) => v.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+	const downloadPage = (token: string, host: string): string => {
+		const apk = apkInfo();
+		const base = `http://${host}/`;
+		const open = `intent://connect?u=${encodeURIComponent(base)}#Intent;scheme=ompui;package=${ANDROID_PACKAGE};end`;
+		const mb = apk ? (apk.size / 1024 / 1024).toFixed(1) : "";
+		const hash = apk ? (apk.sha256.match(/.{1,8}/g) ?? []).join(" ") : "";
+		const install = apk
+			? `<div class="card"><b>1. 앱 설치</b><p class="muted">Android 10 이상 · ${mb} MB · 버전 ${VERSION}</p><a class="btn" href="/m/${esc(token)}/ompui.apk" download="ompui.apk">APK 내려받기</a>
+<p class="muted" style="margin-top:12px">내려받은 파일을 열어 설치합니다. 처음이면 “출처를 알 수 없는 앱 설치”를 이 브라우저에 한 번 허용해야 합니다.</p>
+<p class="muted">파일 지문(SHA-256) — PC 화면에 표시된 값과 같은지 확인하세요.</p><div class="hash">${hash}</div></div>
+<div class="card"><b>2. PC에 연결</b><p class="muted">설치가 끝나면 아래 버튼으로 앱을 열고, PC 화면의 6자리 페어링 코드를 입력합니다.</p><a class="btn" href="${esc(open)}">앱에서 열기</a></div>`
+			: `<div class="card"><b>앱 파일이 아직 없습니다</b><p class="muted">PC에서 <code>npm run build:android</code>로 앱을 빌드하면 이 화면에서 내려받을 수 있습니다. 그 전에는 브라우저로 접속해 같은 화면을 쓸 수 있습니다.</p></div>`;
+		return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="referrer" content="no-referrer"><title>OhmyPiUI 앱 받기</title><style>
+:root{color-scheme:light dark}body{margin:0;font:16px/1.55 system-ui,sans-serif;background:#f6f5f2;color:#1f1e1c}
+@media(prefers-color-scheme:dark){body{background:#1b1a18;color:#ecebe6}.card{background:#242320!important;border-color:#37352f!important}.hash{background:#1f1e1c!important}a.b2{color:#ecebe6!important;border-color:#4a4740!important}}
+main{max-width:520px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 20px 40px}h1{font-size:22px;margin:0 0 4px;display:flex;align-items:center}
+.mark{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:9px;background:#d14a28;color:#fff;font-weight:700;margin-right:10px}
+.card{background:#fff;border:1px solid #e0ddd5;border-radius:14px;padding:18px;margin-top:16px}.muted{opacity:.72;font-size:14px;margin:6px 0 0}
+a.btn{display:block;text-align:center;padding:14px;border-radius:11px;background:#d14a28;color:#fff;text-decoration:none;font-weight:650;margin-top:12px}a.b2{background:none;color:#1f1e1c;border:1px solid #cbc7bd}
+.hash{font:12.5px/1.6 ui-monospace,monospace;word-break:break-all;background:#f3f1ec;border-radius:8px;padding:10px;margin-top:8px}</style></head><body><main>
+<h1><span class="mark">π</span>OhmyPiUI 리모트</h1><p class="muted">PC에서 실행 중인 omp 세션을 휴대폰에서 보고 이어서 작업합니다.</p>
+${install}
+<div class="card"><b>설치 없이 쓰기</b><p class="muted">이 브라우저에서 바로 접속합니다. 페어링 코드가 필요합니다.</p><a class="btn b2" href="/">브라우저로 열기</a></div>
+<p class="muted" style="margin-top:18px">이 주소는 10분 뒤 만료됩니다. 같은 Wi-Fi에 있을 때만 열립니다.</p></main></body></html>`;
+	};
+	const serveDownload = (url: URL, req: http.IncomingMessage, res: http.ServerResponse): boolean => {
+		if (!url.pathname.startsWith("/m/")) return false;
+		const m = /^\/m\/([A-Za-z0-9_-]{16,64})(\/ompui\.apk)?$/.exec(url.pathname);
+		res.setHeader("cache-control", "no-store");
+		res.setHeader("referrer-policy", "no-referrer");
+		res.setHeader("x-content-type-options", "nosniff");
+		res.setHeader("x-frame-options", "DENY");
+		const link = m && req.method === "GET" ? downloadFor(m[1]) : null;
+		if (!m || !link) {
+			res.statusCode = 404;
+			res.setHeader("content-type", "text/plain; charset=utf-8");
+			res.end("링크가 만료되었거나 올바르지 않습니다. PC의 설정 › 리모트에서 QR 코드를 다시 만드세요.");
+			return true;
+		}
+		if (!m[2]) {
+			res.setHeader("content-type", "text/html; charset=utf-8");
+			res.setHeader("content-security-policy", "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'");
+			res.end(downloadPage(m[1], req.headers.host ?? ""));
+			return true;
+		}
+		const apk = apkInfo();
+		if (!apk || link.left <= 0) {
+			res.statusCode = apk ? 429 : 404;
+			res.setHeader("content-type", "text/plain; charset=utf-8");
+			res.end(apk ? "이 링크의 내려받기 횟수를 모두 썼습니다. QR 코드를 다시 만드세요." : "앱 파일이 없습니다.");
+			return true;
+		}
+		link.left--;
+		res.setHeader("content-type", "application/vnd.android.package-archive");
+		res.setHeader("content-length", String(apk.size));
+		res.setHeader("content-disposition", 'attachment; filename="ompui.apk"');
+		fs.createReadStream(APK_FILE).pipe(res);
+		return true;
+	};
+
 	// ── HTTP ────────────────────────────────────────────────────────────────
 	const handleHttp = (req: http.IncomingMessage, res: http.ServerResponse) => {
 		const url = new URL(req.url ?? "/", "http://x");
+		if (serveDownload(url, req, res)) return;
 		if (req.method === "POST" && url.pathname === "/pair") {
 			let body = "";
 			req.on("data", d => {
@@ -350,6 +453,37 @@ export async function startServer(opts: ServerOptions = {}) {
 				return cli.collabList(needOmp()).catch(err => ({ hosts: [], error: String(err.message) }));
 			case "collab.link":
 				return cli.collabLink(needOmp(), String(m.hostId), !!m.view);
+			case "omp.updateCheck":
+				return cli.updateCheck(needOmp());
+			case "ext.list": {
+				const o = needOmp();
+				const [plugins, skills] = await Promise.all([
+					cli.pluginList(o).catch(err => ({ error: String(err.message) })),
+					cli.skillList(o).catch(err => ({ error: String(err.message) })),
+				]);
+				return { plugins, skills, local: cli.localSkills(ompInfo.agentDir), mcp: cli.mcpRead(ompInfo.agentDir) };
+			}
+			case "mcp.save":
+				cli.mcpWrite(ompInfo.agentDir, m.servers, Array.isArray(m.disabled) ? m.disabled : []);
+				return cli.mcpRead(ompInfo.agentDir);
+			case "app.attention":
+				opts.attention?.();
+				return {};
+
+			// ── phone app ─────────────────────────────────────────────────
+			case "mobile.status":
+				return mobileStatus();
+			case "mobile.link": {
+				const host = lanAddresses()[0];
+				if (!remoteServer || !remotePort || !host) throw new Error("먼저 ‘원격 접속 허용’을 켜세요. 휴대폰이 이 PC에 닿을 수 있어야 내려받을 수 있습니다.");
+				download = { token: randomBytes(18).toString("base64url"), expires: Date.now() + DOWNLOAD_TTL_MS, left: DOWNLOAD_MAX, misses: 0 };
+				const link = `http://${host}:${remotePort}/m/${download.token}`;
+				const out: MobileLink = { ...mobileStatus(), url: link, expiresAt: download.expires, qr: await QRCode.toDataURL(link, { margin: 1, width: 260, errorCorrectionLevel: "M" }) };
+				return out;
+			}
+			case "mobile.cancel":
+				download = null;
+				return {};
 
 			// ── remote control ────────────────────────────────────────────
 			case "remote.status":
@@ -378,6 +512,7 @@ export async function startServer(opts: ServerOptions = {}) {
 				remoteServer?.closeAllConnections?.();
 				remoteServer = null;
 				remotePort = undefined;
+				download = null;
 				await remoteChanged();
 				return remoteStatus();
 			}
@@ -387,6 +522,15 @@ export async function startServer(opts: ServerOptions = {}) {
 				for (const c of clients) if (c.deviceId === m.deviceId) c.ws.close(4403, "revoked");
 				await remoteChanged();
 				return remoteStatus();
+			}
+			case "device.forget": {
+				// A paired device giving up its own access; its token stops working at once.
+				if (!client.deviceId) return {};
+				devices = devices.filter(d => d.id !== client.deviceId);
+				saveDevices();
+				void remoteChanged();
+				setTimeout(() => client.ws.close(4403, "forgotten"), 50);
+				return {};
 			}
 			case "remote.newCode":
 				newCode();

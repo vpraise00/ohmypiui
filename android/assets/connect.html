@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ko">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'" />
+		<title>OhmyPiUI</title>
+		<style>
+			:root { color-scheme: light dark; --bg: #f6f5f2; --surface: #fff; --border: #e0ddd5; --text: #1f1e1c; --muted: #5f5b54; --accent: #d14a28; --bad: #c53030; }
+			@media (prefers-color-scheme: dark) { :root { --bg: #1b1a18; --surface: #242320; --border: #37352f; --text: #ecebe6; --muted: #b3afa6; --accent: #e8683f; --bad: #f07070; } }
+			* { box-sizing: border-box; }
+			html, body { height: 100%; margin: 0; }
+			body { background: var(--bg); color: var(--text); font: 16px/1.55 system-ui, sans-serif; display: flex; justify-content: center; }
+			/* Wide screens (an unfolded foldable, a tablet): the card stays a readable width, centred. */
+			main { width: 100%; max-width: 480px; padding: 12vh 22px 32px; display: flex; flex-direction: column; gap: 16px; }
+			h1 { margin: 0; font-size: 24px; display: flex; align-items: center; gap: 12px; }
+			.mark { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; background: var(--accent); color: #fff; font-weight: 700; font-size: 24px; font-family: Georgia, serif; }
+			p { margin: 0; color: var(--muted); font-size: 15px; }
+			.card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+			label { font-size: 14px; color: var(--muted); font-weight: 600; }
+			input { width: 100%; height: 50px; padding: 0 14px; border-radius: 11px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font: 17px ui-monospace, monospace; }
+			input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+			button { height: 50px; border: 0; border-radius: 11px; background: var(--accent); color: #fff; font: 600 16px system-ui, sans-serif; }
+			button.ghost { background: none; color: var(--text); border: 1px solid var(--border); }
+			.error { color: var(--bad); font-size: 14px; }
+			ol { margin: 0; padding-left: 20px; color: var(--muted); font-size: 14.5px; }
+			li { margin: 5px 0; }
+		</style>
+	</head>
+	<body>
+		<main>
+			<h1><span class="mark">π</span>OhmyPiUI</h1>
+			<p>PC에서 실행 중인 omp 세션을 휴대폰에서 보고 이어서 작업합니다.</p>
+			<form class="card" id="form">
+				<label for="addr">PC 주소</label>
+				<input id="addr" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="192.168.0.10:4318" />
+				<div class="error" id="error" hidden></div>
+				<button type="submit">연결</button>
+				<button type="button" class="ghost" id="again" hidden></button>
+			</form>
+			<div class="card">
+				<label>주소는 어디에 있나요?</label>
+				<ol>
+					<li>PC의 OhmyPiUI에서 <b>설정 › 리모트</b>를 열고 ‘원격 접속 허용’을 켭니다.</li>
+					<li>표시된 <b>접속 주소</b>를 위에 입력합니다. 휴대폰과 PC가 같은 Wi-Fi에 있어야 합니다.</li>
+					<li>연결되면 같은 화면의 <b>6자리 페어링 코드</b>를 입력합니다.</li>
+				</ol>
+			</div>
+		</main>
+		<script>
+			(function () {
+				var form = document.getElementById("form");
+				var addr = document.getElementById("addr");
+				var error = document.getElementById("error");
+				var again = document.getElementById("again");
+				function show(msg) {
+					error.textContent = msg;
+					error.hidden = !msg;
+				}
+				function connect(value) {
+					var app = window.OmpNative, key = window.__ompKey;
+					if (!app || !key) return show("앱이 아직 준비되지 않았습니다. 잠시 뒤 다시 눌러 주세요.");
+					show(app.connect(key, value));
+				}
+				form.addEventListener("submit", function (e) {
+					e.preventDefault();
+					if (addr.value.trim()) connect(addr.value);
+				});
+				// The key arrives just after load; then offer the last PC used.
+				var tries = 0;
+				var timer = setInterval(function () {
+					if (++tries > 40) clearInterval(timer);
+					if (!window.OmpNative || !window.__ompKey) return;
+					clearInterval(timer);
+					var last = window.OmpNative.lastServer(window.__ompKey);
+					if (!last) return;
+					var shown = last.replace(/^https?:\/\//, "");
+					addr.value = shown;
+					again.textContent = shown + " 에 다시 연결";
+					again.hidden = false;
+					again.onclick = function () { connect(last); };
+				}, 100);
+				if (location.hash === "#unreachable") show("PC에 연결하지 못했습니다. PC가 켜져 있고 ‘원격 접속 허용’이 켜져 있는지, 같은 Wi-Fi인지 확인하세요.");
+			})();
+		</script>
+	</body>
+</html>

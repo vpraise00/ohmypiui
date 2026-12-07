@@ -1,12 +1,13 @@
-import { ArrowDown, ArrowUp, Bot, ExternalLink, KeyRound, Layers, LogOut, Radio, RefreshCw, RotateCcw, Search, SlidersHorizontal, Wrench } from "lucide-react";
+import { ArrowDown, ArrowUp, Bell, Bot, ChevronDown, ChevronRight, ExternalLink, KeyRound, Layers, LogOut, Palette, Puzzle, Radio, RefreshCw, RotateCcw, Search, SlidersHorizontal, Smartphone, Wrench } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MODEL_ROLES, type AgentDef, type RemoteStatus } from "../../shared/types";
 import { UiRequestCard } from "../components/Chat";
 import { EffortChip, EffortSelect, Meter, ModelChip, ModelPicker, StatusDot } from "../components/common";
 import { ago, joinSelector, parseSelector, shortPath, until } from "../lib/format";
-import { call, loadModels, run, setState, setTheme, toast, useApp } from "../store";
+import { call, loadModels, run, setState, toast, useApp } from "../store";
+import { Appearance, Device, Extensions, Notifications, PhoneApp, Section } from "./SettingsExtra";
 
-type Cfg = Record<string, { value: any; type: string; description: string; redacted?: boolean }>;
+type Cfg = Record<string, { value: any; type: string; description: string; redacted?: boolean; values?: string[]; section?: string; modified?: boolean }>;
 
 function useConfig() {
 	const [cfg, setCfg] = useState<Cfg>();
@@ -26,7 +27,7 @@ function useConfig() {
 		async (key: string, value: unknown) => {
 			try {
 				await call("config.set", { key, value });
-				setCfg(c => (c ? { ...c, [key]: { ...c[key], value } } : c));
+				setCfg(c => (c ? { ...c, [key]: { ...c[key], value, modified: true } } : c));
 				toast("저장했습니다.");
 				return true;
 			} catch (err: any) {
@@ -53,21 +54,6 @@ function useModels() {
 	return models;
 }
 
-function Section({ title, hint, children, actions }: { title: string; hint?: string; children: React.ReactNode; actions?: React.ReactNode }) {
-	return (
-		<section className="card">
-			<div className="card-head">
-				<div>
-					<h3>{title}</h3>
-					{hint && <p className="muted">{hint}</p>}
-				</div>
-				{actions}
-			</div>
-			{children}
-		</section>
-	);
-}
-
 function Loading({ error }: { error?: string }) {
 	return error ? <div className="banner banner-error">{error}</div> : <div className="empty-note">불러오는 중…</div>;
 }
@@ -75,8 +61,12 @@ function Loading({ error }: { error?: string }) {
 // ── 일반 ───────────────────────────────────────────────────────────────────
 function General() {
 	const hello = useApp(s => s.hello)!;
-	const theme = useApp(s => s.theme);
 	const [path, setPath] = useState(hello.config.ompPath ?? "");
+	const [update, setUpdate] = useState<{ text: string; upToDate: boolean } | "checking">();
+	const checkUpdate = async () => {
+		setUpdate("checking");
+		setUpdate(await run<{ text: string; upToDate: boolean }>("omp.updateCheck"));
+	};
 	const save = (patch: Record<string, unknown>) => void run("app.config.set", { patch }).then(r => r && toast("저장했습니다."));
 	const omp = hello.omp;
 	return (
@@ -91,10 +81,27 @@ function General() {
 					<span>실행 파일</span>
 					<span className="mono">{omp.path ?? "–"}</span>
 					<span>버전</span>
-					<span className="mono">{omp.version ?? "–"}</span>
+					<span>
+						<span className="mono">{omp.version ?? "–"}</span>
+						{omp.found && (
+							<button type="button" className="btn btn-sm" disabled={update === "checking"} onClick={() => void checkUpdate()}>
+								<RefreshCw size={12} className={update === "checking" ? "spin" : ""} /> 업데이트 확인
+							</button>
+						)}
+					</span>
 					<span>상태 폴더</span>
 					<span className="mono">{shortPath(omp.agentDir, hello.home)}</span>
 				</div>
+				{update && update !== "checking" && (
+					<div className={`banner col ${update.upToDate ? "" : "banner-warn"}`}>
+						<span style={{ whiteSpace: "pre-wrap" }}>{update.text}</span>
+						{!update.upToDate && (
+							<span>
+								터미널에서 <code>omp update</code> 를 실행하면 설치됩니다.
+							</span>
+						)}
+					</div>
+				)}
 				<div className="field">
 					<label htmlFor="omp-path">omp 경로 직접 지정</label>
 					<div className="row">
@@ -123,18 +130,6 @@ function General() {
 						<option value="yolo">묻지 않음 (yolo)</option>
 					</select>
 					<small className="muted">새로 시작하는 세션부터 적용됩니다. 승인 요청은 대화 화면에 카드로 나타납니다.</small>
-				</div>
-			</Section>
-			<Section title="화면">
-				<div className="field">
-					<label>테마</label>
-					<div className="seg">
-						{(["system", "light", "dark"] as const).map(t => (
-							<button type="button" key={t} className={theme === t ? "on" : ""} onClick={() => setTheme(t)}>
-								{t === "system" ? "시스템" : t === "light" ? "라이트" : "다크"}
-							</button>
-						))}
-					</div>
 				</div>
 			</Section>
 		</>
@@ -474,7 +469,7 @@ function Accounts() {
 						<div className="provider-head">
 							<b>사용량 정보가 없는 계정</b>
 						</div>
-						<div className="chips">
+						<div className="fchips">
 							{usage.accountsWithoutUsage.map((a: any, i: number) => (
 								<span key={i} className="chip">
 									{a.provider} · {a.email ?? (a.type === "api_key" ? "API 키" : a.type)}
@@ -568,7 +563,7 @@ function EnumField({ cfg, k, set }: { cfg: Cfg; k: string; set: (k: string, v: u
 		<div className="field">
 			<label>{e.description || k}</label>
 			<select className="input" value={String(e.value ?? "")} onChange={ev => void set(k, ev.target.value)}>
-				{(enumValues(e.type) ?? [String(e.value)]).map(v => (
+				{(e.values ?? enumValues(e.type) ?? [String(e.value)]).map(v => (
 					<option key={v}>{v}</option>
 				))}
 			</select>
@@ -591,7 +586,7 @@ function BoolField({ cfg, k, set }: { cfg: Cfg; k: string; set: (k: string, v: u
 
 function SettingControl({ k, entry, set }: { k: string; entry: Cfg[string]; set: (k: string, v: unknown) => Promise<boolean> }) {
 	const type = baseType(entry.type);
-	const values = enumValues(entry.type);
+	const values = entry.values ?? enumValues(entry.type);
 	const [draft, setDraft] = useState(() => (type === "array" || type === "record" ? JSON.stringify(entry.value ?? (type === "array" ? [] : {}), null, 2) : String(entry.value ?? "")));
 	useEffect(() => {
 		setDraft(type === "array" || type === "record" ? JSON.stringify(entry.value ?? (type === "array" ? [] : {}), null, 2) : String(entry.value ?? ""));
@@ -634,62 +629,91 @@ function SettingControl({ k, entry, set }: { k: string; entry: Cfg[string]; set:
 	return <input className="input input-sm" value={draft} onChange={e => setDraft(e.target.value)} onBlur={() => draft !== String(entry.value ?? "") && void set(k, draft)} />;
 }
 
-const GROUP_LABEL: Record<string, string> = {
-	"": "일반", auth: "인증", tier: "서비스 티어", retry: "재시도 · 대체", advisor: "어드바이저", tools: "도구", theme: "테마", compaction: "컨텍스트 압축",
-	contextPromotion: "컨텍스트 승격", secrets: "비밀 값", plan: "플랜 모드", task: "서브에이전트", prewalk: "프리워크", collab: "Collab", usage: "사용량",
-	providers: "제공자", memory: "메모리", lsp: "LSP", bash: "셸", mcp: "MCP",
+/** omp's own setting categories (the headings of `omp config list`). */
+const SECTION_LABEL: Record<string, string> = {
+	appearance: "화면",
+	model: "모델",
+	interaction: "상호작용 · 알림",
+	context: "컨텍스트",
+	memory: "메모리",
+	files: "파일 · 편집",
+	shell: "셸",
+	tools: "도구",
+	tasks: "서브에이전트 · 작업",
+	providers: "제공자 · 계정",
+	internal: "내부",
+	"": "기타",
 };
+const SECTION_ORDER = ["appearance", "model", "interaction", "context", "memory", "files", "shell", "tools", "tasks", "providers", "internal", ""];
 
 function OmpSettings() {
 	const { cfg, error, set, reset } = useConfig();
 	const [q, setQ] = useState("");
+	const [onlyModified, setOnlyModified] = useState(false);
+	const [open, setOpen] = useState<Record<string, boolean>>({});
+	const total = Object.keys(cfg ?? {}).length;
+	const modified = useMemo(() => Object.values(cfg ?? {}).filter(e => e.modified).length, [cfg]);
 	const groups = useMemo(() => {
 		const out = new Map<string, string[]>();
 		const needle = q.trim().toLowerCase();
 		for (const [k, e] of Object.entries(cfg ?? {})) {
-			if (needle && !`${k} ${e.description}`.toLowerCase().includes(needle)) continue;
-			const g = k.includes(".") ? k.split(".")[0] : "";
+			if (onlyModified && !e.modified) continue;
+			if (needle && !`${k} ${e.description} ${(e.values ?? []).join(" ")}`.toLowerCase().includes(needle)) continue;
+			const g = e.section ?? "";
 			out.set(g, [...(out.get(g) ?? []), k]);
 		}
-		return [...out.entries()].sort((a, b) => (a[0] === "" ? -1 : b[0] === "" ? 1 : a[0].localeCompare(b[0])));
-	}, [cfg, q]);
+		const rank = (g: string) => (SECTION_ORDER.includes(g) ? SECTION_ORDER.indexOf(g) : SECTION_ORDER.length - 1.5);
+		return [...out.entries()].sort((a, b) => rank(a[0]) - rank(b[0]) || a[0].localeCompare(b[0]));
+	}, [cfg, q, onlyModified]);
 	if (!cfg) return <Loading error={error} />;
+	// Hundreds of rows: sections stay folded unless the list has been narrowed down.
+	const narrowed = !!q.trim() || onlyModified;
 	return (
 		<>
 			<div className="settings-search">
 				<label className="search">
 					<Search size={14} />
-					<input value={q} onChange={e => setQ(e.target.value)} placeholder={`설정 ${Object.keys(cfg).length}개 검색`} />
+					<input value={q} onChange={e => setQ(e.target.value)} placeholder={`omp 설정 ${total}개에서 검색 (이름 · 설명 · 값)`} />
 				</label>
-				<nav className="group-nav">
-					{groups.map(([g]) => (
-						<a key={g} href={`#g-${g || "general"}`}>
-							{GROUP_LABEL[g] ?? g}
-						</a>
-					))}
-				</nav>
+				<div className="chips">
+					<button type="button" className={`fchip ${onlyModified ? "" : "on"}`} onClick={() => setOnlyModified(false)}>
+						전체 {total}
+					</button>
+					<button type="button" className={`fchip ${onlyModified ? "on" : ""}`} onClick={() => setOnlyModified(true)}>
+						내가 바꾼 설정 {modified}
+					</button>
+				</div>
 			</div>
-			{groups.map(([g, keys]) => (
-				<section className="card" key={g} id={`g-${g || "general"}`}>
-					<div className="card-head">
-						<h3>{GROUP_LABEL[g] ?? g}</h3>
-					</div>
-					{keys.map(k => (
-						<div key={k} className={`setting ${["array", "record"].includes(baseType(cfg[k].type)) ? "setting-block" : ""}`}>
-							<div className="setting-text">
-								<b>{cfg[k].description || k}</b>
-								<small className="mono">{k}</small>
-							</div>
-							<div className="setting-control">
-								<SettingControl k={k} entry={cfg[k]} set={set} />
-								<button type="button" className="icon-btn" title="기본값으로 되돌리기" onClick={() => void reset(k)}>
-									<RotateCcw size={13} />
-								</button>
-							</div>
-						</div>
-					))}
-				</section>
-			))}
+			{groups.map(([g, keys]) => {
+				const shown = narrowed || !!open[g];
+				return (
+					<section className="card" key={g}>
+						<button type="button" className="sect-toggle" aria-expanded={shown} onClick={() => setOpen(o => ({ ...o, [g]: !o[g] }))}>
+							{shown ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+							<h3>{SECTION_LABEL[g] ?? g}</h3>
+							<small>{keys.length}개</small>
+						</button>
+						{shown &&
+							keys.map(k => (
+								<div key={k} className={`setting ${["array", "record"].includes(baseType(cfg[k].type)) ? "setting-block" : ""}`}>
+									<div className="setting-text">
+										<b>
+											{cfg[k].description || k}
+											{cfg[k].modified && <span className="mod-dot" title="기본값에서 바꾼 설정" />}
+										</b>
+										<small className="mono">{k}</small>
+									</div>
+									<div className="setting-control">
+										<SettingControl k={k} entry={cfg[k]} set={set} />
+										<button type="button" className="icon-btn" title="기본값으로 되돌리기" onClick={() => void reset(k)}>
+											<RotateCcw size={13} />
+										</button>
+									</div>
+								</div>
+							))}
+					</section>
+				);
+			})}
 			{!groups.length && <div className="empty-note">일치하는 설정이 없습니다.</div>}
 		</>
 	);
@@ -763,6 +787,8 @@ function Remote() {
 				<p className="muted foot">원격 기기는 대화 보기·메시지 전송·승인·중지만 할 수 있습니다. 설정 변경, 계정 관리, 폴더 탐색은 이 PC에서만 가능합니다.</p>
 			</Section>
 
+			<PhoneApp remoteEnabled={!!remote?.enabled} code={remote?.code} />
+
 			<Section
 				title="터미널에서 실행 중인 omp"
 				hint="omp TUI에서 /collab 을 실행했거나 collab.autoStart가 켜진 세션입니다. 링크를 열면 omp의 웹 클라이언트로 접속합니다."
@@ -801,24 +827,31 @@ function Remote() {
 }
 
 // ── shell ──────────────────────────────────────────────────────────────────
+// "device" tabs live in this browser and are all a paired remote device may see.
 const TABS = [
-	{ id: "general", label: "일반", icon: SlidersHorizontal, view: General },
-	{ id: "roles", label: "모델 역할", icon: Layers, view: Roles },
-	{ id: "agents", label: "에이전트", icon: Bot, view: Agents },
-	{ id: "accounts", label: "계정", icon: KeyRound, view: Accounts },
-	{ id: "omp", label: "omp 설정", icon: Wrench, view: OmpSettings },
-	{ id: "remote", label: "리모트", icon: Radio, view: Remote },
+	{ id: "general", label: "일반", icon: SlidersHorizontal, view: General, scope: "pc" },
+	{ id: "appearance", label: "화면", icon: Palette, view: Appearance, scope: "device" },
+	{ id: "notifications", label: "알림", icon: Bell, view: Notifications, scope: "device" },
+	{ id: "roles", label: "모델 역할", icon: Layers, view: Roles, scope: "omp" },
+	{ id: "agents", label: "에이전트", icon: Bot, view: Agents, scope: "omp" },
+	{ id: "accounts", label: "계정", icon: KeyRound, view: Accounts, scope: "omp" },
+	{ id: "extensions", label: "확장", icon: Puzzle, view: Extensions, scope: "omp" },
+	{ id: "omp", label: "omp 설정", icon: Wrench, view: OmpSettings, scope: "omp" },
+	{ id: "remote", label: "리모트", icon: Radio, view: Remote, scope: "pc" },
+	{ id: "device", label: "이 기기", icon: Smartphone, view: Device, scope: "remote" },
 ];
 
 export function Settings({ tab }: { tab: string }) {
 	const found = useApp(s => s.hello?.omp.found);
-	const current = TABS.find(t => t.id === tab) ?? TABS[0];
-	const needsOmp = !["general", "remote"].includes(current.id);
+	const role = useApp(s => s.hello?.role);
+	const tabs = TABS.filter(t => (role === "local" ? t.scope !== "remote" : t.scope === "device" || t.scope === "remote"));
+	const current = tabs.find(t => t.id === tab) ?? tabs[0];
+	const needsOmp = current.scope === "omp";
 	return (
 		<div className="settings">
 			<nav className="settings-nav">
 				<h2>설정</h2>
-				{TABS.map(t => (
+				{tabs.map(t => (
 					<button type="button" key={t.id} className={`nav-item ${t.id === current.id ? "active" : ""}`} onClick={() => setState({ view: { kind: "settings", tab: t.id } })}>
 						<t.icon size={15} /> {t.label}
 					</button>

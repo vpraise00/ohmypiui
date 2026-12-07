@@ -5,7 +5,7 @@ import type { ContentBlock, LiveState, Message, ToolRun, UiRequest } from "../..
 import { extractArtifacts } from "../lib/artifacts";
 import { cost, duration, modelKey, shortPath, tokens } from "../lib/format";
 import { activeLive, call, ensureLive, getState, loadModels, runRpc, setState, startSession, toast, useApp } from "../store";
-import { ArtifactCard, ArtifactContext, CodeBlock, EffortChip, EffortSelect, Markdown, Meter, ModelChip, ModelPicker, Popover, StatusDot } from "./common";
+import { ArtifactCard, ArtifactContext, CodeBlock, EffortChip, EffortSelect, Markdown, Meter, ModelChip, ModelPicker, NavButton, Popover, StatusDot } from "./common";
 import { RightPanel } from "./RightPanel";
 
 // ── tool cards ─────────────────────────────────────────────────────────────
@@ -484,6 +484,7 @@ function Header({ live, title, cwd, savedModel, savedLevel }: { live?: LiveState
 
 	return (
 		<header className="chat-header">
+			<NavButton />
 			<div className="chat-title">
 				{editing ? (
 					// biome-ignore lint/a11y/noAutofocus: the field replaces the title the user just clicked

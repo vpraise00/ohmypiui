@@ -1,40 +1,41 @@
 {
-  "name": "ohmypiui",
-  "version": "0.1.0",
-  "description": "Desktop GUI for the oh-my-pi (omp) coding agent",
-  "license": "MIT",
-  "private": true,
-  "type": "module",
-  "main": "electron/main.mjs",
-  "scripts": {
-    "build": "node scripts/build.mjs",
-    "dev": "node scripts/build.mjs && electron .",
-    "serve": "node scripts/build.mjs && node dist-server/index.mjs",
-    "demo": "node scripts/build.mjs && node dist-server/index.mjs --demo",
-    "typecheck": "tsc --noEmit"
-  },
-  "dependencies": {
-    "qrcode": "^1.5.4",
-    "ws": "^8.18.0",
-    "yaml": "^2.6.0"
-  },
-  "devDependencies": {
-    "@types/node": "^22.9.0",
-    "@types/qrcode": "^1.5.5",
-    "@types/react": "^18.3.12",
-    "@types/react-dom": "^18.3.1",
-    "@types/ws": "^8.5.13",
-    "@vitejs/plugin-react": "^4.3.3",
-    "dompurify": "^3.2.0",
-    "electron": "^33.2.0",
-    "esbuild": "^0.24.0",
-    "highlight.js": "^11.10.0",
-    "lucide-react": "^0.460.0",
-    "marked": "^15.0.0",
-    "mermaid": "^11.17.2",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "typescript": "^5.6.3",
-    "vite": "^5.4.11"
-  }
+	"name": "ohmypiui",
+	"version": "0.2.0",
+	"description": "Desktop GUI for the oh-my-pi (omp) coding agent",
+	"license": "MIT",
+	"private": true,
+	"type": "module",
+	"main": "electron/main.mjs",
+	"scripts": {
+		"build": "node scripts/build.mjs",
+		"dev": "node scripts/build.mjs && electron .",
+		"serve": "node scripts/build.mjs && node dist-server/index.mjs",
+		"demo": "node scripts/build.mjs && node dist-server/index.mjs --demo",
+		"typecheck": "tsc --noEmit",
+		"build:android": "node scripts/build-android.mjs"
+	},
+	"dependencies": {
+		"qrcode": "^1.5.4",
+		"ws": "^8.18.0",
+		"yaml": "^2.6.0"
+	},
+	"devDependencies": {
+		"@types/node": "^22.9.0",
+		"@types/qrcode": "^1.5.5",
+		"@types/react": "^18.3.12",
+		"@types/react-dom": "^18.3.1",
+		"@types/ws": "^8.5.13",
+		"@vitejs/plugin-react": "^4.3.3",
+		"dompurify": "^3.2.0",
+		"electron": "^33.2.0",
+		"esbuild": "^0.24.0",
+		"highlight.js": "^11.10.0",
+		"lucide-react": "^0.460.0",
+		"marked": "^15.0.0",
+		"mermaid": "^11.17.2",
+		"react": "^18.3.1",
+		"react-dom": "^18.3.1",
+		"typescript": "^5.6.3",
+		"vite": "^5.4.11"
+	}
 }

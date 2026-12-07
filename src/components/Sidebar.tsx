@@ -26,6 +26,7 @@ export function Sidebar() {
 	const view = useApp(s => s.view);
 	const hello = useApp(s => s.hello);
 	const conn = useApp(s => s.conn);
+	const unread = useApp(s => s.unread);
 	const [q, setQ] = useState("");
 	const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
 
@@ -80,6 +81,7 @@ export function Sidebar() {
 										<b>{liveTitle(l)}</b>
 										<small>{baseName(l.cwd)}</small>
 									</span>
+									{unread[l.liveId] && <span className="unread" title="새 소식" />}
 								</button>
 								<button
 									type="button"
@@ -126,11 +128,9 @@ export function Sidebar() {
 					<Activity size={15} /> 활동
 					{activeAgents > 0 && <span className="badge">{activeAgents}</span>}
 				</button>
-				{hello?.role === "local" && (
-					<button type="button" className={`nav-item ${view.kind === "settings" ? "active" : ""}`} onClick={() => setState({ view: { kind: "settings", tab: "general" } })}>
-						<Settings size={15} /> 설정
-					</button>
-				)}
+				<button type="button" className={`nav-item ${view.kind === "settings" ? "active" : ""}`} onClick={() => setState({ view: { kind: "settings", tab: hello?.role === "local" ? "general" : "appearance" } })}>
+					<Settings size={15} /> 설정
+				</button>
 				<div className="conn" title={omp?.path}>
 					<StatusDot status={conn !== "open" ? "error" : omp?.found ? "ready" : "pending"} />
 					<span>

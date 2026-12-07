@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { Chat } from "./components/Chat";
+import { NavButton } from "./components/common";
 import { Sidebar } from "./components/Sidebar";
-import { connect, setState, useApp } from "./store";
+import { native } from "./lib/native";
+import { activeLive, connect, getState, markRead, openLive, setState, useApp } from "./store";
 import { Activity } from "./views/Activity";
 import { Settings } from "./views/Settings";
 import { Welcome } from "./views/Welcome";
@@ -57,8 +59,11 @@ export function App() {
 	const conn = useApp(s => s.conn);
 	const hello = useApp(s => s.hello);
 	const view = useApp(s => s.view);
-	const theme = useApp(s => s.theme);
+	const prefs = useApp(s => s.prefs);
 	const toasts = useApp(s => s.toasts);
+	const nav = useApp(s => s.nav);
+	const unreadCount = useApp(s => Object.keys(s.unread).length);
+	const viewingId = useApp(s => (s.view.kind === "chat" ? activeLive(s)?.liveId : undefined));
 
 	useEffect(() => {
 		connect();
@@ -67,12 +72,64 @@ export function App() {
 	useEffect(() => {
 		const mq = matchMedia("(prefers-color-scheme: dark)");
 		const apply = () => {
-			document.documentElement.dataset.theme = theme === "system" ? (mq.matches ? "dark" : "light") : theme;
+			const root = document.documentElement;
+			const dark = prefs.theme === "system" ? mq.matches : prefs.theme === "dark";
+			root.dataset.theme = dark ? "dark" : "light";
+			root.dataset.accent = prefs.accent;
+			root.style.setProperty("--zoom", prefs.scale === "s" ? "0.93" : prefs.scale === "l" ? "1.1" : "1");
+			// Browser chrome and the Android status bar follow the page background.
+			const bg = getComputedStyle(root).getPropertyValue("--surface").trim() || (dark ? "#242320" : "#ffffff");
+			document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bg);
+			native()?.setBars(dark, bg);
 		};
 		apply();
+		// The Android shell hands over its key a moment after load; colour its bars then too.
+		const late = setTimeout(apply, 800);
 		mq.addEventListener("change", apply);
-		return () => mq.removeEventListener("change", apply);
-	}, [theme]);
+		return () => {
+			clearTimeout(late);
+			mq.removeEventListener("change", apply);
+		};
+	}, [prefs.theme, prefs.accent, prefs.scale]);
+
+	// Unread markers clear when the conversation is actually on screen.
+	useEffect(() => {
+		const seen = () => {
+			if (!document.hidden && document.hasFocus()) markRead(viewingId);
+		};
+		seen();
+		window.addEventListener("focus", seen);
+		document.addEventListener("visibilitychange", seen);
+		return () => {
+			window.removeEventListener("focus", seen);
+			document.removeEventListener("visibilitychange", seen);
+		};
+	}, [viewingId, unreadCount]);
+
+	useEffect(() => {
+		document.title = unreadCount ? `(${unreadCount}) OhmyPiUI` : "OhmyPiUI";
+	}, [unreadCount]);
+
+	// Hooks for the Android shell: opening a session from a notification, and the back key.
+	useEffect(() => {
+		const w = window as any;
+		w.__ompOpen = (liveId: string) => getState().lives[liveId] && openLive(liveId);
+		w.__ompBack = () => {
+			const s = getState();
+			if (s.nav) setState({ nav: false });
+			else if (s.panel.open) setState({ panel: { ...s.panel, open: false } });
+			else if (s.view.kind !== "chat" && s.view.kind !== "welcome") setState({ view: s.sel.liveId || s.sel.path ? { kind: "chat" } : { kind: "welcome" } });
+			else if (window.matchMedia("(max-width: 760px)").matches) setState({ nav: true });
+			else return false;
+			return true;
+		};
+	}, []);
+
+	// Picking anything in the drawer closes it.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: reacts to navigation only
+	useEffect(() => {
+		if (getState().nav) setState({ nav: false });
+	}, [view, viewingId]);
 
 	useEffect(() => {
 		const key = (e: KeyboardEvent) => {
@@ -96,14 +153,21 @@ export function App() {
 	if (!hello) return <div className="splash">{conn === "closed" ? "서버에 다시 연결하는 중…" : "연결 중…"}</div>;
 
 	return (
-		<div className="app">
+		<div className={`app ${nav ? "nav-open" : ""}`}>
 			<Sidebar />
+			<button type="button" className="scrim" aria-label="메뉴 닫기" onClick={() => setState({ nav: false })} />
 			<main className="main">
+				{view.kind !== "chat" && (
+					<div className="mobile-bar">
+						<NavButton />
+						<span>{view.kind === "settings" ? "설정" : view.kind === "activity" ? "활동" : "OhmyPiUI"}</span>
+					</div>
+				)}
 				{conn === "closed" && <div className="banner banner-warn top-banner">서버와 연결이 끊어졌습니다. 다시 연결하는 중…</div>}
 				{view.kind === "welcome" && <Welcome />}
 				{view.kind === "chat" && <Chat />}
 				{view.kind === "activity" && <Activity />}
-				{view.kind === "settings" && hello.role === "local" && <Settings tab={view.tab} />}
+				{view.kind === "settings" && <Settings tab={view.tab} />}
 			</main>
 			<div className="toasts" aria-live="polite">
 				{toasts.map(t => (

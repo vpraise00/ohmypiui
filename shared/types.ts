@@ -192,6 +192,21 @@ export interface RemoteStatus {
 	devices: { id: string; name: string; pairedAt: number; lastSeen: number; online: boolean }[];
 }
 
+export interface MobileStatus {
+	/** Whether the Android app has been built on this PC. */
+	available: boolean;
+	size?: number;
+	sha256?: string;
+	builtAt?: number;
+	remoteEnabled: boolean;
+}
+
+export interface MobileLink extends MobileStatus {
+	url: string;
+	qr: string;
+	expiresAt: number;
+}
+
 export interface Hello {
 	role: "local" | "remote";
 	omp: OmpInfo;

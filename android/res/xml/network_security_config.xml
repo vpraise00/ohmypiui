@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	The PC serves the UI over plain HTTP on the local network, and its address is not known
+	in advance, so cleartext cannot be limited to one domain here. MainActivity limits which
+	hosts may be opened at all (private-network addresses the user confirmed).
+-->
+<network-security-config>
+	<base-config cleartextTrafficPermitted="true">
+		<trust-anchors>
+			<certificates src="system" />
+		</trust-anchors>
+	</base-config>
+</network-security-config>

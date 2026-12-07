@@ -225,6 +225,12 @@ function cli() {
 		}
 		if (argv[1] === "get") return out({ key, value: configValue(c, key), type: SETTINGS[key][0], description: SETTINGS[key][1] });
 	}
+	if (argv[0] === "plugin") return out({ npm: [{ name: "@demo/omp-figma", version: "1.2.0", enabled: true }], marketplace: [] });
+	if (argv[0] === "skill") return out({ skills: [{ name: "@demo/pdf-tools", version: "0.4.1", description: "PDF 추출·병합 도구" }], warnings: [] });
+	if (argv[0] === "update") {
+		process.stdout.write("Current version: 19.4.7-mock\n✓ Already up to date\n");
+		return;
+	}
 	if (argv[0] === "usage") {
 		const h = 3600_000;
 		const lim = (provider, accountId, id, label, frac, resetIn) => ({

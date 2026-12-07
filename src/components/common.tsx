@@ -1,12 +1,12 @@
 import DOMPurify from "dompurify";
 import hljs from "highlight.js/lib/common";
-import { Check, ChevronDown, Copy, FileCode2, Folder, FolderUp, Search } from "lucide-react";
+import { Check, ChevronDown, Copy, FileCode2, Folder, FolderUp, Menu, Search } from "lucide-react";
 import { marked } from "marked";
 import { createContext, memo, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { THINKING_LEVELS } from "../../shared/types";
 import { type Artifact, isArtifactBlock, kindLabel, segments } from "../lib/artifacts";
 import { modelKey, parseSelector, tokens as fmtTokens } from "../lib/format";
-import { run, useApp } from "../store";
+import { run, setState, useApp } from "../store";
 
 // ── artifacts context ──────────────────────────────────────────────────────
 export interface ArtifactCtx {
@@ -330,5 +330,16 @@ export function FolderPicker({ onPick, onCancel }: { onPick: (path: string) => v
 				</div>
 			</div>
 		</div>
+	);
+}
+
+/** Opens the session drawer; only visible on narrow screens. */
+export function NavButton() {
+	const unread = useApp(s => Object.keys(s.unread).length);
+	return (
+		<button type="button" className="icon-btn only-narrow" aria-label="세션 목록" onClick={() => setState({ nav: true })}>
+			<Menu size={19} />
+			{unread > 0 && <span className="unread" />}
+		</button>
 	);
 }

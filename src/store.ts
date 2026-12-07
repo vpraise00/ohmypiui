@@ -1,6 +1,7 @@
 // Client state: one external store fed by the bridge WebSocket.
 import { useSyncExternalStore } from "react";
 import { applyFrame } from "../shared/reduce";
+import { observe } from "./lib/notify";
 import type { Hello, LiveState, Message, Push, RemoteStatus, SavedSession } from "../shared/types";
 
 export type View = { kind: "welcome" } | { kind: "chat" } | { kind: "activity" } | { kind: "settings"; tab: string };
@@ -20,6 +21,41 @@ export interface Toast {
 	text: string;
 }
 
+export const ACCENTS = [
+	{ id: "ember", label: "엠버", swatch: "#d14a28" },
+	{ id: "blue", label: "블루", swatch: "#2563c9" },
+	{ id: "green", label: "그린", swatch: "#2f7d4f" },
+	{ id: "violet", label: "바이올렛", swatch: "#6d4fd0" },
+	{ id: "rose", label: "로즈", swatch: "#c8336b" },
+	{ id: "slate", label: "슬레이트", swatch: "#3f4753" },
+] as const;
+
+/** Per-device preferences, kept in this browser's storage (a paired phone has its own). */
+export interface Prefs {
+	theme: "system" | "light" | "dark";
+	accent: (typeof ACCENTS)[number]["id"];
+	scale: "s" | "m" | "l";
+	notify: { enabled: boolean; done: boolean; ask: boolean; error: boolean; subagent: boolean; sound: boolean };
+}
+
+const DEFAULT_PREFS: Prefs = {
+	theme: "system",
+	accent: "ember",
+	scale: "m",
+	notify: { enabled: true, done: true, ask: true, error: true, subagent: false, sound: true },
+};
+
+function loadPrefs(): Prefs {
+	let stored: Partial<Prefs> = {};
+	try {
+		stored = JSON.parse(localStorage.getItem("ompui.prefs") ?? "{}") ?? {};
+	} catch {
+		/* corrupted: fall back to defaults */
+	}
+	const legacyTheme = localStorage.getItem("ompui.theme") as Prefs["theme"] | null;
+	return { ...DEFAULT_PREFS, ...(legacyTheme ? { theme: legacyTheme } : {}), ...stored, notify: { ...DEFAULT_PREFS.notify, ...stored.notify } };
+}
+
 export interface AppState {
 	conn: "connecting" | "open" | "closed" | "pairing";
 	hello?: Hello;
@@ -33,7 +69,11 @@ export interface AppState {
 	models: any[];
 	remote?: RemoteStatus;
 	toasts: Toast[];
-	theme: "system" | "light" | "dark";
+	prefs: Prefs;
+	/** Sessions with something new since the user last looked at them. */
+	unread: Record<string, string>;
+	/** Narrow screens: whether the session drawer is open. */
+	nav: boolean;
 }
 
 let state: AppState = {
@@ -46,7 +86,9 @@ let state: AppState = {
 	panel: { open: false, tab: "artifacts" },
 	models: [],
 	toasts: [],
-	theme: (localStorage.getItem("ompui.theme") as AppState["theme"]) || "system",
+	prefs: loadPrefs(),
+	unread: {},
+	nav: false,
 };
 
 const listeners = new Set<() => void>();
@@ -133,7 +175,9 @@ function onPush(p: Push): void {
 		case "live": {
 			const cur = state.lives[p.liveId];
 			if (!cur) return;
-			setState({ lives: { ...state.lives, [p.liveId]: applyFrame({ ...cur }, p.frame) } });
+			const next = applyFrame({ ...cur }, p.frame);
+			setState({ lives: { ...state.lives, [p.liveId]: next } });
+			observe(cur, next);
 			break;
 		}
 		case "live.added":
@@ -141,7 +185,8 @@ function onPush(p: Push): void {
 			break;
 		case "live.removed": {
 			const { [p.liveId]: _gone, ...rest } = state.lives;
-			setState({ lives: rest, sel: state.sel.liveId === p.liveId ? { path: state.sel.path } : state.sel });
+			const { [p.liveId]: _read, ...unread } = state.unread;
+			setState({ lives: rest, unread, sel: state.sel.liveId === p.liveId ? { path: state.sel.path } : state.sel });
 			break;
 		}
 		case "sessions.changed":
@@ -263,7 +308,15 @@ export async function loadModels(force = false): Promise<any[]> {
 	return r?.models ?? [];
 }
 
-export function setTheme(theme: AppState["theme"]): void {
-	localStorage.setItem("ompui.theme", theme);
-	setState({ theme });
+export function setPrefs(patch: Partial<Prefs>): void {
+	const prefs = { ...state.prefs, ...patch };
+	localStorage.setItem("ompui.prefs", JSON.stringify(prefs));
+	localStorage.removeItem("ompui.theme");
+	setState({ prefs });
+}
+
+export function markRead(liveId: string | undefined): void {
+	if (!liveId || !state.unread[liveId]) return;
+	const { [liveId]: _seen, ...unread } = state.unread;
+	setState({ unread });
 }
