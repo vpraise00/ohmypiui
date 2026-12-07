@@ -262,6 +262,9 @@ function onPush(p: Push): void {
 		case "browser.targets":
 			if (state.browserPages !== p.targets.length) setState({ browserPages: p.targets.length });
 			break;
+		case "update":
+			if (state.hello) setState({ hello: { ...state.hello, update: p.update } });
+			break;
 		case "hello.changed":
 			setState({ hello: p.hello });
 			break;

@@ -208,6 +208,8 @@ export interface AppConfig {
 	autoContinue?: boolean;
 	/** Give sessions the app's own browser, so its pages can be watched in the Browser panel (default on). */
 	browserView?: boolean;
+	/** Look for new releases of the app (default on). */
+	updateCheck?: boolean;
 }
 
 /** One entry of the artifact library (content is fetched separately). */
@@ -288,6 +290,23 @@ export interface Hello {
 	shells: TerminalShell[];
 	/** Whether this PC has a browser the app can run for agents. */
 	browser: boolean;
+	/** A newer release of the app, when one was found. Local window only. */
+	update?: UpdateState;
+}
+
+/** Where the app stands against the latest release. */
+export interface UpdateState {
+	status: "none" | "available" | "downloading" | "ready";
+	current: string;
+	version?: string;
+	/** Release page, for the cases the app cannot install by itself. */
+	page?: string;
+	size?: number;
+	received?: number;
+	error?: string;
+	/** The installed Windows app can download and run the installer itself. */
+	canInstall: boolean;
+	checkedAt?: number;
 }
 
 /** A page of the agent's browser. */
@@ -325,6 +344,7 @@ export type Push =
 	| { ev: "artifacts.changed" }
 	| { ev: "remote.changed"; status: RemoteStatus }
 	| { ev: "hello.changed"; hello: Hello }
+	| { ev: "update"; update: UpdateState }
 	| { ev: "browser.targets"; targets: BrowserTarget[] }
 	| { ev: "browser.frame"; frame: BrowserFrame }
 	| { ev: "term.data"; term: string; data: string }

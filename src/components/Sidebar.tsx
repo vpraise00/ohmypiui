@@ -1,10 +1,10 @@
-import { Activity, ChevronDown, ChevronRight, Columns2, Gauge, Shapes, Plus, Search, Settings, X } from "lucide-react";
+import { Activity, ArrowDownToLine, ChevronDown, ChevronRight, Columns2, Gauge, Shapes, Plus, Search, Settings, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { LiveState, SavedSession } from "../../shared/types";
 import { messageText } from "../../shared/reduce";
 import { ago, baseName, shortPath } from "../lib/format";
 import { t } from "../lib/i18n";
-import { call, liveForPath, openLive, openSaved, setPrefs, setState, useApp } from "../store";
+import { call, run, liveForPath, openLive, openSaved, setPrefs, setState, useApp } from "../store";
 import { BrandMark, Resizer, StatusDot } from "./common";
 
 const SIDEBAR_MIN = 200;
@@ -171,6 +171,7 @@ export function Sidebar() {
 				<button type="button" className={`nav-item ${view.kind === "settings" ? "active" : ""}`} onClick={() => setState({ view: { kind: "settings", tab: hello?.role === "local" ? "general" : "appearance" } })}>
 					<Settings size={15} /> {t("설정")}
 				</button>
+				<UpdateButton />
 				<div className="conn" title={omp?.path}>
 					<StatusDot status={conn !== "open" ? "error" : omp?.found ? "ready" : "pending"} />
 					<span>
@@ -194,3 +195,28 @@ export function Sidebar() {
 export { liveStatus, liveTitle };
 export const savedForLive = (saved: SavedSession[], l: LiveState) => saved.find(s => s.path === l.sessionFile);
 export { liveForPath };
+
+/** Shown when a newer release exists: download it, then restart into it. */
+function UpdateButton() {
+	const u = useApp(s => s.hello?.update);
+	if (!u || u.status === "none" || !u.version) return null;
+	const pct = u.size && u.received !== undefined ? Math.min(100, Math.floor((u.received / u.size) * 100)) : 0;
+	const act = () => {
+		if (u.status === "downloading") return;
+		if (!u.canInstall) return void window.open(u.page, "_blank", "noopener");
+		if (u.status === "ready") {
+			if (window.confirm(t("앱을 닫고 {v} 버전으로 업데이트합니다. 실행 중인 세션은 중단됩니다. 계속할까요?", { v: u.version ?? "" }))) void run("update.install");
+			return;
+		}
+		void run("update.download");
+	};
+	const label =
+		u.status === "downloading" ? t("업데이트 받는 중 {pct}%", { pct }) : u.status === "ready" ? t("다시 시작해 {v} 설치", { v: u.version }) : u.canInstall ? t("{v} 업데이트 받기", { v: u.version }) : t("새 버전 {v}", { v: u.version });
+	return (
+		<button type="button" className={`update-btn ${u.status}`} onClick={act} disabled={u.status === "downloading"} title={u.error ?? t("현재 버전 {v}", { v: u.current })}>
+			<ArrowDownToLine size={14} />
+			<span>{label}</span>
+			{u.status === "downloading" && <i style={{ width: `${pct}%` }} />}
+		</button>
+	);
+}

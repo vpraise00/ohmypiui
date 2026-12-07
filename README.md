@@ -22,6 +22,7 @@ The installer is not code-signed, so Windows SmartScreen may warn before it runs
 - Existing omp CLI sessions from `~/.omp/agent/sessions`, grouped by project, ready to continue.
 - Sessions of WSL distros, other omp profiles and folders you add are listed too.
 - A new session can run on this PC or inside a WSL distro: pick the environment, then the folder.
+- The installed Windows app looks for new releases and updates itself: a button in the sidebar downloads the installer, checks it against the release checksum and restarts into the new version.
 
 **Artifacts**
 - An `artifact` tool is registered with every session (RPC `set_host_tools`; nothing is installed). The agent makes dashboards, reports, documents and diagrams with it and calls it again with the same id to revise them.

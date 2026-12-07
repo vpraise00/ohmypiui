@@ -393,5 +393,35 @@
 		"en": "Take control",
 		"ja": "直接操作",
 		"zh": "直接操作"
+	},
+	"앱을 닫고 {v} 버전으로 업데이트합니다. 실행 중인 세션은 중단됩니다. 계속할까요?": {
+		"en": "The app will close and update to version {v}. Running sessions will be stopped. Continue?",
+		"ja": "アプリを閉じてバージョン {v} に更新します。実行中のセッションは中断されます。続けますか?",
+		"zh": "应用将关闭并更新到 {v} 版本。正在运行的会话会被中断。是否继续?"
+	},
+	"업데이트 받는 중 {pct}%": {
+		"en": "Downloading update {pct}%",
+		"ja": "更新をダウンロード中 {pct}%",
+		"zh": "正在下载更新 {pct}%"
+	},
+	"다시 시작해 {v} 설치": {
+		"en": "Restart to install {v}",
+		"ja": "再起動して {v} をインストール",
+		"zh": "重启并安装 {v}"
+	},
+	"{v} 업데이트 받기": {
+		"en": "Download update {v}",
+		"ja": "{v} の更新をダウンロード",
+		"zh": "下载更新 {v}"
+	},
+	"새 버전 {v}": {
+		"en": "New version {v}",
+		"ja": "新しいバージョン {v}",
+		"zh": "新版本 {v}"
+	},
+	"현재 버전 {v}": {
+		"en": "Current version {v}",
+		"ja": "現在のバージョン {v}",
+		"zh": "当前版本 {v}"
 	}
 }

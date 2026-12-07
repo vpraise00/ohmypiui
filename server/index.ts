@@ -19,8 +19,11 @@ import { discoverSources, fromOmpPath, type Source, sourceCommand, toOmpPath } f
 import { isSessionPath, listSessions, readSessionSafe, sessionCwd } from "./store";
 import { AgentBrowser } from "./browser";
 import { Terminals } from "./terminal";
+import { Updater } from "./update";
 
-const VERSION = "0.3.0";
+declare const __APP_VERSION__: string;
+/** Set from package.json when the server is bundled. */
+const VERSION = typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "0.0.0";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const UI_DIR = path.resolve(here, "..", "dist");
 /** The Android app, when it has been built (npm run build:android). */
@@ -51,6 +54,10 @@ export interface ServerOptions {
 	attention?: () => void;
 	/** Fixed local token, for development and automated checks only. */
 	token?: string;
+	/** Desktop shell, installed app only: runs the downloaded installer and quits. */
+	installUpdate?: (file: string) => void;
+	/** Version to compare releases against, for automated checks only. */
+	version?: string;
 }
 
 interface Client {
@@ -115,6 +122,7 @@ export async function startServer(opts: ServerOptions = {}) {
 	const agentBrowser = new AgentBrowser(path.join(APP_DIR, "agent-browser"));
 	const browserOn = () => !!agentBrowser.exe && config.browserView !== false && !opts.demo && !config.demo;
 	const clients = new Set<Client>();
+	const updater = new Updater(opts.version || VERSION, path.join(APP_DIR, "updates"), !!opts.installUpdate || !!opts.version);
 
 	let ompInfo: OmpInfo;
 	let omp: OmpCommand | null;
@@ -148,6 +156,7 @@ export async function startServer(opts: ServerOptions = {}) {
 		sources: publicSources(),
 		shells: role === "local" && terminals.available ? terminals.shells(sources) : [],
 		browser: !!agentBrowser.exe,
+		update: role === "local" ? updater.get() : undefined,
 	});
 
 	const needOmp = (): OmpCommand => {
@@ -856,6 +865,20 @@ ${install}
 				await remoteChanged();
 				return remoteStatus();
 
+			// ── app updates (this PC's window only) ────────────────────────
+			case "update.check":
+				return { update: await updater.check() };
+			case "update.download":
+				// Runs on after the reply; progress arrives as "update" pushes.
+				void updater.download().catch(() => undefined);
+				return { update: updater.get() };
+			case "update.install": {
+				const file = updater.installer();
+				if (!opts.installUpdate) throw new Error("이 환경에서는 설치 프로그램을 실행할 수 없습니다.");
+				opts.installUpdate(file);
+				return {};
+			}
+
 			// ── the agent's browser ───────────────────────────────────────
 			case "browser.watch":
 				client.watch = !!m.on;
@@ -936,7 +959,11 @@ ${install}
 	const actual = (server.address() as any).port as number;
 	const url = `http://127.0.0.1:${actual}/?token=${localToken}`;
 
+	updater.on("change", update => broadcast({ ev: "update", update }, c => c.role === "local"));
+	if (!opts.demo && !config.demo && config.updateCheck !== false) updater.watch();
+
 	const close = async () => {
+		updater.stop();
 		remoteServer?.close();
 		server.close();
 		terminals.shutdown();

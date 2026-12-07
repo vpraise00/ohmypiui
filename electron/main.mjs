@@ -1,4 +1,5 @@
 // Electron shell: starts the bridge server in-process and shows its UI.
+import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
@@ -26,6 +27,16 @@ async function createWindow() {
 		attention: () => {
 			if (win && !win.isFocused()) win.flashFrame(true);
 		},
+		// The installed Windows app replaces itself: the installer runs without its wizard,
+		// waits for this process to exit and starts the new version.
+		...(app.isPackaged && process.platform === "win32"
+			? {
+					installUpdate: file => {
+						spawn(file, ["--updated", "/S", "--force-run"], { detached: true, stdio: "ignore" }).unref();
+						Promise.resolve(server?.close()).catch(() => undefined).finally(() => app.quit());
+					},
+				}
+			: {}),
 	});
 	win = new BrowserWindow({
 		width: 1360,

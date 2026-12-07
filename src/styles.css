@@ -764,3 +764,12 @@ html[data-shell="desktop"] .sidebar-top > .brand { display: none; }
 .panel-tabs > button:not(.icon-btn) { white-space: nowrap; flex: none; }
 .right-panel:not(.wide) .panel-tabs > button:not(.on) .tab-label { display: none; }
 .right-panel:not(.wide) .panel-tabs > button:not(.on):not(.icon-btn) { padding: 0 8px; }
+
+/* ── app update ── */
+.update-btn { position: relative; overflow: hidden; display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border)); border-radius: 9px; background: color-mix(in srgb, var(--accent) 10%, var(--surface)); color: var(--text); font-size: 12.5px; font-weight: 600; text-align: left; }
+.update-btn:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 17%, var(--surface)); }
+.update-btn span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.update-btn svg { flex: none; color: var(--accent); }
+.update-btn.ready { background: var(--accent); border-color: var(--accent); color: #fff; }
+.update-btn.ready svg { color: #fff; }
+.update-btn i { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--accent); transition: width 0.25s; }
