@@ -6,6 +6,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["dist-server/index.mjs", "--demo", "--port", "4317", "--token", "dev"],
       "port": 4317
+    },
+    {
+      "name": "ompui",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["dist-server/index.mjs", "--port", "4318", "--token", "dev"],
+      "port": 4318
     }
   ]
 }
