@@ -5,7 +5,7 @@ import { type LangPref, setLang, t } from "./lib/i18n";
 import { observe } from "./lib/notify";
 import type { Hello, LiveState, Message, Push, RemoteStatus, SavedSession, LibraryArtifact, TerminalInfo } from "../shared/types";
 
-export type View = { kind: "welcome" } | { kind: "chat" } | { kind: "activity" } | { kind: "usage" } | { kind: "artifacts" } | { kind: "settings"; tab: string };
+export type View = { kind: "welcome" } | { kind: "chat" } | { kind: "activity" } | { kind: "usage" } | { kind: "artifacts" } | { kind: "plugins" } | { kind: "settings"; tab: string };
 export type PanelTab = "artifacts" | "agents" | "todos" | "browser" | "terminal";
 
 export interface SavedTranscript {

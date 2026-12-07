@@ -469,7 +469,7 @@ export function Extensions() {
 			<McpServers mcp={data.mcp} onSaved={mcp => setData({ ...data, mcp })} />
 			<Section
 				title={t("플러그인")}
-				hint={t("omp 확장 패키지입니다. 설치와 제거는 터미널에서 합니다.")}
+				hint={t("omp 확장 패키지입니다. 찾아보기와 설치·제거는 사이드바의 플러그인 화면에서 합니다.")}
 				actions={
 					<button type="button" className="btn" onClick={load}>
 						<RefreshCw size={14} /> {t("새로 고침")}

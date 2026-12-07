@@ -70,6 +70,17 @@ function General() {
 	};
 	const save = (patch: Record<string, unknown>) => void run("app.config.set", { patch }).then(r => r && toast(t("저장했습니다.")));
 	const omp = hello.omp;
+	const app = hello.update;
+	const [appCheck, setAppCheck] = useState<"checking" | "none" | "failed">();
+	const checkApp = async () => {
+		setAppCheck("checking");
+		try {
+			const r = await call<{ update: { status: string } }>("update.check");
+			setAppCheck(r.update.status === "none" ? "none" : undefined);
+		} catch {
+			setAppCheck("failed");
+		}
+	};
 	const mode = hello.config.ompSource ?? "auto";
 	const bundled = omp.bundled;
 	const saved = useApp(s => s.saved);
@@ -84,6 +95,25 @@ function General() {
 	};
 	return (
 		<>
+			<Section title="OhmyPiUI" hint={t("이 앱의 버전과 업데이트입니다.")}>
+				<div className="kv">
+					<span>{t("버전")}</span>
+					<span className="status-cell">
+						<b>{hello.version}</b>
+						{app && app.status !== "none" && app.version ? (
+							<span className="pill">{t("새 버전 {v}", { v: app.version })}</span>
+						) : appCheck === "none" ? (
+							<span className="muted">{t("최신 버전입니다.")}</span>
+						) : appCheck === "failed" ? (
+							<span className="muted">{t("확인하지 못했습니다. 인터넷 연결을 확인하세요.")}</span>
+						) : null}
+						<button type="button" className="btn btn-sm" disabled={appCheck === "checking"} onClick={() => void checkApp()}>
+							<RefreshCw size={13} className={appCheck === "checking" ? "spin" : ""} /> {t("앱 업데이트 확인")}
+						</button>
+					</span>
+				</div>
+				{app && app.status !== "none" && <small className="muted">{app.canInstall ? t("사이드바 아래의 업데이트 버튼으로 내려받아 설치할 수 있습니다.") : t("사이드바 아래의 버튼이 릴리스 페이지를 엽니다.")}</small>}
+			</Section>
 			<Section title={t("omp 연결")} hint={t("OhmyPiUI는 omp를 자식 프로세스(RPC 모드)로 실행합니다.")}>
 				<div className="kv">
 					<span>{t("상태")}</span>

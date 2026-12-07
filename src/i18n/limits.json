@@ -468,5 +468,335 @@
 		"en": "No Tailscale address.",
 		"ja": "Tailscale のアドレスがありません。",
 		"zh": "没有 Tailscale 地址。"
+	},
+	"개발": {
+		"en": "Development",
+		"ja": "開発",
+		"zh": "开发"
+	},
+	"생산성": {
+		"en": "Productivity",
+		"ja": "生産性",
+		"zh": "效率"
+	},
+	"데이터베이스": {
+		"en": "Database",
+		"ja": "データベース",
+		"zh": "数据库"
+	},
+	"모니터링": {
+		"en": "Monitoring",
+		"ja": "モニタリング",
+		"zh": "监控"
+	},
+	"보안": {
+		"en": "Security",
+		"ja": "セキュリティ",
+		"zh": "安全"
+	},
+	"디자인": {
+		"en": "Design",
+		"ja": "デザイン",
+		"zh": "设计"
+	},
+	"배포": {
+		"en": "Deployment",
+		"ja": "デプロイ",
+		"zh": "部署"
+	},
+	"자동화": {
+		"en": "Automation",
+		"ja": "自動化",
+		"zh": "自动化"
+	},
+	"학습": {
+		"en": "Learning",
+		"ja": "学習",
+		"zh": "学习"
+	},
+	"위치": {
+		"en": "Location",
+		"ja": "位置情報",
+		"zh": "位置"
+	},
+	"수학": {
+		"en": "Math",
+		"ja": "数学",
+		"zh": "数学"
+	},
+	"마이그레이션": {
+		"en": "Migration",
+		"ja": "移行",
+		"zh": "迁移"
+	},
+	"기타": {
+		"en": "Other",
+		"ja": "その他",
+		"zh": "其他"
+	},
+	"제작: {name}": {
+		"en": "By {name}",
+		"ja": "作成: {name}",
+		"zh": "作者:{name}"
+	},
+	"설치됨": {
+		"en": "Installed",
+		"ja": "インストール済み",
+		"zh": "已安装"
+	},
+	"설치됨 · 꺼짐": {
+		"en": "Installed · off",
+		"ja": "インストール済み · オフ",
+		"zh": "已安装 · 已关闭"
+	},
+	"{name} 설치": {
+		"en": "Install {name}",
+		"ja": "{name} をインストール",
+		"zh": "安装 {name}"
+	},
+	"설치": {
+		"en": "Install",
+		"ja": "インストール",
+		"zh": "安装"
+	},
+	"제작": {
+		"en": "Author",
+		"ja": "作成者",
+		"zh": "作者"
+	},
+	"카테고리": {
+		"en": "Category",
+		"ja": "カテゴリ",
+		"zh": "类别"
+	},
+	"마켓플레이스": {
+		"en": "Marketplace",
+		"ja": "マーケットプレイス",
+		"zh": "市场"
+	},
+	"버전": {
+		"en": "Version",
+		"ja": "バージョン",
+		"zh": "版本"
+	},
+	"소스": {
+		"en": "Source",
+		"ja": "ソース",
+		"zh": "来源"
+	},
+	"홈페이지": {
+		"en": "Homepage",
+		"ja": "ホームページ",
+		"zh": "主页"
+	},
+	"플러그인은 이 PC에서 에이전트와 같은 권한으로 코드를 실행하고 도구를 추가할 수 있습니다. 믿을 수 있는 제작자의 것만 설치하세요.": {
+		"en": "A plugin can run code on this PC with the agent's permissions and add tools. Install only those from authors you trust.",
+		"ja": "プラグインはこの PC でエージェントと同じ権限でコードを実行し、ツールを追加できます。信頼できる作成者のものだけをインストールしてください。",
+		"zh": "插件可以在这台电脑上以代理的权限运行代码并添加工具。请只安装来自可信作者的插件。"
+	},
+	"껐습니다.": {
+		"en": "Turned off.",
+		"ja": "オフにしました。",
+		"zh": "已关闭。"
+	},
+	"켰습니다.": {
+		"en": "Turned on.",
+		"ja": "オンにしました。",
+		"zh": "已开启。"
+	},
+	"끄기": {
+		"en": "Turn off",
+		"ja": "オフにする",
+		"zh": "关闭"
+	},
+	"켜기": {
+		"en": "Turn on",
+		"ja": "オンにする",
+		"zh": "开启"
+	},
+	"최신 버전으로 다시 설치했습니다.": {
+		"en": "Reinstalled at the latest version.",
+		"ja": "最新バージョンで再インストールしました。",
+		"zh": "已重新安装为最新版本。"
+	},
+	"업그레이드": {
+		"en": "Upgrade",
+		"ja": "アップグレード",
+		"zh": "升级"
+	},
+	"제거했습니다.": {
+		"en": "Removed.",
+		"ja": "削除しました。",
+		"zh": "已移除。"
+	},
+	"제거": {
+		"en": "Remove",
+		"ja": "削除",
+		"zh": "移除"
+	},
+	"설치했습니다. 새로 시작하는 세션부터 쓸 수 있습니다.": {
+		"en": "Installed. Sessions started from now on can use it.",
+		"ja": "インストールしました。これから開始するセッションで使えます。",
+		"zh": "已安装。此后新开始的会话可以使用。"
+	},
+	"omp가 아직 설치를 지원하지 않는 형식(npm)입니다.": {
+		"en": "omp cannot install this kind (npm) yet.",
+		"ja": "omp がまだインストールに対応していない形式 (npm) です。",
+		"zh": "omp 尚不支持安装这种形式 (npm)。"
+	},
+	"마켓플레이스 추가": {
+		"en": "Add marketplace",
+		"ja": "マーケットプレイスを追加",
+		"zh": "添加市场"
+	},
+	"플러그인 목록을 가진 저장소입니다. GitHub의 owner/repo, Git 주소, marketplace.json URL, 또는 이 PC의 폴더 경로를 넣으세요.": {
+		"en": "A repository that lists plugins. Enter a GitHub owner/repo, a Git address, a marketplace.json URL, or a folder path on this PC.",
+		"ja": "プラグインの一覧を持つリポジトリです。GitHub の owner/repo、Git のアドレス、marketplace.json の URL、またはこの PC のフォルダーパスを入力してください。",
+		"zh": "包含插件列表的仓库。请输入 GitHub 的 owner/repo、Git 地址、marketplace.json 的 URL,或这台电脑上的文件夹路径。"
+	},
+	"추가": {
+		"en": "Add",
+		"ja": "追加",
+		"zh": "添加"
+	},
+	"데모 모드에서는 플러그인을 설치하거나 바꿀 수 없습니다.": {
+		"en": "Plugins cannot be installed or changed in demo mode.",
+		"ja": "デモモードではプラグインをインストール・変更できません。",
+		"zh": "演示模式下无法安装或更改插件。"
+	},
+	"검색": {
+		"en": "Search",
+		"ja": "検索",
+		"zh": "搜索"
+	},
+	"전체": {
+		"en": "All",
+		"ja": "すべて",
+		"zh": "全部"
+	},
+	"마켓플레이스 추가…": {
+		"en": "Add marketplace…",
+		"ja": "マーケットプレイスを追加…",
+		"zh": "添加市场…"
+	},
+	"카탈로그를 새로 받았습니다.": {
+		"en": "Catalogs refreshed.",
+		"ja": "カタログを更新しました。",
+		"zh": "已刷新目录。"
+	},
+	"카탈로그 새로 받기": {
+		"en": "Refresh catalogs",
+		"ja": "カタログを更新",
+		"zh": "刷新目录"
+	},
+	"카탈로그를 읽지 못함": {
+		"en": "catalog unreadable",
+		"ja": "カタログを読めません",
+		"zh": "无法读取目录"
+	},
+	"{name} 제거": {
+		"en": "Remove {name}",
+		"ja": "{name} を削除",
+		"zh": "移除 {name}"
+	},
+	"마켓플레이스 제거 (설치한 플러그인은 그대로 남습니다)": {
+		"en": "Remove marketplace (installed plugins stay)",
+		"ja": "マーケットプレイスを削除 (インストール済みのプラグインは残ります)",
+		"zh": "移除市场(已安装的插件会保留)"
+	},
+	"마켓플레이스를 제거했습니다.": {
+		"en": "Marketplace removed.",
+		"ja": "マーケットプレイスを削除しました。",
+		"zh": "已移除市场。"
+	},
+	"아직 마켓플레이스가 없습니다": {
+		"en": "No marketplace yet",
+		"ja": "マーケットプレイスがまだありません",
+		"zh": "还没有市场"
+	},
+	"omp는 Claude Code와 같은 형식의 플러그인 마켓플레이스를 씁니다. 하나를 추가하면 그 안의 플러그인을 여기서 고르고 설치할 수 있습니다.": {
+		"en": "omp uses plugin marketplaces in the same format as Claude Code. Add one and its plugins can be browsed and installed here.",
+		"ja": "omp は Claude Code と同じ形式のプラグインマーケットプレイスを使います。追加すると、その中のプラグインをここで選んでインストールできます。",
+		"zh": "omp 使用与 Claude Code 相同格式的插件市场。添加一个之后,就可以在这里浏览并安装其中的插件。"
+	},
+	"마켓플레이스를 추가했습니다.": {
+		"en": "Marketplace added.",
+		"ja": "マーケットプレイスを追加しました。",
+		"zh": "已添加市场。"
+	},
+	"Anthropic 공식 마켓플레이스 추가": {
+		"en": "Add Anthropic's official marketplace",
+		"ja": "Anthropic 公式マーケットプレイスを追加",
+		"zh": "添加 Anthropic 官方市场"
+	},
+	"다른 주소 넣기…": {
+		"en": "Enter another address…",
+		"ja": "別のアドレスを入力…",
+		"zh": "输入其他地址…"
+	},
+	"설치한 플러그인이 없습니다.": {
+		"en": "No plugins installed.",
+		"ja": "インストールしたプラグインはありません。",
+		"zh": "尚未安装插件。"
+	},
+	"내 플러그인": {
+		"en": "My plugins",
+		"ja": "マイプラグイン",
+		"zh": "我的插件"
+	},
+	"일치하는 플러그인이 없습니다.": {
+		"en": "No matching plugins.",
+		"ja": "一致するプラグインがありません。",
+		"zh": "没有匹配的插件。"
+	},
+	"모두 보기": {
+		"en": "See all",
+		"ja": "すべて表示",
+		"zh": "查看全部"
+	},
+	"이 앱의 버전과 업데이트입니다.": {
+		"en": "This app's version and updates.",
+		"ja": "このアプリのバージョンと更新です。",
+		"zh": "此应用的版本与更新。"
+	},
+	"최신 버전입니다.": {
+		"en": "Up to date.",
+		"ja": "最新バージョンです。",
+		"zh": "已是最新版本。"
+	},
+	"확인하지 못했습니다. 인터넷 연결을 확인하세요.": {
+		"en": "Could not check. Check the internet connection.",
+		"ja": "確認できませんでした。インターネット接続を確認してください。",
+		"zh": "无法检查。请检查网络连接。"
+	},
+	"사이드바 아래의 업데이트 버튼으로 내려받아 설치할 수 있습니다.": {
+		"en": "Use the update button at the bottom of the sidebar to download and install it.",
+		"ja": "サイドバー下部の更新ボタンからダウンロードしてインストールできます。",
+		"zh": "可通过侧边栏底部的更新按钮下载并安装。"
+	},
+	"사이드바 아래의 버튼이 릴리스 페이지를 엽니다.": {
+		"en": "The button at the bottom of the sidebar opens the release page.",
+		"ja": "サイドバー下部のボタンでリリースページが開きます。",
+		"zh": "侧边栏底部的按钮会打开发布页面。"
+	},
+	"omp 확장 패키지입니다. 찾아보기와 설치·제거는 사이드바의 플러그인 화면에서 합니다.": {
+		"en": "omp extension packages. Browse, install and remove them in Plugins in the sidebar.",
+		"ja": "omp の拡張パッケージです。検索とインストール・削除はサイドバーのプラグイン画面で行います。",
+		"zh": "omp 扩展包。浏览、安装与移除请在侧边栏的插件页面进行。"
+	},
+	"플러그인 {n}개": {
+		"en": "{n} plugins",
+		"ja": "{n} 件",
+		"zh": "{n} 个"
+	},
+	"앱 업데이트 확인": {
+		"en": "Check for updates",
+		"ja": "更新を確認",
+		"zh": "检查更新"
+	},
+	"테스트 도구": {
+		"en": "Testing",
+		"ja": "テスト",
+		"zh": "测试"
 	}
 }

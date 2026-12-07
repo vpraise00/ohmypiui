@@ -303,6 +303,46 @@ export interface Hello {
 	update?: UpdateState;
 }
 
+/** A plugin offered by one of omp's marketplaces. */
+export interface PluginEntry {
+	/** name@marketplace */
+	id: string;
+	name: string;
+	title?: string;
+	marketplace: string;
+	description?: string;
+	category?: string;
+	author?: string;
+	homepage?: string;
+	version?: string;
+	/** Repository or package the plugin comes from, when it is not inside the marketplace itself. */
+	from?: string;
+	installable: boolean;
+	tags: string[];
+}
+export interface PluginMarketplace {
+	name: string;
+	source: string;
+	owner?: string;
+	description?: string;
+	updatedAt?: string;
+	count: number;
+	error?: boolean;
+}
+export interface PluginInstalled {
+	id: string;
+	kind: "marketplace" | "npm";
+	version?: string;
+	enabled: boolean;
+	scopes: string[];
+}
+export interface PluginCatalog {
+	marketplaces: PluginMarketplace[];
+	plugins: PluginEntry[];
+	installed: PluginInstalled[];
+	error?: string;
+}
+
 /** Where the app stands against the latest release. */
 export interface UpdateState {
 	status: "none" | "available" | "downloading" | "ready";

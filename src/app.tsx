@@ -8,6 +8,7 @@ import { connect, getState, markRead, openLive, setState, useApp, visibleLiveIds
 import { Activity } from "./views/Activity";
 import { Settings } from "./views/Settings";
 import { Artifacts } from "./views/Artifacts";
+import { Plugins } from "./views/Plugins";
 import { Usage } from "./views/Usage";
 import { Welcome } from "./views/Welcome";
 
@@ -200,7 +201,7 @@ export function App() {
 				<div className="splash">{conn === "closed" ? t("서버에 다시 연결하는 중…") : t("연결 중…")}</div>
 			</>
 		);
-	const barLabel = view.kind === "settings" ? t("설정") : view.kind === "activity" ? t("활동") : view.kind === "usage" ? t("사용량") : view.kind === "artifacts" ? t("아티팩트") : view.kind === "chat" ? liveTitle : undefined;
+	const barLabel = view.kind === "settings" ? t("설정") : view.kind === "activity" ? t("활동") : view.kind === "usage" ? t("사용량") : view.kind === "artifacts" ? t("아티팩트") : view.kind === "plugins" ? t("플러그인") : view.kind === "chat" ? liveTitle : undefined;
 
 	return (
 		<div key={prefs.lang} className={`app ${nav ? "nav-open" : ""}`}>
@@ -211,7 +212,7 @@ export function App() {
 				{view.kind !== "chat" && (
 					<div className="mobile-bar">
 						<NavButton />
-						<span>{view.kind === "settings" ? t("설정") : view.kind === "activity" ? t("활동") : view.kind === "usage" ? t("사용량") : view.kind === "artifacts" ? t("아티팩트") : "OhmyPiUI"}</span>
+						<span>{view.kind === "settings" ? t("설정") : view.kind === "activity" ? t("활동") : view.kind === "usage" ? t("사용량") : view.kind === "artifacts" ? t("아티팩트") : view.kind === "plugins" ? t("플러그인") : "OhmyPiUI"}</span>
 					</div>
 				)}
 				{conn === "closed" && <div className="banner banner-warn top-banner">{t("서버와 연결이 끊어졌습니다. 다시 연결하는 중…")}</div>}
@@ -220,6 +221,7 @@ export function App() {
 				{view.kind === "activity" && <Activity />}
 				{view.kind === "usage" && <Usage />}
 				{view.kind === "artifacts" && <Artifacts />}
+				{view.kind === "plugins" && <Plugins />}
 				{view.kind === "settings" && <Settings tab={view.tab} />}
 			</main>
 			<div className="toasts" aria-live="polite">

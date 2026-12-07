@@ -1,4 +1,4 @@
-import { Activity, ArrowDownToLine, ChevronDown, ChevronRight, Columns2, Gauge, Shapes, Plus, Search, Settings, X } from "lucide-react";
+import { Activity, ArrowDownToLine, ChevronDown, ChevronRight, Columns2, Gauge, Puzzle, Shapes, Plus, Search, Settings, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { LiveState, SavedSession } from "../../shared/types";
 import { messageText } from "../../shared/reduce";
@@ -165,6 +165,11 @@ export function Sidebar() {
 				<button type="button" className={`nav-item ${view.kind === "artifacts" ? "active" : ""}`} onClick={() => setState({ view: { kind: "artifacts" } })}>
 					<Shapes size={15} /> {t("아티팩트")}
 				</button>
+				{hello?.role === "local" && (
+					<button type="button" className={`nav-item ${view.kind === "plugins" ? "active" : ""}`} onClick={() => setState({ view: { kind: "plugins" } })}>
+						<Puzzle size={15} /> {t("플러그인")}
+					</button>
+				)}
 				<button type="button" className={`nav-item ${view.kind === "usage" ? "active" : ""}`} onClick={() => setState({ view: { kind: "usage" } })}>
 					<Gauge size={15} /> {t("사용량")}
 				</button>
@@ -172,12 +177,13 @@ export function Sidebar() {
 					<Settings size={15} /> {t("설정")}
 				</button>
 				<UpdateButton />
-				<div className="conn" title={omp?.path}>
+				<div className="conn" title={hello?.version ? `OhmyPiUI ${hello.version}${omp?.path ? `\n${omp.path}` : ""}` : omp?.path}>
 					<StatusDot status={conn !== "open" ? "error" : omp?.found ? "ready" : "pending"} />
 					<span>
 						{conn !== "open" ? t("연결 끊김") : !omp?.found ? t("omp 미설치") : omp.demo ? t("데모 모드") : (omp.version ?? "omp")}
 						{hello?.role === "remote" ? ` · ${t("원격")}` : ""}
 					</span>
+					{hello?.version && <span className="conn-version">v{hello.version}</span>}
 				</div>
 			</div>
 			<Resizer

@@ -10,7 +10,9 @@ const REPO = "vpraise00/ohmypiui";
 const API = `https://api.github.com/repos/${REPO}/releases/latest`;
 /** Installers are taken from this project's releases only. */
 const ASSET_PREFIX = `https://github.com/${REPO}/releases/download/`;
-const CHECK_EVERY = 6 * 3600_000;
+const CHECK_EVERY = 3600_000;
+/** A window that opens or comes back looks again when the last look is older than this. */
+const STALE_AFTER = 10 * 60_000;
 const MAX_SIZE = 1024 * 1024 * 1024;
 
 const parse = (v: string): number[] | null => {
@@ -31,6 +33,7 @@ export class Updater extends EventEmitter {
 	private timer: NodeJS.Timeout | null = null;
 	private first: NodeJS.Timeout | null = null;
 	private busy = false;
+	private lastTry?: number;
 	private abort: AbortController | null = null;
 
 	/** `canInstall`: this is the installed Windows app, so the installer can replace it. */
@@ -61,6 +64,11 @@ export class Updater extends EventEmitter {
 		this.abort?.abort();
 	}
 
+	/** Looks again unless it just did. Errors (offline, rate limit) are for the next try. */
+	refresh(): void {
+		if (this.timer && Date.now() - (this.lastTry ?? 0) > STALE_AFTER) void this.check().catch(() => undefined);
+	}
+
 	/** Installers of versions this app already is, or is past, are no longer needed. */
 	private sweep(): void {
 		try {
@@ -76,6 +84,7 @@ export class Updater extends EventEmitter {
 	async check(): Promise<UpdateState> {
 		if (this.busy || this.state.status === "downloading") return this.state;
 		this.busy = true;
+		this.lastTry = Date.now();
 		try {
 			const res = await fetch(API, { headers: { Accept: "application/vnd.github+json", "User-Agent": "OhmyPiUI" }, signal: AbortSignal.timeout(15_000) });
 			if (!res.ok) throw new Error(`GitHub ${res.status}`);

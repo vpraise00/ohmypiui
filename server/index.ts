@@ -18,6 +18,7 @@ import { describeOmp, MOCK_HOME, type OmpCommand } from "./locate";
 import { discoverSources, fromOmpPath, type Source, sourceCommand, toOmpPath } from "./sources";
 import { isSessionPath, listSessions, readSessionSafe, sessionCwd } from "./store";
 import { AgentBrowser } from "./browser";
+import * as plugins from "./plugins";
 import { Terminals } from "./terminal";
 import { Updater } from "./update";
 
@@ -654,6 +655,7 @@ ${install}
 	const handle = async (client: Client, m: any): Promise<any> => {
 		switch (m.op) {
 			case "hello":
+				if (client.role === "local") updater.refresh();
 				return hello(client.role);
 
 			case "app.config.set": {
@@ -879,6 +881,36 @@ ${install}
 				newCode();
 				await remoteChanged();
 				return remoteStatus();
+
+			// ── plugins (this PC's window only: installing one runs code here) ──
+			case "plugins.catalog":
+				return plugins.catalog(needOmp(), path.dirname(ompInfo.agentDir));
+			case "plugins.marketplace.add":
+			case "plugins.marketplace.remove":
+			case "plugins.marketplace.update":
+			case "plugins.install":
+			case "plugins.uninstall":
+			case "plugins.upgrade":
+			case "plugins.enable":
+			case "plugins.disable": {
+				const o = needOmp();
+				if (o.demo) throw new Error("데모 모드에서는 플러그인을 설치하거나 바꿀 수 없습니다.");
+				const message =
+					m.op === "plugins.marketplace.add"
+						? await plugins.marketplaceAdd(o, m.source)
+						: m.op === "plugins.marketplace.remove"
+							? await plugins.marketplaceRemove(o, m.name)
+							: m.op === "plugins.marketplace.update"
+								? await plugins.marketplaceUpdate(o, m.name)
+								: m.op === "plugins.install"
+									? await plugins.install(o, m.plugin)
+									: m.op === "plugins.uninstall"
+										? await plugins.uninstall(o, m.plugin)
+										: m.op === "plugins.upgrade"
+											? await plugins.upgrade(o, m.plugin)
+											: await plugins.setEnabled(o, m.plugin, m.op === "plugins.enable");
+				return { message };
+			}
 
 			// ── app updates (this PC's window only) ────────────────────────
 			case "update.check":
