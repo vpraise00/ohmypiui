@@ -13,6 +13,7 @@
 		"demo": "node scripts/build.mjs && node dist-server/index.mjs --demo",
 		"typecheck": "tsc --noEmit",
 		"build:android": "node scripts/build-android.mjs",
+		"build:desktop": "node scripts/build-desktop.mjs",
 		"omp:setup": "node scripts/setup-omp.mjs",
 		"icons": "node scripts/make-icon.mjs"
 	},
@@ -22,6 +23,7 @@
 		"yaml": "^2.6.0"
 	},
 	"devDependencies": {
+		"@electron/packager": "^20.3.1",
 		"@types/node": "^22.9.0",
 		"@types/qrcode": "^1.5.5",
 		"@types/react": "^18.3.12",

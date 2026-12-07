@@ -5,3 +5,4 @@ dist-server/
 .DS_Store
 dist-android
 vendor/.runtime/
+release/

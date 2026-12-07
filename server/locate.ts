@@ -28,8 +28,19 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 export const MOCK_SCRIPT = path.resolve(here, "..", "mock", "mock-omp.mjs");
 export const MOCK_HOME = path.join(os.homedir(), ".ompui", "demo");
 /** omp as a git submodule, prepared by `npm run omp:setup` (scripts/setup-omp.mjs). */
-export const BUNDLED_DIR = path.resolve(here, "..", "vendor", "oh-my-pi");
-const BUNDLED_STATE = path.resolve(here, "..", "vendor", ".runtime", "bundled.json");
+/** Normally next to the app; a packaged build points back at the checkout it was built from. */
+function vendorDir(): string {
+	if (process.env.OMPUI_VENDOR_DIR) return process.env.OMPUI_VENDOR_DIR;
+	const local = path.resolve(here, "..", "vendor");
+	if (fs.existsSync(local)) return local;
+	try {
+		return fs.readFileSync(path.resolve(here, "..", "vendor-path.txt"), "utf8").trim() || local;
+	} catch {
+		return local;
+	}
+}
+export const BUNDLED_DIR = path.join(vendorDir(), "oh-my-pi");
+const BUNDLED_STATE = path.join(vendorDir(), ".runtime", "bundled.json");
 
 export function bundledInfo(): { present: boolean; ready: boolean; version?: string; path: string; bun?: string } {
 	const cli = path.join(BUNDLED_DIR, "packages", "coding-agent", "src", "cli.ts");
