@@ -13,6 +13,8 @@ interface Live {
 	refreshTimer?: NodeJS.Timeout;
 	/** Translates session file paths for omp running somewhere else (WSL). */
 	paths?: PathMap;
+	/** The saved session this omp was started on; omp may move its own writes to a sibling file. */
+	origin?: string;
 }
 
 export interface PathMap {
@@ -45,7 +47,7 @@ export class SessionHub extends EventEmitter {
 	}
 
 	findBySessionFile(file: string): LiveState | undefined {
-		return this.list().find(s => s.kind === "session" && s.phase !== "exited" && s.sessionFile === file);
+		return this.list().find(s => s.kind === "session" && s.phase !== "exited" && (s.sessionFile === file || this.lives.get(s.liveId)?.origin === file));
 	}
 
 	private push(live: Live, frame: any): void {
@@ -64,7 +66,7 @@ export class SessionHub extends EventEmitter {
 				: // A command started through a shell (.cmd) cannot carry free text as one argument.
 					["--mode", "rpc-ui", ...(opts.approvalMode ? ["--approval-mode", opts.approvalMode] : []), ...(opts.guide && !omp.shell ? ["--append-system-prompt", opts.guide] : [])];
 		const rpc = new RpcProcess(omp, args, kind === "util" ? os.tmpdir() : opts.cwd);
-		const live: Live = { state: emptyLive(liveId, opts.cwd, kind), rpc, paths: opts.paths };
+		const live: Live = { state: emptyLive(liveId, opts.cwd, kind), rpc, paths: opts.paths, origin: opts.sessionPath };
 		if (opts.sessionPath) live.state.sessionFile = opts.sessionPath;
 		if (opts.env) Object.assign(live.state, { env: opts.env, envLabel: opts.envLabel });
 		this.lives.set(liveId, live);
@@ -148,6 +150,8 @@ export class SessionHub extends EventEmitter {
 			case "navigate_tree":
 			case "clear_context":
 			case "compact":
+				// The omp may be on another session now; the one it started on is free to open again.
+				if (cmd.type !== "compact" && cmd.type !== "clear_context") live.origin = undefined;
 				await this.reload(live);
 				this.emit("sessions.changed");
 				break;
@@ -222,7 +226,15 @@ export class SessionHub extends EventEmitter {
 		}
 	}
 
-	shutdown(): void {
-		for (const l of this.lives.values()) l.rpc.kill();
+	/**
+	 * Ends every omp. Closing stdin first lets each one exit by itself: killing only the launcher
+	 * (wsl.exe) can leave the omp inside WSL alive, still holding its session file.
+	 */
+	async shutdown(graceMs = 2500): Promise<void> {
+		const open = [...this.lives.values()].filter(l => !l.rpc.exited);
+		for (const l of open) l.rpc.stop();
+		const until = Date.now() + graceMs;
+		while (open.some(l => !l.rpc.exited) && Date.now() < until) await new Promise(r => setTimeout(r, 50));
+		for (const l of open) l.rpc.kill();
 	}
 }

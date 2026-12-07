@@ -786,10 +786,10 @@ ${install}
 	const actual = (server.address() as any).port as number;
 	const url = `http://127.0.0.1:${actual}/?token=${localToken}`;
 
-	const close = () => {
-		hub.shutdown();
+	const close = async () => {
 		remoteServer?.close();
 		server.close();
+		await hub.shutdown();
 	};
 	return { url, port: actual, token: localToken, close, omp: ompInfo };
 }
@@ -806,10 +806,7 @@ if (direct && !process.versions.electron) {
 		console.log(`OhmyPiUI bridge ${VERSION}`);
 		console.log(`omp: ${s.omp.found ? `${s.omp.path} ${s.omp.version ?? ""}` : "찾지 못함 (데모 모드: --demo)"}`);
 		console.log(`열기: ${s.url}`);
-		const bye = () => {
-			s.close();
-			process.exit(0);
-		};
+		const bye = () => void s.close().finally(() => process.exit(0));
 		process.on("SIGINT", bye);
 		process.on("SIGTERM", bye);
 	});

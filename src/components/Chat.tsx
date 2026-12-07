@@ -488,6 +488,18 @@ export function UiRequestCard({ liveId, req }: { liveId: string; req: UiRequest 
 	);
 }
 
+/** omp reports where a session is saved in English, with two long paths; say it briefly. */
+function noticeText(message: string): string {
+	const file = (p: string) => baseName(p.replace(/[.,]$/, ""));
+	let m = /^Session (S+) is open for writing in another omp process, so this session now saves to (S+)/.exec(message);
+	if (m) return t("이 세션은 다른 omp 프로세스에서도 열려 있습니다. 내용이 섞이지 않도록 지금부터의 대화는 새 세션 파일에 저장됩니다: {file}", { file: file(m[2]) });
+	m = /^Session (S+) changed on disk and no longer reads as this session; it is left untouched and this session now saves to (S+)/.exec(message);
+	if (m) return t("세션 파일이 밖에서 바뀌어 그대로 두고, 지금부터의 대화는 새 세션 파일에 저장됩니다: {file}", { file: file(m[2]) });
+	m = /^Another program kept writing to session (S+); it is left to that writer and this session now saves to (S+)/.exec(message);
+	if (m) return t("다른 프로그램이 이 세션 파일에 계속 쓰고 있어, 지금부터의 대화는 새 세션 파일에 저장됩니다: {file}", { file: file(m[2]) });
+	return message;
+}
+
 // ── composer ───────────────────────────────────────────────────────────────
 async function waitReady(liveId: string): Promise<boolean> {
 	// Up to five minutes: resuming a very large session (or one inside WSL) is slow.
@@ -629,7 +641,7 @@ function Composer({ live, disabledReason, dropRef }: { live?: LiveState; disable
 					rows={1}
 					value={text}
 					disabled={!!disabledReason}
-					placeholder={disabledReason ?? (busy ? t("끼어들 메시지를 입력하세요 (Enter: 끼어들기 · Alt+Enter: 끝난 뒤 보내기)") : t("omp에게 요청하기  ·  / 로 명령"))}
+					placeholder={disabledReason ?? (busy ? t("끼어들 메시지를 입력하세요 (Enter: 끼어들기 · Ctrl+Enter: 끝난 뒤 보내기)") : t("omp에게 요청하기  ·  / 로 명령"))}
 					onChange={e => {
 						setText(e.target.value);
 						setCmdIndex(0);
@@ -649,7 +661,7 @@ function Composer({ live, disabledReason, dropRef }: { live?: LiveState; disable
 							setText(`/${matches[cmdIndex % matches.length].name} `);
 						} else if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
 							e.preventDefault();
-							void send(e.altKey ? "followUp" : "steer");
+							void send(e.ctrlKey || e.metaKey || e.altKey ? "followUp" : "steer");
 						} else if (e.key === "Escape" && busy && live) {
 							void runRpc(live.liveId, { type: "abort" });
 						}
@@ -672,7 +684,7 @@ function Composer({ live, disabledReason, dropRef }: { live?: LiveState; disable
 					<span className="grow" />
 					{busy && live ? (
 						<>
-							<button type="button" className="btn btn-sm" disabled={!text.trim()} onClick={() => void send("followUp")} title={t("현재 작업이 끝난 뒤 전달 (Alt+Enter)")}>
+							<button type="button" className="btn btn-sm" disabled={!text.trim()} onClick={() => void send("followUp")} title={t("현재 작업이 끝난 뒤 전달 (Ctrl+Enter)")}>
 								<ListPlus size={14} /> {t("끝난 뒤")}
 							</button>
 							<button type="button" className="btn btn-sm" disabled={!text.trim()} onClick={() => void send("steer")} title={t("진행 중인 작업에 바로 전달 (Enter)")}>
@@ -941,6 +953,7 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 		stick.current = true;
 	}, [sel.liveId, sel.path]);
 
+	const [dismissed, setDismissed] = useState<Record<string, number>>({});
 	const firstUser = messages.find(m => m.role === "user");
 	const title = live?.title ?? transcript?.title ?? savedMeta?.title ?? (firstUser ? messageText(firstUser).split("\n")[0].slice(0, 60) : "") ?? "";
 	const cwd = live?.cwd ?? transcript?.header?.cwd ?? savedMeta?.cwd ?? "";
@@ -1019,9 +1032,12 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 							{live?.uiRequests.map(r => (
 								<UiRequestCard key={r.id} liveId={live.liveId} req={r} />
 							))}
-							{live?.notices.slice(-2).map(n => (
-								<div key={n.at} className={`banner ${n.level === "error" ? "banner-error" : n.level === "warning" ? "banner-warn" : ""}`}>
-									{n.message}
+							{live?.notices.filter(n => n.at > (dismissed[live.liveId] ?? 0)).slice(-2).map(n => (
+								<div key={n.at} className={`banner banner-row ${n.level === "error" ? "banner-error" : n.level === "warning" ? "banner-warn" : ""}`}>
+									<span>{noticeText(n.message)}</span>
+									<button type="button" className="icon-btn" aria-label={t("닫기")} title={t("닫기")} onClick={() => setDismissed(d => ({ ...d, [live.liveId]: n.at }))}>
+										<X size={13} />
+									</button>
 								</div>
 							))}
 						</div>

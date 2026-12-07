@@ -174,10 +174,10 @@
 		"ja": "ファイルを準備中…",
 		"zh": "正在准备文件…"
 	},
-	"끼어들 메시지를 입력하세요 (Enter: 끼어들기 · Alt+Enter: 끝난 뒤 보내기)": {
-		"en": "Type a message to steer (Enter: steer · Alt+Enter: queue for after)",
-		"ja": "割り込みメッセージを入力 (Enter: 割り込み · Alt+Enter: 完了後に送信)",
-		"zh": "输入要插话的消息（Enter:插话 · Alt+Enter:完成后发送）"
+	"끼어들 메시지를 입력하세요 (Enter: 끼어들기 · Ctrl+Enter: 끝난 뒤 보내기)": {
+		"en": "Type a message to steer (Enter: steer · Ctrl+Enter: queue for after)",
+		"ja": "割り込みメッセージを入力 (Enter: 割り込み · Ctrl+Enter: 完了後に送信)",
+		"zh": "输入要插话的消息（Enter:插话 · Ctrl+Enter:完成后发送）"
 	},
 	"omp에게 요청하기  ·  / 로 명령": {
 		"en": "Ask omp  ·  / for commands",
@@ -189,10 +189,10 @@
 		"ja": "画像・ファイルを添付 (ドラッグ&ドロップや貼り付けも可能)",
 		"zh": "添加图片或文件（也可以拖放或粘贴）"
 	},
-	"현재 작업이 끝난 뒤 전달 (Alt+Enter)": {
-		"en": "Deliver after the current work finishes (Alt+Enter)",
-		"ja": "現在の作業が終わってから送信 (Alt+Enter)",
-		"zh": "当前工作完成后再发送 (Alt+Enter)"
+	"현재 작업이 끝난 뒤 전달 (Ctrl+Enter)": {
+		"en": "Deliver after the current work finishes (Ctrl+Enter)",
+		"ja": "現在の作業が終わってから送信 (Ctrl+Enter)",
+		"zh": "当前工作完成后再发送 (Ctrl+Enter)"
 	},
 	"끝난 뒤": {
 		"en": "Queue",

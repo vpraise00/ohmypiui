@@ -84,8 +84,8 @@ else {
 		}
 	});
 	app.whenReady().then(createWindow);
+	// omp processes get a moment to exit by themselves before the app goes away.
 	app.on("window-all-closed", () => {
-		server?.close();
-		app.quit();
+		Promise.resolve(server?.close()).catch(() => undefined).finally(() => app.quit());
 	});
 }
