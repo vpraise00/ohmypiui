@@ -156,7 +156,7 @@ export function StatusDot({ status }: { status: string }) {
 }
 
 // ── popover ────────────────────────────────────────────────────────────────
-export function Popover({ trigger, children, align = "left", width }: { trigger: (open: boolean) => ReactNode; children: (close: () => void) => ReactNode; align?: "left" | "right"; width?: number }) {
+export function Popover({ trigger, children, align = "left", width, up }: { trigger: (open: boolean) => ReactNode; children: (close: () => void) => ReactNode; align?: "left" | "right"; width?: number; /** opens above the trigger */ up?: boolean }) {
 	const [open, setOpen] = useState(false);
 	const ref = useRef<HTMLDivElement>(null);
 	useEffect(() => {
@@ -177,7 +177,7 @@ export function Popover({ trigger, children, align = "left", width }: { trigger:
 			{/* biome-ignore lint/a11y/noStaticElementInteractions: wrapper delegates to the trigger button inside */}
 			<span onClick={() => setOpen(o => !o)}>{trigger(open)}</span>
 			{open && (
-				<div className={`popover popover-${align}`} style={width ? { width } : undefined}>
+				<div className={`popover popover-${align} ${up ? "popover-up" : ""}`} style={width ? { width } : undefined}>
 					{children(() => setOpen(false))}
 				</div>
 			)}

@@ -9,6 +9,7 @@ import { t } from "../lib/i18n";
 import { ago, baseName, cost, duration, modelKey, shortPath, tokens } from "../lib/format";
 import { call, closePane, ensureLive, focusPane, getState, loadModels, MAX_PANES, openLive, openSaved, paneLive, runRpc, type Sel, setPrefs, setState, splitPane, startSession, toast, useApp } from "../store";
 import { ArtifactCard, ArtifactContext, CodeBlock, EffortChip, EffortSelect, Markdown, Meter, ModelChip, ModelPicker, NavButton, Popover, Resizer, StatusDot } from "./common";
+import { ModelBar } from "./ModelBar";
 import { RightPanel } from "./RightPanel";
 
 // ── tool cards ─────────────────────────────────────────────────────────────
@@ -540,21 +541,13 @@ function Composer({ live, disabledReason, dropRef }: { live?: LiveState; disable
 }
 
 // ── header ─────────────────────────────────────────────────────────────────
-function Header({ live, title, cwd, env, savedModel, savedLevel, index }: { live?: LiveState; title: string; cwd: string; env?: string; savedModel?: string; savedLevel?: string; index: number }) {
-	const models = useApp(s => s.models);
+function Header({ live, title, cwd, env, index }: { live?: LiveState; title: string; cwd: string; env?: string; index: number }) {
 	const home = useApp(s => s.hello?.home);
 	const panel = useApp(s => s.panel);
 	const paneCount = useApp(s => s.panes.length);
 	const [editing, setEditing] = useState(false);
 	const [draft, setDraft] = useState(title);
 	const ready = live?.phase === "ready";
-	const st = live?.state;
-	const current = st?.model;
-	const ctx = st?.contextUsage;
-
-	useEffect(() => {
-		if (ready) void loadModels();
-	}, [ready]);
 
 	const rename = async () => {
 		setEditing(false);
@@ -581,28 +574,6 @@ function Header({ live, title, cwd, env, savedModel, savedLevel, index }: { live
 				</small>
 			</div>
 			<div className="chat-controls">
-				{ready && live ? (
-					<>
-						<ModelPicker
-							compact
-							models={models}
-							value={modelKey(current)}
-							onPick={(_k, m) => m && void runRpc(live.liveId, { type: "set_model", provider: m.provider, modelId: m.id })}
-						/>
-						<EffortSelect compact value={st?.thinkingLevel} levels={["off", ...(current?.thinking?.efforts ?? [])]} onChange={level => void runRpc(live.liveId, { type: "set_thinking_level", level })} />
-						{ctx && (
-							<span className="ctx" title={t("컨텍스트 {used} / {total}", { used: tokens(ctx.tokens), total: tokens(ctx.contextWindow) })}>
-								<Meter value={ctx.percent ?? 0} />
-								<small className="num">{Math.round(ctx.percent ?? 0)}%</small>
-							</span>
-						)}
-					</>
-				) : (
-					<>
-						<ModelChip model={savedModel} />
-						<EffortChip level={savedLevel} />
-					</>
-				)}
 				<Popover
 					align="right"
 					width={210}
@@ -641,35 +612,6 @@ function Header({ live, title, cwd, env, savedModel, savedLevel, index }: { live
 			</div>
 		</header>
 	);
-}
-
-// ── context usage ──────────────────────────────────────────────────────────
-/** What the last model call occupied, for sessions that are not running (no window size known). */
-function savedContext(messages: Message[]): number | undefined {
-	for (let i = messages.length - 1; i >= 0; i--) {
-		const m = messages[i];
-		if (m.role === "compactionSummary") return undefined;
-		const u = m.role === "assistant" ? m.usage : undefined;
-		if (!u) continue;
-		const n = (u.input ?? 0) + (u.cacheRead ?? 0) + (u.cacheWrite ?? 0) + (u.output ?? 0);
-		return n > 0 ? n : (u.totalTokens ?? undefined);
-	}
-	return undefined;
-}
-
-function ContextUsage({ live, messages }: { live?: LiveState; messages: Message[] }) {
-	const ctx = live?.phase === "ready" ? live.state?.contextUsage : undefined;
-	if (ctx?.contextWindow) {
-		const pct = ctx.percent ?? (ctx.tokens / ctx.contextWindow) * 100;
-		return (
-			<span className="ctx-line" title={t("다음 요청에 실리는 컨텍스트 크기 / 모델의 컨텍스트 창")}>
-				<Meter value={pct} />
-				{t("컨텍스트 {used} / {total}", { used: tokens(ctx.tokens), total: tokens(ctx.contextWindow) })} · {Math.round(pct)}%
-			</span>
-		);
-	}
-	const est = savedContext(messages);
-	return est ? <span title={t("마지막 모델 호출 기준 추정치")}>{t("컨텍스트 약 {n}", { n: tokens(est) })}</span> : null;
 }
 
 // ── empty pane (split view) ────────────────────────────────────────────────
@@ -834,7 +776,7 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 							<small>{t("사진은 그대로 보내고, 다른 파일은 경로로 전달합니다")}</small>
 						</div>
 					)}
-					<Header live={live} index={index} title={title || t("새 세션")} cwd={cwd} env={savedMeta?.env} savedModel={transcript?.model ?? savedMeta?.model} savedLevel={transcript?.thinkingLevel} />
+					<Header live={live} index={index} title={title || t("새 세션")} cwd={cwd} env={savedMeta?.env} />
 					<div
 						className="transcript"
 						ref={scroller}
@@ -883,16 +825,18 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 					</div>
 					<Composer live={live} disabledReason={disabledReason} dropRef={dropRef} />
 					<div className="statusline">
-						<ContextUsage live={live} messages={messages} />
-						{stats && (
-							<>
-								<span>{t("입력 {n}", { n: tokens(stats.tokens?.input) })}</span>
-								<span>{t("출력 {n}", { n: tokens(stats.tokens?.output) })}</span>
-								<span>{cost(stats.cost)}</span>
-							</>
-						)}
-						{live?.state?.tokensPerSecond ? <span>{Math.round(live.state.tokensPerSecond)} tok/s</span> : null}
-						{role === "remote" && <span>{t("원격 접속")}</span>}
+						<span className="status-stats">
+							{stats && (
+								<>
+									<span>{t("입력 {n}", { n: tokens(stats.tokens?.input) })}</span>
+									<span>{t("출력 {n}", { n: tokens(stats.tokens?.output) })}</span>
+									<span>{cost(stats.cost)}</span>
+								</>
+							)}
+							{live?.state?.tokensPerSecond ? <span>{Math.round(live.state.tokensPerSecond)} tok/s</span> : null}
+							{role === "remote" && <span>{t("원격 접속")}</span>}
+						</span>
+						<ModelBar live={live} messages={messages} savedModel={transcript?.model ?? savedMeta?.model} savedLevel={transcript?.thinkingLevel} />
 					</div>
 				</div>
 				{host && createPortal(<RightPanel live={live} />, host)}
