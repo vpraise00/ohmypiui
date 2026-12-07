@@ -433,5 +433,40 @@
 		"en": "The provider's credentials have expired or are not valid. Pick another model, or sign in again.",
 		"ja": "プロバイダーの認証が期限切れか、正しくありません。別のモデルを選ぶか、ログインし直してください。",
 		"zh": "提供方的凭据已过期或无效。请改用其他模型,或重新登录。"
+	},
+	"다른 기기(휴대폰·노트북)에서 이 PC의 세션을 보고 제어합니다. 같은 네트워크에서, 또는 Tailscale로 어디서나.": {
+		"en": "See and control this PC's sessions from another device (phone, laptop): on the same network, or anywhere with Tailscale.",
+		"ja": "ほかのデバイス(スマートフォン・ノート PC)からこの PC のセッションを見て操作します。同じネットワーク内で、または Tailscale でどこからでも。",
+		"zh": "在其他设备(手机、笔记本)上查看并控制这台电脑的会话:在同一网络内,或通过 Tailscale 在任何地方。"
+	},
+	"같은 네트워크": {
+		"en": "Same network",
+		"ja": "同じネットワーク",
+		"zh": "同一网络"
+	},
+	"어디서나 (Tailscale)": {
+		"en": "Anywhere (Tailscale)",
+		"ja": "どこからでも (Tailscale)",
+		"zh": "任何地方 (Tailscale)"
+	},
+	"이 PC에서 Tailscale을 찾지 못했습니다. PC와 휴대폰에 Tailscale을 설치하고 같은 계정으로 로그인하면, 두 기기가 어느 네트워크에 있든 서로만 암호화해 연결합니다. PC는 인터넷에 공개되지 않습니다.": {
+		"en": "Tailscale was not found on this PC. Install Tailscale on the PC and the phone and sign in to the same account: the two devices then reach each other over an encrypted link from any network. The PC is not exposed to the internet.",
+		"ja": "この PC で Tailscale が見つかりませんでした。PC とスマートフォンに Tailscale をインストールして同じアカウントでログインすると、どのネットワークにいても 2 台だけが暗号化された接続でつながります。PC はインターネットに公開されません。",
+		"zh": "未在这台电脑上找到 Tailscale。在电脑和手机上安装 Tailscale 并登录同一账号后,无论两台设备在哪个网络,都只在彼此之间加密连接。电脑不会暴露在互联网上。"
+	},
+	"다시 확인": {
+		"en": "Check again",
+		"ja": "再確認",
+		"zh": "重新检查"
+	},
+	"휴대폰에서도 Tailscale을 켠 뒤 이 주소로 연결하세요. 집에서도 밖에서도 이 주소 하나로 됩니다. 주소가 바뀌면 페어링은 한 번 다시 해야 합니다.": {
+		"en": "Turn Tailscale on in the phone too, then connect to this address. It works at home and away. Changing to another address needs pairing once more.",
+		"ja": "スマートフォンでも Tailscale をオンにしてから、このアドレスに接続してください。家でも外でもこのアドレスひとつで使えます。アドレスを変えた場合は、もう一度ペアリングが必要です。",
+		"zh": "请在手机上也开启 Tailscale,然后连接这个地址。在家和外出都用这一个地址。更换地址后需要重新配对一次。"
+	},
+	"Tailscale 주소가 없습니다.": {
+		"en": "No Tailscale address.",
+		"ja": "Tailscale のアドレスがありません。",
+		"zh": "没有 Tailscale 地址。"
 	}
 }

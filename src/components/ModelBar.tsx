@@ -184,7 +184,8 @@ function ModelPanel({ live, close }: { live: LiveState; close: () => void }) {
 			<button type="button" className="mb-row" onClick={() => setView("model")}>
 				<span>{t("모델")}</span>
 				<span className="mb-value">
-					{current?.name ?? current?.id ?? t("모델 선택")} <ChevronRight size={14} />
+					{current?.name ?? current?.id ?? t("모델 선택")}
+					{current?.provider && <small className="mb-provider">{current.provider}</small>} <ChevronRight size={14} />
 				</span>
 			</button>
 			<div className="mb-sub">
@@ -300,6 +301,8 @@ export function ModelBar({ live, messages, savedModel, savedLevel }: { live?: Li
 	}, [ready]);
 	const saved = parseSelector(savedModel).model;
 	const name = ready ? (st?.model?.name ?? st?.model?.id) : saved ? saved.slice(saved.indexOf("/") + 1) : undefined;
+	// The same model name can come from several providers, each with its own key.
+	const provider = ready ? st?.model?.provider : saved.includes("/") ? saved.slice(0, saved.indexOf("/")) : undefined;
 	const level = ready ? st?.thinkingLevel : savedLevel;
 	// The model can only be changed on a running omp. A saved or stopped session is started by
 	// the click itself, and the panel opens as soon as omp is ready.
@@ -316,6 +319,7 @@ export function ModelBar({ live, messages, savedModel, savedLevel }: { live?: Li
 	const button = (
 		<button type="button" className="mb-btn" onClick={() => void begin()} title={ready ? t("모델과 effort 바꾸기") : want ? t("omp를 시작하는 중…") : t("눌러서 세션을 시작하고 모델을 바꿉니다.")}>
 			<span className="mb-name">{name ?? t("모델")}</span>
+			{provider && <span className="mb-provider">{provider}</span>}
 			{level && <span className="mb-level">{effortName(level)}</span>}
 			{want && !ready ? <Loader2 size={13} className="spin" /> : <ChevronUp size={13} />}
 		</button>

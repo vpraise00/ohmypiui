@@ -55,6 +55,7 @@ The installer is not code-signed, so Windows SmartScreen may warn before it runs
 
 **Remote and phone**
 - Remote Control: pair another device on the same network with a six-digit code and drive your sessions from it.
+- Away from home: with Tailscale on the PC and the phone, Settings › Remote shows an “Anywhere (Tailscale)” address that works from any network, without exposing the PC to the internet.
 - An Android app and a layout that adapts to phones and foldables. Settings › Remote shows a QR code to install the app from the PC.
 
 ## Requirements

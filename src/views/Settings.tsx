@@ -1024,13 +1024,18 @@ function Remote() {
 	const home = useApp(s => s.hello?.home);
 	const [hosts, setHosts] = useState<{ hosts: any[]; error?: string }>();
 	const apply = (op: string, params = {}) => void run<RemoteStatus>(op, params).then(r => r && setState({ remote: r }));
+	// "anywhere" shows the Tailscale address; it is only offered when this PC has one.
+	const [via, setVia] = useState<"lan" | "tailscale">("lan");
+	const addresses = remote?.addresses ?? [];
+	const tailscale = addresses.filter(a => a.kind === "tailscale");
+	const shown = via === "tailscale" && tailscale.length ? tailscale : addresses.filter(a => a.kind === "lan");
 	const loadHosts = useCallback(() => void run<{ hosts: any[]; error?: string }>("collab.list").then(r => r && setHosts(r)), []);
 	useEffect(() => {
 		loadHosts();
 	}, [loadHosts]);
 	return (
 		<>
-			<Section title={t("원격 제어")} hint={t("같은 네트워크의 다른 기기(휴대폰·노트북) 브라우저에서 이 PC의 세션을 보고 제어합니다.")}>
+			<Section title={t("원격 제어")} hint={t("다른 기기(휴대폰·노트북)에서 이 PC의 세션을 보고 제어합니다. 같은 네트워크에서, 또는 Tailscale로 어디서나.")}>
 				<label className="switch-row">
 					<span>
 						<b>{t("원격 접속 허용")}</b>
@@ -1041,17 +1046,41 @@ function Remote() {
 				{remote?.enabled && (
 					<>
 						<div className="banner banner-warn">{t("암호화되지 않은 HTTP 연결입니다. 신뢰하는 네트워크나 VPN(Tailscale 등)에서만 사용하세요.")}</div>
+						<div className="seg remote-via">
+							<button type="button" className={via === "lan" || !tailscale.length ? "on" : ""} onClick={() => setVia("lan")}>
+								{t("같은 네트워크")}
+							</button>
+							<button type="button" className={via === "tailscale" && tailscale.length ? "on" : ""} onClick={() => setVia("tailscale")}>
+								{t("어디서나 (Tailscale)")}
+							</button>
+						</div>
+						{via === "tailscale" && !tailscale.length && (
+							<div className="banner banner-row-note remote-note">
+								<span>
+									{t("이 PC에서 Tailscale을 찾지 못했습니다. PC와 휴대폰에 Tailscale을 설치하고 같은 계정으로 로그인하면, 두 기기가 어느 네트워크에 있든 서로만 암호화해 연결합니다. PC는 인터넷에 공개되지 않습니다.")}{" "}
+									<a href="https://tailscale.com/download" target="_blank" rel="noreferrer">
+										tailscale.com/download
+									</a>
+								</span>
+								<button type="button" className="btn btn-sm" onClick={() => apply("remote.status")}>
+									<RefreshCw size={13} /> {t("다시 확인")}
+								</button>
+							</div>
+						)}
+						{via === "tailscale" && !!tailscale.length && (
+							<div className="banner banner-row-note remote-note">{t("휴대폰에서도 Tailscale을 켠 뒤 이 주소로 연결하세요. 집에서도 밖에서도 이 주소 하나로 됩니다. 주소가 바뀌면 페어링은 한 번 다시 해야 합니다.")}</div>
+						)}
 						<div className="remote-box">
-							{remote.qr && <img src={remote.qr} alt={t("접속 주소 QR 코드")} width={160} height={160} />}
+							{shown[0] && <img src={shown[0].qr} alt={t("접속 주소 QR 코드")} width={160} height={160} />}
 							<div className="col grow">
 								<div className="field">
 									<label>{t("접속 주소")}</label>
-									{remote.urls.map(u => (
-										<code key={u} className="url">
-											{u}
+									{shown.map(a => (
+										<code key={a.url} className="url">
+											{a.url}
 										</code>
 									))}
-									{!remote.urls.length && <span className="muted">{t("네트워크 주소를 찾지 못했습니다.")}</span>}
+									{!shown.length && <span className="muted">{via === "tailscale" ? t("Tailscale 주소가 없습니다.") : t("네트워크 주소를 찾지 못했습니다.")}</span>}
 								</div>
 								<div className="field">
 									<label>{t("페어링 코드")}</label>

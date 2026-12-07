@@ -778,3 +778,10 @@ html[data-shell="desktop"] .sidebar-top > .brand { display: none; }
 .auth-help { margin-top: 6px; align-items: center; flex-wrap: wrap; }
 .auth-help > span:first-child { flex: 1; min-width: 220px; }
 .auth-help-actions { display: flex; gap: 6px; }
+.mb-provider { color: var(--text-3); font-size: 11.5px; font-weight: 400; }
+
+/* ── remote: which network ── */
+.remote-via { align-self: flex-start; }
+.remote-via button { padding: 6px 14px; font-size: 13px; }
+.remote-note { justify-content: space-between; gap: 14px; }
+.remote-note a { color: var(--accent); }

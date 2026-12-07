@@ -257,9 +257,18 @@ export interface RemoteStatus {
 	enabled: boolean;
 	port?: number;
 	urls: string[];
+	/** The same addresses with where each one works and a QR code for it. */
+	addresses: RemoteAddress[];
 	code?: string;
 	qr?: string;
 	devices: { id: string; name: string; pairedAt: number; lastSeen: number; online: boolean }[];
+}
+
+/** One way to reach this PC. A Tailscale address works from any network the phone is on. */
+export interface RemoteAddress {
+	url: string;
+	kind: "lan" | "tailscale";
+	qr: string;
 }
 
 export interface MobileStatus {

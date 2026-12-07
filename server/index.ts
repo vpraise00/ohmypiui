@@ -105,12 +105,24 @@ function isLoopback(addr: string | undefined): boolean {
 	return !!addr && (addr === "127.0.0.1" || addr === "::1" || addr === "::ffff:127.0.0.1");
 }
 
-function lanAddresses(): string[] {
-	const out: string[] = [];
-	for (const list of Object.values(os.networkInterfaces()))
-		for (const a of list ?? []) if (a.family === "IPv4" && !a.internal) out.push(a.address);
-	return out;
+/** Tailscale gives every device an address in 100.64.0.0/10 that stays the same on any network. */
+const isTailscale = (address: string): boolean => {
+	const [a, b] = address.split(".").map(Number);
+	return a === 100 && b >= 64 && b <= 127;
+};
+
+/** This PC's addresses: the home network first, virtual switches (WSL, Hyper-V) after it, Tailscale last. */
+function netAddresses(): { address: string; kind: "lan" | "tailscale" }[] {
+	const out: { address: string; kind: "lan" | "tailscale"; rank: number }[] = [];
+	for (const [name, list] of Object.entries(os.networkInterfaces()))
+		for (const a of list ?? []) {
+			if (a.family !== "IPv4" || a.internal) continue;
+			const ts = isTailscale(a.address);
+			out.push({ address: a.address, kind: ts ? "tailscale" : "lan", rank: ts ? 2 : /^vEthernet|^docker|^br-|^veth|virtual/i.test(name) ? 1 : 0 });
+		}
+	return out.sort((x, y) => x.rank - y.rank).map(({ address, kind }) => ({ address, kind }));
 }
+const lanAddresses = (): string[] => netAddresses().filter(a => a.kind === "lan").map(a => a.address);
 
 export async function startServer(opts: ServerOptions = {}) {
 	const config: AppConfig = loadConfig();
@@ -209,13 +221,16 @@ export async function startServer(opts: ServerOptions = {}) {
 	};
 
 	const remoteStatus = async (): Promise<RemoteStatus> => {
-		const urls = remoteServer && remotePort ? lanAddresses().map(a => `http://${a}:${remotePort}/`) : [];
+		const found = remoteServer && remotePort ? netAddresses().map(a => ({ url: `http://${a.address}:${remotePort}/`, kind: a.kind })) : [];
+		const urls = found.map(a => a.url);
+		const addresses = await Promise.all(found.map(async a => ({ ...a, qr: await QRCode.toDataURL(a.url, { margin: 1, width: 220 }) })));
 		return {
 			enabled: !!remoteServer,
 			port: remotePort,
 			urls,
+			addresses,
 			code: remoteServer ? pairCode : undefined,
-			qr: urls[0] ? await QRCode.toDataURL(urls[0], { margin: 1, width: 220 }) : undefined,
+			qr: addresses[0]?.qr,
 			devices: devices.map(d => ({
 				id: d.id,
 				name: d.name,
