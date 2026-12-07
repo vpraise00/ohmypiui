@@ -17,6 +17,8 @@ import { ARTIFACT_GUIDE, ARTIFACT_TOOL_GUIDE, ArtifactLibrary, RESET_GUIDE } fro
 import { describeOmp, MOCK_HOME, type OmpCommand } from "./locate";
 import { discoverSources, fromOmpPath, type Source, sourceCommand, toOmpPath } from "./sources";
 import { isSessionPath, listSessions, readSessionSafe, sessionCwd } from "./store";
+import { AgentBrowser } from "./browser";
+import { Terminals } from "./terminal";
 
 const VERSION = "0.3.0";
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -55,6 +57,8 @@ interface Client {
 	ws: WebSocket;
 	role: "local" | "remote";
 	deviceId?: string;
+	/** Has the Browser panel open: screencast frames go only to these. */
+	watch?: boolean;
 }
 
 interface Device {
@@ -68,7 +72,7 @@ interface Device {
 /** RPC commands a paired remote device may not send. */
 const REMOTE_BLOCKED_RPC = new Set(["login", "logout", "bash", "set_host_tools", "set_host_uri_schemes", "export_html", "open_session"]);
 /** Bridge ops available to remote devices: conversation control only. */
-const REMOTE_OPS = new Set(["hello", "sessions.list", "sessions.read", "live.list", "live.start", "live.rpc", "live.ui", "live.stop", "fs.readText", "device.forget", "usage.get", "artifacts.list", "artifacts.get", "artifacts.sync", "media.urls"]);
+const REMOTE_OPS = new Set(["hello", "sessions.list", "sessions.read", "live.list", "live.start", "live.rpc", "live.ui", "live.stop", "fs.readText", "device.forget", "usage.get", "artifacts.list", "artifacts.get", "artifacts.sync", "media.urls", "browser.watch"]);
 
 /** Files attached from a browser are kept here; the agent is given their path. */
 const UPLOAD_DIR = path.join(APP_DIR, "uploads");
@@ -107,6 +111,9 @@ export async function startServer(opts: ServerOptions = {}) {
 	const library = new ArtifactLibrary(path.join(opts.demo || config.demo ? MOCK_HOME : APP_DIR, "artifacts"));
 	const localToken = opts.token || randomBytes(24).toString("base64url");
 	const hub = new SessionHub();
+	const terminals = new Terminals();
+	const agentBrowser = new AgentBrowser(path.join(APP_DIR, "agent-browser"));
+	const browserOn = () => !!agentBrowser.exe && config.browserView !== false && !opts.demo && !config.demo;
 	const clients = new Set<Client>();
 
 	let ompInfo: OmpInfo;
@@ -139,6 +146,8 @@ export async function startServer(opts: ServerOptions = {}) {
 		electron: !!opts.electron && role === "local",
 		version: VERSION,
 		sources: publicSources(),
+		shells: role === "local" && terminals.available ? terminals.shells(sources) : [],
+		browser: !!agentBrowser.exe,
 	});
 
 	const needOmp = (): OmpCommand => {
@@ -159,6 +168,10 @@ export async function startServer(opts: ServerOptions = {}) {
 	);
 	hub.on("added", live => broadcast({ ev: "live.added", live }, c => live.kind !== "util" || c.role === "local"));
 	hub.on("removed", (liveId: string) => broadcast({ ev: "live.removed", liveId }));
+	agentBrowser.on("targets", () => broadcast({ ev: "browser.targets", targets: agentBrowser.targets() }));
+	agentBrowser.on("frame", frame => broadcast({ ev: "browser.frame", frame }, c => !!c.watch));
+	terminals.on("data", (id: string, data: string) => broadcast({ ev: "term.data", term: id, data }, c => c.role === "local"));
+	terminals.on("exit", (id: string, code: number) => broadcast({ ev: "term.exit", term: id, code }, c => c.role === "local"));
 	let sessionsTimer: NodeJS.Timeout | undefined;
 	hub.on("sessions.changed", () => {
 		clearTimeout(sessionsTimer);
@@ -676,6 +689,13 @@ ${install}
 				} else if (m.env) {
 					src = sources.find(s => s.id === m.env);
 					if (!src) throw new Error("세션 소스를 찾을 수 없습니다.");
+					// A folder picked on Windows, for a session that runs inside WSL: say it the distro's way.
+					if (src.kind === "wsl" && typeof cwd === "string") {
+						const drive = /^([A-Za-z]):[\\/]?(.*)$/.exec(cwd);
+						if (src.uncRoot && cwd.toLowerCase().startsWith(src.uncRoot.toLowerCase())) cwd = toOmpPath(src, cwd);
+						else if (/^\\\\wsl(\$|\.localhost)\\/i.test(cwd)) throw new Error("다른 WSL 배포판의 폴더입니다.");
+						else if (drive) cwd = `/mnt/${drive[1].toLowerCase()}/${drive[2].replace(/\\/g, "/")}`.replace(/\/$/, "");
+					}
 				}
 				const foreign = src && src.id !== "local" ? src : undefined;
 				const o = foreign ? sourceCommand(foreign, omp) : needOmp();
@@ -692,7 +712,10 @@ ${install}
 				// Settled before the session reads its settings; a slow or failing check does not block it for long.
 				await Promise.race([applyUsagePolicy(o), new Promise(r => setTimeout(r, 8000))]);
 				const tool = artifactTool(o);
-				const live = hub.start(o, {
+				// Sessions on this PC are pointed at the app's browser, which starts when one first opens a page.
+				const overlay = !foreign && !o.demo && browserOn() ? await agentBrowser.overlayFile().catch(() => null) : null;
+				const run = overlay ? { ...o, env: { ...o.env, PI_CONFIG_FILES: [o.env.PI_CONFIG_FILES, overlay].filter(Boolean).join(path.delimiter) } } : o;
+				const live = hub.start(run, {
 					cwd,
 					sessionPath: m.sessionPath,
 					approvalMode: config.approvalMode || undefined,
@@ -833,6 +856,41 @@ ${install}
 				await remoteChanged();
 				return remoteStatus();
 
+			// ── the agent's browser ───────────────────────────────────────
+			case "browser.watch":
+				client.watch = !!m.on;
+				return { targets: agentBrowser.targets(), frames: m.on ? agentBrowser.frames() : [] };
+			case "browser.input":
+				agentBrowser.input(String(m.target), m);
+				return {};
+
+			// ── terminal (this PC's window only: none of these is in REMOTE_OPS) ──
+			case "term.list":
+				return { terminals: terminals.list() };
+			case "term.open": {
+				const live = m.liveId ? hub.get(String(m.liveId)) : undefined;
+				const src = live ? sources.find(s => s.id === live.env) : undefined;
+				return terminals.open({
+					shell: m.shell ? String(m.shell) : undefined,
+					cwd: live ? live.cwd : m.cwd ? String(m.cwd) : undefined,
+					inDistro: src?.kind === "wsl" ? src : undefined,
+					sources,
+					cols: Number(m.cols) || undefined,
+					rows: Number(m.rows) || undefined,
+				});
+			}
+			case "term.attach":
+				return terminals.attach(String(m.term));
+			case "term.write":
+				terminals.write(String(m.term), String(m.data ?? ""));
+				return {};
+			case "term.resize":
+				terminals.resize(String(m.term), Number(m.cols), Number(m.rows));
+				return {};
+			case "term.close":
+				terminals.close(String(m.term));
+				return {};
+
 			// ── filesystem helpers ────────────────────────────────────────
 			case "fs.pickFolder":
 				return { path: opts.pickFolder ? await opts.pickFolder() : null, supported: !!opts.pickFolder };
@@ -881,7 +939,9 @@ ${install}
 	const close = async () => {
 		remoteServer?.close();
 		server.close();
+		terminals.shutdown();
 		await hub.shutdown();
+		agentBrowser.shutdown();
 	};
 	return { url, port: actual, token: localToken, close, omp: ompInfo };
 }

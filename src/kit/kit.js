@@ -23,6 +23,14 @@
 		if (a >= 10000) return Math.round(v).toLocaleString();
 		return String(Math.round(v * 10) / 10);
 	}
+	// Close enough for layout: full-width glyphs take the whole em, the rest a bit over half.
+	function textWidth(text, px) {
+		var w = 0;
+		String(text).split("").forEach(function (ch) {
+			w += ch.charCodeAt(0) > 0x2e7f ? px : px * 0.6;
+		});
+		return w;
+	}
 	function niceStep(range, count) {
 		var raw = range / Math.max(1, count);
 		var mag = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -116,16 +124,41 @@
 			svg.appendChild(el("text", { class: "c-xlabel", x: x(i), y: H - 9, "text-anchor": "middle" }, label));
 		});
 
+		// Reference labels claim their space first; value labels that would land on one are left out.
+		var taken = [];
 		refs.forEach(function (r) {
 			svg.appendChild(el("line", { class: "c-ref", x1: m.l, x2: W - m.r, y1: y(r.value), y2: y(r.value) }));
 			var label = r.label != null ? r.label : (r.name ? r.name + " " : "") + fmt(r.value) + unit;
-			svg.appendChild(el("text", { class: "c-reflabel", x: r.align === "left" ? m.l + 6 : W - m.r - 6, y: y(r.value) + (r.below ? 15 : -7), "text-anchor": r.align === "left" ? "start" : "end" }, label));
+			var left = r.align === "left";
+			var lx = left ? m.l + 6 : W - m.r - 6;
+			var ly = y(r.value) + (r.below ? 15 : -7);
+			var lw = textWidth(label, 11.5);
+			taken.push({ x1: (left ? lx : lx - lw) - 4, x2: (left ? lx + lw : lx) + 4, y1: ly - 12, y2: ly + 4 });
+			svg.appendChild(el("text", { class: "c-reflabel", x: lx, y: ly, "text-anchor": left ? "start" : "end" }, label));
 		});
+		var value = function (text, cx, by, thin) {
+			var w = textWidth(text, thin ? 11 : 12.5) / 2;
+			for (var k = 0; k < taken.length; k++) {
+				var t = taken[k];
+				if (cx + w > t.x1 && cx - w < t.x2 && by > t.y1 && by - 11 < t.y2) return;
+			}
+			svg.appendChild(el("text", { class: "c-value" + (thin ? " thin" : ""), x: cx, y: by, "text-anchor": "middle" }, text));
+		};
 
 		var showValues = spec.labels != null ? spec.labels : n * series.length <= 28;
 		if (type === "bar") {
 			var gw = Math.min(bw * 0.72, 46 * series.length);
 			var one = gw / Math.max(1, series.length);
+			// Labels wider than their bar would run into the neighbour's: the tooltip carries the values then.
+			if (showValues && series.length > 1) {
+				var widest = 0;
+				series.forEach(function (s) {
+					s.data.forEach(function (val) {
+						if (val != null) widest = Math.max(widest, textWidth(fmt(val), series.length > 2 ? 11 : 12.5));
+					});
+				});
+				if (widest > one + 1) showValues = false;
+			}
 			series.forEach(function (s, si) {
 				s.data.forEach(function (val, i) {
 					if (val == null) return;
@@ -134,7 +167,7 @@
 					var h = Math.max(1, y(lo) - y0);
 					var r = Math.min(5, (one - 3) / 2, h);
 					svg.appendChild(el("path", { fill: s.color, d: "M" + x0 + "," + (y0 + h) + "v" + -(h - r) + "q0," + -r + " " + r + "," + -r + "h" + (one - 3 - 2 * r) + "q" + r + ",0 " + r + "," + r + "v" + (h - r) + "z" }));
-					if (showValues) svg.appendChild(el("text", { class: "c-value" + (series.length > 2 ? " thin" : ""), x: x0 + (one - 3) / 2, y: y0 - 6, "text-anchor": "middle" }, fmt(val)));
+					if (showValues) value(fmt(val), x0 + (one - 3) / 2, y0 - 6, series.length > 2);
 				});
 			});
 		} else {
@@ -173,7 +206,7 @@
 						if (gap > 0 && gap < 22) above = false;
 					});
 					// Two series at the same point share one label.
-					if (!twin) svg.appendChild(el("text", { class: "c-value" + (s.thin ? " thin" : ""), x: x(i), y: y(val) + (above ? -10 : 19), "text-anchor": "middle" }, fmt(val)));
+					if (!twin) value(fmt(val), x(i), y(val) + (above ? -10 : 19), s.thin);
 				});
 			});
 		}

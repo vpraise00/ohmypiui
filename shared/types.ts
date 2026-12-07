@@ -206,6 +206,8 @@ export interface AppConfig {
 	resetConfirm?: boolean;
 	/** When every account is at its usage limit, wait for the reset and carry on (default on). */
 	autoContinue?: boolean;
+	/** Give sessions the app's own browser, so its pages can be watched in the Browser panel (default on). */
+	browserView?: boolean;
 }
 
 /** One entry of the artifact library (content is fetched separately). */
@@ -282,6 +284,36 @@ export interface Hello {
 	electron: boolean;
 	version: string;
 	sources: SessionSource[];
+	/** Shells the terminal panel can start; empty when this build or this client has no terminal. */
+	shells: TerminalShell[];
+	/** Whether this PC has a browser the app can run for agents. */
+	browser: boolean;
+}
+
+/** A page of the agent's browser. */
+export interface BrowserTarget {
+	target: string;
+	url: string;
+	title: string;
+}
+/** One screencast frame: a JPEG and the page size in CSS pixels it shows. */
+export interface BrowserFrame {
+	target: string;
+	data: string;
+	w: number;
+	h: number;
+}
+
+export interface TerminalShell {
+	id: string;
+	label: string;
+}
+export interface TerminalInfo {
+	id: string;
+	shell: string;
+	title: string;
+	cwd: string;
+	exited?: number;
 }
 
 /** Server → client push frames. */
@@ -292,7 +324,11 @@ export type Push =
 	| { ev: "sessions.changed" }
 	| { ev: "artifacts.changed" }
 	| { ev: "remote.changed"; status: RemoteStatus }
-	| { ev: "hello.changed"; hello: Hello };
+	| { ev: "hello.changed"; hello: Hello }
+	| { ev: "browser.targets"; targets: BrowserTarget[] }
+	| { ev: "browser.frame"; frame: BrowserFrame }
+	| { ev: "term.data"; term: string; data: string }
+	| { ev: "term.exit"; term: string; code: number };
 
 export const THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
 

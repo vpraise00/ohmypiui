@@ -9,6 +9,10 @@ export function Welcome() {
 	const hello = useApp(s => s.hello);
 	const saved = useApp(s => s.saved);
 	const [picking, setPicking] = useState(false);
+	// Where the new session runs: this PC, or an omp inside a WSL distro.
+	const envs = useMemo(() => (hello?.sources ?? []).filter(s => s.canRun && (s.kind === "local" || s.kind === "wsl")), [hello]);
+	const [envId, setEnvId] = useState("local");
+	const env = envs.find(e => e.id === envId)?.kind === "wsl" ? envId : undefined;
 
 	// Recent projects: ones opened here first, then every folder that has omp sessions.
 	const projects = useMemo(() => {
@@ -22,7 +26,7 @@ export function Welcome() {
 	const pick = async () => {
 		const r = await run<{ path: string | null; supported: boolean }>("fs.pickFolder");
 		if (r?.supported) {
-			if (r.path) void startSession(r.path);
+			if (r.path) void startSession(r.path, env);
 		} else setPicking(true);
 	};
 
@@ -56,8 +60,21 @@ export function Welcome() {
 				)}
 				{omp?.demo && <div className="banner">{t("데모 모드입니다. 응답은 내장 모의 omp가 만들며 실제 모델은 호출되지 않습니다.")}</div>}
 
+				{!remote && envs.length > 1 && (
+					<div className="env-pick">
+						<small>{t("실행 환경")}</small>
+						<div className="seg" role="radiogroup" aria-label={t("실행 환경")}>
+							{envs.map(e => (
+								<button type="button" key={e.id} role="radio" aria-checked={e.id === envId} className={e.id === envId ? "on" : ""} onClick={() => setEnvId(e.id)}>
+									{e.kind === "local" ? t("이 PC") : e.label}
+								</button>
+							))}
+						</div>
+						{env && <small>{t("고른 폴더에서 {env} 안의 omp가 실행됩니다. Windows 폴더는 /mnt/c/… 경로로 열립니다.", { env: envs.find(e => e.id === envId)?.label ?? "" })}</small>}
+					</div>
+				)}
 				{!remote && (
-					<button type="button" className="btn btn-primary btn-lg" disabled={!omp?.found} onClick={() => void pick()}>
+					<button type="button" className="btn btn-primary btn-lg" disabled={!omp?.found && !env} onClick={() => void pick()}>
 						<FolderOpen size={17} /> {t("폴더 선택…")}
 					</button>
 				)}
@@ -67,7 +84,7 @@ export function Welcome() {
 						<h4>{t("최근 프로젝트")}</h4>
 						<div className="project-grid">
 							{projects.map(p => (
-								<button type="button" key={`${p.env ?? ""}|${p.cwd}`} className="project-card" disabled={!omp?.found && !p.env} onClick={() => void startSession(p.cwd, p.env)} title={p.cwd}>
+								<button type="button" key={`${p.env ?? ""}|${p.cwd}`} className="project-card" disabled={!omp?.found && !p.env} onClick={() => void startSession(p.cwd, env ?? p.env)} title={p.cwd}>
 									<Folder size={16} />
 									<span>
 										<b>
@@ -86,7 +103,7 @@ export function Welcome() {
 					onCancel={() => setPicking(false)}
 					onPick={p => {
 						setPicking(false);
-						void startSession(p);
+						void startSession(p, env);
 					}}
 				/>
 			)}

@@ -1,71 +1,74 @@
 # OhmyPiUI
 
-[oh-my-pi](https://github.com/can1357/oh-my-pi)(`omp`) 코딩 에이전트를 위한 데스크톱 GUI입니다. omp를 `--mode rpc-ui`로 구동해 Claude 앱과 비슷한 대화 화면을 제공하고, omp 고유 기능(역할·에이전트별 모델 할당, 다중 계정과 사용량 우선순위, 서브에이전트)을 화면에서 관리합니다.
+**English** · [한국어](README.ko.md) · [日本語](README.ja.md) · [简体中文](README.zh.md)
 
-> 상태: v0.2. 설계 배경과 화면 배치 근거는 [docs/PLAN.md](docs/PLAN.md)에 있습니다.
+A desktop app for the [oh-my-pi](https://github.com/can1357/oh-my-pi) (`omp`) coding agent. It runs omp in `--mode rpc-ui` and gives it a conversation window in the style of the Claude app, with omp's own features on screen: models per role and per agent, several accounts with usage priorities, subagents, artifacts, a terminal and a live view of the agent's browser.
 
-## 기능
+- **Download**: [Windows installer](https://github.com/vpraise00/ohmypiui/releases/latest/download/OhmyPiUI-Setup.exe) · [Android app (APK)](https://github.com/vpraise00/ohmypiui/releases/latest/download/ompui.apk) · [all releases](https://github.com/vpraise00/ohmypiui/releases)
+- **Website**: <https://vpraise00.github.io/ohmypiui/>
 
-- **대화**: 스트리밍 응답, 사고 블록, 도구 실행 카드, 도구 승인·질문 응답, 실행 중 끼어들기(steer)·대기(follow-up)·중지, `/` 명령 자동완성
-- **파일**: 사진이나 다른 파일을 대화 창에 끌어다 놓거나 클립 버튼·붙여넣기로 첨부(이미지는 모델에 직접, 그 밖의 파일은 경로로 전달). 에이전트가 읽거나 만든 이미지는 대화 안에 바로 보이고, 만든 파일은 도구 카드의 버튼으로 내려받기
-- **아티팩트**: 에이전트가 만든 페이지(HTML)·이미지(SVG)·다이어그램(Mermaid)·문서(Markdown)를 대화 옆 패널에서 미리 보고, 사이드바의 ‘아티팩트’ 보관함에 자동으로 모아 관리(검색·종류별 필터·버전·고정·이름 바꾸기·삭제·만든 대화 열기). 코드 파일은 패널에서 ‘보관함에 저장’을 누른 것만 보관. 보관함은 `~/.ompui/artifacts`에 저장되어 세션 파일이 없어져도 남습니다. ‘에이전트에게 아티팩트 작성 방법 알려 주기’를 켜 두면(기본값) omp 시스템 프롬프트에 지침을 덧붙여, 독립된 결과물은 파일 하나로 만들고 고칠 때는 같은 파일을 갱신하게 합니다
-- **사용량 한도**: 쓸 수 있는 계정이 모두 한도에 걸리면 초기화 시각까지 기다렸다가 이어서 진행(‘한도 초기화 시 자동 계속’, omp의 `retry.waitForUsageReset`). 기다리는 동안 대화에 재개 시각이 보이고 중지할 수 있습니다. 저장된 한도 초기화권(reset)은 대화의 승인 카드에서 ‘이번 한 번 사용’을 눌러야만 쓰이도록, 자동 사용 설정(`codexResets.*`, `claudeResets.*`의 `yes`)을 ‘묻기’로 되돌립니다. 둘 다 설정 › 계정에서 끌 수 있습니다
-- **커스텀 에이전트**: 설정 › 에이전트에서 서브에이전트를 추가·편집·삭제(이름, 설명, 모델·effort, 지침). `~/.omp/agent/agents/<이름>.md`로 저장됩니다
-- **창**: Windows에서는 기본 제목 표시줄 대신 앱 배경과 이어지는 상단 줄을 쓰고, 최소화·최대화·닫기 버튼은 그 줄 오른쪽에 있습니다
-- **사용량**: 사이드바의 ‘사용량’에서 provider·계정별 남은 한도와 초기화 시각을 한눈에
-- **세션**: `~/.omp/agent/sessions`에 있는 기존 omp CLI 세션을 프로젝트별로 보여 주고, 열어서 이어서 작업. WSL 배포판·다른 프로필·추가한 폴더의 세션도 함께
-- **분할 보기와 크기 조절**: 두 세션을 나란히 열고(헤더의 분할 버튼, 또는 세션 목록의 ‘옆 칸에 열기’), 사이드바·우측 패널·분할 경계를 드래그해 너비 조절(더블클릭하면 기본값). 입력창 아래에 현재 모델·effort와 컨텍스트가 얼마나 찼는지 보여 주는 링. 모델 이름을 누르면 세션의 모델·effort와 서브에이전트별 모델·effort를 바로 바꿀 수 있고, 링을 누르면 토큰 수와 ‘컨텍스트 압축’
-- **아티팩트 도구와 디자인 키트**: 세션마다 omp에 `artifact` 도구를 등록합니다(RPC `set_host_tools`, 파일을 설치하지 않으며 WSL 세션에서도 동작). 에이전트는 이 도구로 대시보드·보고서·문서·다이어그램을 만들고, 같은 id로 다시 호출해 고칩니다. HTML에 `<script src="ompui:kit"></script>`를 넣으면 앱이 내장 키트(카드·수치 타일·표·상태 표시와 선·영역·막대·도넛 차트, 밝은·어두운 테마)로 바꿔 넣으며, 내려받은 파일에도 그대로 들어갑니다. 키트 원본은 `src/kit/`, 도구 설명은 `server/artifact-tool.ts`. 페이지에서 프로젝트 폴더의 그림·영상·소리 파일을 경로로 가리키면(`<img src="plots/loss.png">`, `<video src="runs/ep12.mp4" controls>`) 앱이 그 파일 하나만 여는 서명 링크로 바꿔 보여 줍니다(앱 토큰은 프레임에 들어가지 않음). 내려받을 때 그림은 파일 안에 넣고, 영상·소리는 이 PC의 파일 경로로 남깁니다
-- **아티팩트**: 대화에 나온 HTML·SVG·Mermaid·Markdown·코드와 에이전트가 쓴 파일을 우측 패널에서 미리보기, 버전 전환, 복사·다운로드
-- **서브에이전트 모니터**: 몇 개가 돌고 있는지, 각각 어떤 모델·effort·도구·토큰·비용인지 실시간 표시. 취소와 메시지 전달
-- **설정**
-  - 모델 역할: `default / smol / slow / plan / commit / task …` 역할별 모델과 effort
-  - 에이전트: 번들·커스텀 에이전트별 모델·effort 재정의, 사용 안 함
-  - 계정: provider별 여러 계정, 사용량 막대, 우선순위·예약 비율, 로그인/로그아웃
-  - 확장: MCP 서버 추가·편집·켜고 끄기, 설치된 플러그인·스킬·슬래시 명령 목록
-  - omp 설정: omp의 전체 설정(19.4.7 기준 689개)을 omp 자체 분류로 묶어 검색·편집. 선택형 설정은 선택지로, 내가 바꾼 설정만 모아 보기
-  - 화면: 라이트/다크/시스템, 강조 색 6종, 글자 크기 (기기별 저장)
-  - 언어: 한국어·English·日本語·简体中文 (설정 › 화면, 기기별 저장. ‘자동’은 기기 언어를 따름)
-  - 알림: 응답 완료·확인 필요·오류·서브에이전트 완료를 시스템 알림, 화면 안 알림, 소리, 읽지 않음 표시로 전달
-- **Remote Control**: 같은 네트워크의 다른 기기에서 페어링 코드로 접속해 세션 제어. 터미널에서 Collab 호스팅 중인 omp TUI 탐지
-- **휴대폰**: 화면 폭에 맞춰 바뀌는 레이아웃(640px 이하 휴대폰·접은 폴더블은 한 열 + 세션 서랍, 펼친 폴더블은 두 열 + 시트)과 Android 앱. 설정 › 리모트의 ‘휴대폰 앱 다운로드’가 QR 코드를 만들어 줍니다
+The installer is not code-signed, so Windows SmartScreen may warn before it runs. macOS and Linux have no packaged build yet; run from source (below).
 
-## 요구 사항
+## Features
 
-- Node.js 20 이상
-- omp — 셋 중 하나면 됩니다: 설치된 omp CLI, 저장소에 서브모듈로 들어 있는 **내장 omp**(아래), 또는 화면만 체험하는 **데모 모드**.
+**Conversation**
+- Streaming answers, thinking blocks, tool cards, approvals and questions answered in place.
+- While the agent works: steer it (Enter), queue a message for when it finishes (Ctrl+Enter), or stop it.
+- `/` command completion, files and images by drag and drop, paste or the clip button.
+- Two conversations side by side; every divider can be dragged.
+- The conversation opens at its newest message, and a round button jumps back to the bottom.
+
+**Sessions and environments**
+- Existing omp CLI sessions from `~/.omp/agent/sessions`, grouped by project, ready to continue.
+- Sessions of WSL distros, other omp profiles and folders you add are listed too.
+- A new session can run on this PC or inside a WSL distro: pick the environment, then the folder.
+
+**Artifacts**
+- An `artifact` tool is registered with every session (RPC `set_host_tools`; nothing is installed). The agent makes dashboards, reports, documents and diagrams with it and calls it again with the same id to revise them.
+- A built-in design kit (`<script src="ompui:kit"></script>`): cards, stat tiles, tables, tabs and line, area, bar and donut charts, in light and dark.
+- Pages may show images, video and audio from the project folder; the app swaps the paths for signed links to just those files.
+- Preview beside the conversation, version history, download, and a library that keeps every artifact after the session is gone (`~/.ompui/artifacts`).
+
+**Terminal**
+- A Terminal tab in the side panel with real shells: PowerShell, cmd, Git Bash, or a WSL distro.
+- Several terminals at once; they start in the conversation's folder and keep running when the panel is closed or the window reloads.
+- Only the window on the PC itself can open a terminal. Paired devices cannot.
+
+**The agent's browser**
+- Sessions on this PC are given a browser run by the app (this PC's Chrome or Edge, without a window). It starts the first time an agent opens a page.
+- The Browser tab shows each page live, with a pointer where the agent's mouse is and a ring on every click.
+- "Take control" lets you click and type on the page yourself, for a sign-in or a consent box.
+- Can be turned off in the Browser tab; sessions then use omp's own browser choice.
+
+**Models, accounts, usage**
+- Model and effort per role (`default / smol / slow / plan / commit / task …`) and per agent, switchable from the bar under the composer.
+- Several accounts per provider with priorities and reserve shares, sign-in and sign-out.
+- Usage per provider and account with reset times. When every account is at its limit the app waits for the reset and carries on; saved limit resets are spent only after you approve each one.
+- Subagent monitor: what is running, on which model, with which tokens and cost; cancel or message one.
+
+**Settings**
+- Custom agents, MCP servers, plugins and skills lists, and all of omp's settings (689 as of omp 19.4.7), searchable.
+- Light, dark or system theme, six accent colours, text size.
+- Interface in English, Korean, Japanese and Simplified Chinese.
+- Notifications for finished answers, needed confirmations, errors and finished subagents.
+
+**Remote and phone**
+- Remote Control: pair another device on the same network with a six-digit code and drive your sessions from it.
+- An Android app and a layout that adapts to phones and foldables. Settings › Remote shows a QR code to install the app from the PC.
+
+## Requirements
+
+- Windows 10 or later for the installer. From source: Node.js 20 or later.
+- omp. The Windows installer includes the omp executable it was built with. Otherwise install omp, use the bundled copy (below), or try the demo mode.
 
   ```powershell
   irm https://omp.sh/install.ps1 | iex
   ```
 
-  macOS·Linux는 `curl -fsSL https://omp.sh/install | sh`. 앱은 `%LOCALAPPDATA%\omp\omp.exe`, PATH, `~/.bun/bin` 순으로 찾고, 설정 › 일반에서 경로를 직접 지정할 수도 있습니다.
+  On macOS and Linux: `curl -fsSL https://omp.sh/install | sh`. The app looks in `%LOCALAPPDATA%\omp\omp.exe`, on PATH and in `~/.bun/bin`; a path can be set in Settings › General.
+- For the agent's browser view: Chrome or Edge on this PC.
 
-### omp를 설치하지 않고 쓰기 (내장 omp)
-
-oh-my-pi 저장소가 `vendor/oh-my-pi`에 git 서브모듈로 들어 있습니다(릴리스 태그에 고정). 한 번 준비하면 omp를 따로 설치하지 않아도 됩니다.
-
-```powershell
-git submodule update --init --depth 1
-```
-
-```powershell
-npm run omp:setup
-```
-
-`omp:setup`은 omp의 런타임인 Bun을 찾고(없으면 `vendor/.runtime`에 전용 사본을 npm으로 설치), omp 의존성을 받고, 사전 빌드된 네이티브 애드온을 가져온 뒤 실행을 확인합니다. 시스템 PATH는 바꾸지 않습니다. 설정 › 일반 › **omp 실행 방식**에서 자동(설치된 omp 우선, 없으면 내장) · 설치된 omp · 내장 omp를 고를 수 있습니다. 내장 omp도 상태는 `~/.omp`를 쓰므로 계정·설정·세션은 설치된 omp와 공유됩니다.
-
-### 다른 환경의 세션 (WSL 등)
-
-앱을 켜면 이 PC 외에 다음 위치의 omp 세션도 찾아 목록에 함께 보여 줍니다. 사이드바 위의 칩으로 소스별로 걸러 볼 수 있습니다.
-
-- **WSL 배포판** — 각 배포판의 `~/.omp/agent`. 세션을 이어가면 그 배포판 안의 omp가 실행됩니다(`wsl.exe` 경유). omp가 없는 배포판의 세션은 읽기만 됩니다.
-- **다른 omp 프로필** — `~/.omp/profiles/*`.
-- **직접 추가한 폴더** — 설정 › 일반 › 세션 소스에서 다른 `.omp` 폴더 경로를 추가.
-
-꺼져 있던 WSL 배포판은 검색할 때 시작됩니다. 원하지 않으면 같은 화면에서 ‘WSL 배포판 검색’을 끄세요.
-
-## 실행
+## Run from source
 
 ```powershell
 npm install
@@ -75,100 +78,69 @@ npm install
 npm run dev
 ```
 
-`npm run dev`는 서버와 UI를 빌드한 뒤 Electron 창을 엽니다. Electron 없이 브라우저로만 쓰려면:
+`npm run dev` builds the server and the UI and opens the Electron window. Without Electron, `npm run serve` prints a `http://127.0.0.1:<port>/?token=…` address to open in a browser.
 
-```powershell
-npm run serve
-```
-
-콘솔에 출력된 `http://127.0.0.1:<포트>/?token=…` 주소를 브라우저에서 엽니다.
-
-| 스크립트 | 설명 |
+| Script | What it does |
 |---|---|
-| `npm run dev` | 빌드 후 Electron 실행 |
-| `npm run serve` | 빌드 후 Bridge 서버만 실행(브라우저 접속용) |
-| `npm run build` | 서버(`dist-server/`)와 UI(`dist/`) 빌드 |
-| `npm run typecheck` | TypeScript 검사 |
-| `npm run demo` | 모의 omp를 강제로 사용해 서버 실행 |
-| `npm run build:android` | Android 앱을 `dist-android/ompui.apk`로 빌드 |
+| `npm run dev` | Build, then run in Electron |
+| `npm run serve` | Build, then run only the bridge server |
+| `npm run build` | Build the server (`dist-server/`) and the UI (`dist/`) |
+| `npm run typecheck` | TypeScript check |
+| `npm run demo` | Run the server with the mock omp |
+| `npm run build:desktop` | Package `release/OhmyPiUI-win32-x64/` |
+| `npm run build:setup` | Build the installer `release/OhmyPiUI-Setup-<version>.exe` |
+| `npm run build:android` | Build `dist-android/ompui.apk` (JDK 17+, Android SDK) |
 
-환경 변수: `OMPUI_OMP_PATH`(omp 경로 강제), `OMPUI_DEMO=1`(데모 모드), `OMPUI_PORT`(포트 고정).
+Environment variables: `OMPUI_OMP_PATH` (force an omp path), `OMPUI_DEMO=1` (demo mode), `OMPUI_PORT` (fixed port).
 
-## 실행 파일(.exe) 만들기
+### omp without installing it
 
-```powershell
-npm run build:desktop
-```
-
-`release/OhmyPiUI-win32-x64/OhmyPiUI.exe`가 만들어집니다(폴더 전체 약 270MB). 설치 과정 없이 더블클릭으로 실행되고, 폴더째 복사하면 Node.js가 없는 다른 PC에서도 실행됩니다. 바탕 화면에 두려면 exe의 바로 가기를 만드세요(exe만 따로 옮기면 실행되지 않습니다).
-
-- omp는 들어 있지 않습니다. 실행하는 PC에 설치된 omp를 쓰고, 빌드한 PC에서는 이 저장소에 준비된 내장 omp(`vendor/`)도 쓸 수 있습니다.
-- `dist-android/ompui.apk`가 있으면 함께 들어가 ‘휴대폰 앱 다운로드’가 동작합니다.
-- 코드 서명은 하지 않았으므로 다른 PC에서는 Windows SmartScreen 경고가 뜰 수 있습니다.
-
-### 설치 프로그램 (Setup.exe)
+oh-my-pi is a git submodule in `vendor/oh-my-pi`, pinned to a release tag.
 
 ```powershell
-npm run build:setup
+git submodule update --init --depth 1
 ```
-
-`release/OhmyPiUI-Setup-<버전>.exe`(약 210MB)가 만들어집니다. 설치본에는 빌드한 PC에 설치된 omp 실행 파일(`%LOCALAPPDATA%\omp\omp.exe`, 또는 `OMPUI_OMP_PATH`)이 함께 들어가므로, omp가 없는 PC에서도 설치 직후 바로 쓸 수 있습니다. 그 PC에 omp가 따로 설치되어 있으면 ‘자동’에서는 설치된 쪽을 먼저 씁니다. omp 없이 작게(약 85MB) 만들려면 `node scripts/build-setup.mjs --no-omp`. 실행하면 설치 위치를 고를 수 있고, 현재 사용자 계정에만 설치되어 관리자 권한이 필요 없습니다. 바탕 화면과 시작 메뉴에 바로 가기가 생기고, ‘앱 및 기능’에서 제거할 수 있습니다. 제거해도 `~/.ompui`(앱 설정)와 `~/.omp`(omp 상태)는 남습니다. 이미 만든 폴더 빌드를 그대로 쓰려면 `node scripts/build-setup.mjs --reuse`.
-
-## Android 앱
-
-앱은 PC가 내보내는 화면을 그대로 보여 주는 얇은 셸입니다(`android/`). 라이브러리 의존성이 없어 Gradle 없이 SDK 도구만으로 빌드합니다.
-
-준비물: JDK 17 이상, Android SDK의 `build-tools`와 `platforms` 각 한 버전. `JAVA_HOME`과 `ANDROID_HOME`을 지정한 뒤:
 
 ```powershell
-npm run build:android
+npm run omp:setup
 ```
 
-- 첫 빌드에서 서명 키를 만들어 `~/.ompui/android-release.jks`에 보관합니다(저장소 밖). 같은 키로 서명해야 덮어 설치할 수 있으니 지우지 마세요.
-- 설치: PC에서 설정 › 리모트 › ‘원격 접속 허용’을 켜고 ‘휴대폰 앱 다운로드’를 누른 뒤, 휴대폰 카메라로 QR을 비춥니다. 열린 페이지에서 APK를 받아 설치하고 ‘앱에서 열기’ → 페어링 코드 입력.
-- 지원: Android 10 이상. 가장자리까지 그리는 화면(Android 15+), 접기·펼치기·화면 분할 시 재시작 없이 레이아웃만 전환, 뒤로 가기 제스처, 알림 권한(Android 13+), 파일 첨부(시스템 파일 선택기)와 내려받기(다운로드 폴더).
-- 앱을 빌드하지 않아도 휴대폰 브라우저로 같은 주소에 접속하면 같은 화면을 쓸 수 있습니다. 다만 HTTP 연결에서는 브라우저가 시스템 알림을 허용하지 않습니다.
+`omp:setup` finds Bun (or installs a private copy under `vendor/.runtime`), fetches omp's dependencies and prebuilt native add-ons and checks that it runs. PATH is not changed. Settings › General › **How omp runs** chooses between the installed and the bundled omp. Both use `~/.omp`, so accounts, settings and sessions are shared.
 
-## 구조
+## Layout
 
 ```
-electron/   Electron 셸 (창, 폴더 선택)
-server/     Bridge 서버: omp RPC 프로세스 관리, 세션 파일 읽기, omp CLI 호출, 원격 접속
-android/    Android 앱 (WebView 셸 + 알림·연결 유지 브리지)
-mock/       모의 omp (데모·검증용)
-src/        React UI
-docs/       설계 문서
+electron/   Electron shell (window, folder picker)
+server/     Bridge server: omp RPC processes, session files, omp CLI, remote access,
+            terminals (terminal.ts), the agent's browser (browser.ts), the artifact tool
+android/    Android app (WebView shell with notification and keep-alive bridges)
+mock/       Mock omp for the demo mode and for tests
+src/        React UI; src/kit/ is the artifact design kit
+docs/       The project website (GitHub Pages) and design notes
 ```
 
-UI는 Bridge 서버와 WebSocket으로만 통신합니다. 그래서 데스크톱 창과 원격 브라우저가 같은 화면을 씁니다.
+The UI talks to the bridge server over one WebSocket only, which is why the desktop window and a paired phone show the same screen.
 
-## 보안 메모
+## Security notes
 
-- 서버는 기본적으로 `127.0.0.1`에만 열리고 모든 요청에 토큰이 필요합니다.
-- Remote Control은 직접 켤 때만 LAN에 열립니다. 암호화되지 않은 HTTP이므로 신뢰하는 네트워크나 VPN(Tailscale 등)에서만 사용하세요.
-- 앱은 `~/.omp/agent/agent.db`(자격 증명 저장소)를 열지 않습니다. 계정 작업은 omp의 RPC·CLI를 통해서만 이뤄집니다.
-- 아티팩트 미리보기는 부모 페이지에 접근할 수 없는 샌드박스 iframe에서 실행됩니다.
-- **앱 다운로드 QR**에는 다운로드 전용 주소만 들어 있습니다. 페어링 코드·기기 토큰은 담기지 않고, 주소는 10분 뒤 또는 창을 닫는 즉시 무효가 되며, 5회까지만 내려받을 수 있고, 틀린 주소를 10번 시도하면 폐기됩니다. PC 화면과 다운로드 페이지에 같은 SHA-256 지문을 표시하므로 설치 전에 대조할 수 있습니다.
-- **Android 앱**은 사용자가 확인한 사설 네트워크 주소의 PC 한 곳만 엽니다. `ompui://` 링크로는 확인 창 없이 연결되지 않고, 네이티브 기능은 최상위 페이지에만 주는 임의 키가 있어야 호출되므로 아티팩트 프레임에서는 쓸 수 없습니다. 기기 토큰은 백업에서 제외됩니다.
-- 파일 보기·내려받기(`/api/file`)는 실행 중인 세션의 프로젝트 폴더와 이 앱이 받은 업로드 폴더(`~/.ompui/uploads`) 안으로 제한됩니다. 일반 이미지 외에는 항상 첨부 파일로만 보내므로 에이전트가 만든 HTML이 앱 주소에서 실행되지 않습니다. 업로드는 파일당 100MB까지입니다.
-- 원격 기기는 설정 › 이 기기에서 스스로 연결을 해제할 수 있고, 그 즉시 토큰이 폐기됩니다.
+- The server listens on `127.0.0.1` only and every request needs a token.
+- Remote Control opens on the LAN only when you turn it on. It is plain HTTP: use it on a network you trust or over a VPN such as Tailscale.
+- Paired devices can drive conversations. They cannot open terminals, sign accounts in or out, or use the direct control of the agent's browser.
+- The app never opens `~/.omp/agent/agent.db` (the credential store). Account actions go through omp's RPC and CLI.
+- Artifact previews run in a sandboxed iframe that cannot reach the app. Media links are signed per file and limited to the project folder and the app's upload folder.
+- The agent's browser uses its own profile in `~/.ompui/agent-browser`, separate from your Chrome or Edge profile.
+- The app-download QR code carries a download-only address that expires after 10 minutes or 5 downloads. The PC and the download page show the same SHA-256 fingerprint.
 
-## 알려진 한계
+## Known limits
 
-- 실제 omp 19.4.7(Windows)로 확인한 범위: 프로세스 기동과 프로토콜 협상, 모델·제공자 목록, 설정·사용량·에이전트 조회, 세션 생성과 프롬프트 전송, 오류 표시, 저장된 세션 목록·열기. 로그인된 계정이 필요한 모델 응답 스트리밍, 서브에이전트, 승인 흐름은 모의 omp로만 검증했습니다.
-- 실행 중인 터미널 TUI에 앱 안에서 직접 붙는 기능(Collab 게스트)은 아직 없습니다. 목록 확인과 링크 열기까지만 지원합니다.
-- Android 앱은 JDK 17.0.21 · build-tools 36.0.0 · platform 36으로 빌드와 서명 검증까지 확인했지만, 실제 기기에서는 아직 실행해 보지 못했습니다. 휴대폰·폴더블 레이아웃과 원격 조작(페어링, 대화, 승인, 파일 올리기·받기, 사용량)은 데스크톱 브라우저에서 원격 포트에 페어링한 뒤 접은 화면(344×882, 384×896)과 펼친 화면(768×853, 853×768) 크기로 확인했습니다. Galaxy Z Fold8(커버 1248×1972, 메인 1848×2448)과 Fold8 Ultra(커버 1080×2520, 메인 2256×2504)는 공개된 해상도에 Samsung의 통상 화면 배율(2.6~3배)을 적용한 크기 — 커버 416×657·444×701, 메인 657×870·704×933·870×657, Ultra 메인 802×890 — 로 확인했습니다. 실제 기기의 배율(화면 확대/축소 설정)에 따라 달라질 수 있습니다. 앱의 파일 선택기와 다운로드 폴더 저장은 기기에서 확인하지 못했습니다.
-- omp 설정 설명은 omp 19.4.7 기준으로 번역해 두었습니다(한국어·日本語·简体中文). 그 뒤에 생긴 설정, 선택지 값, 도구 승인 문구, 변수가 들어간 일부 서버 오류 메시지는 원문 그대로 나옵니다.
-- ‘한도 초기화 시 자동 계속’과 초기화권 승인은 모의 omp로만 검증했습니다. 에이전트가 셸에서 `omp usage reset`을 직접 실행하는 것은 지침으로만 막으며(도구 승인 모드가 ‘묻지 않음’이면 실행을 막을 수단이 없습니다), WSL 등 다른 환경의 omp 설정은 그 환경에서 세션을 시작할 때 맞춥니다.
-- ‘백그라운드 연결 유지’는 앱 프로세스를 살려 두는 방식이라, 시스템이 메모리 부족으로 앱을 종료하면 알림이 끊깁니다. PC가 직접 보내는 푸시 알림은 아닙니다.
-- 원격 연결은 HTTP입니다. TLS(인증서 고정)는 다음 단계 과제입니다.
-- omp의 플러그인·스킬 설치와 제거, 비밀 값(secrets), SSH 호스트 관리는 화면에서 하지 않고 omp CLI로 합니다.
-- 분할 보기는 두 칸까지입니다. 창이 좁으면(900px 이하) 선택한 칸 하나만 보입니다.
-- 수십 MB가 넘는 세션 파일은 저장된 기록을 열 때 활성 분기의 마지막 300개 항목만 보여 줍니다(이어서 실행하면 omp가 주는 컨텍스트로 바뀝니다). 실행 중이 아닌 세션의 컨텍스트 양은 마지막 모델 호출 기준 추정치입니다.
-- 내장 omp는 Windows x64에서 omp 19.4.7로 실행을 확인했습니다. 다른 플랫폼은 같은 스크립트가 해당 플랫폼의 사전 빌드 애드온을 받도록 되어 있지만 확인하지 못했습니다.
-- 앱 아이콘은 창·작업 표시줄·파비콘과 Android 앱(런처·테마 아이콘·알림 아이콘)에 적용했습니다. Android 쪽은 빌드까지만 확인했고 실제 기기에서는 보지 못했습니다.
-- 데스크톱 실행 파일은 폴더 형태(exe + 런타임)입니다. 코드 서명은 하지 않았고 Windows x64에서만 확인했습니다. 설치 프로그램(Setup.exe)은 만들어지는 것과 들어 있는 파일까지만 확인했고, 실제로 설치·제거해 보지는 않았습니다.
+- Verified on Windows x64 with omp 19.4.7. Other platforms build from the same scripts but have not been checked.
+- The agent's browser view covers sessions started on this PC after the option is on. WSL sessions and sessions that pick another browser (`app: "own"`, the relay) are not shown.
+- The Android app has been built and signature-checked; phone and foldable layouts were checked in a desktop browser at those sizes, not on a physical device.
+- Remote connections are HTTP. TLS is a later step.
+- Split view has two panes. Plugin and skill installation, secrets and SSH hosts are managed with the omp CLI.
+- Session files of tens of megabytes show the last 300 entries of the active branch when opened from disk.
+- Setting descriptions are translated as of omp 19.4.7; settings added later appear in English.
 
-## 라이선스
+## License
 
-MIT. 앱 아이콘과 로고는 oh-my-pi(MIT)의 `assets/icon.svg`를 바탕으로 했고, `vendor/oh-my-pi`는 해당 저장소의 라이선스를 따릅니다.
+MIT. The app icon and logo are based on `assets/icon.svg` of oh-my-pi (MIT); `vendor/oh-my-pi` is under that repository's license.

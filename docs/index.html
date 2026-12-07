@@ -1,0 +1,516 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OhmyPiUI — a desktop app for the oh-my-pi coding agent</title>
+<meta name="description" content="OhmyPiUI is a desktop app for the oh-my-pi (omp) coding agent: conversations, artifacts, a terminal, a live view of the agent's browser, usage across accounts, and a phone app.">
+<meta property="og:title" content="OhmyPiUI">
+<meta property="og:description" content="A desktop app for the oh-my-pi coding agent: artifacts, terminal, live browser view, usage, phone app.">
+<meta property="og:image" content="https://vpraise00.github.io/ohmypiui/assets/app-artifact.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="assets/icon.png">
+<style>
+:root {
+	--bg: #0d0c0b; --bg-2: #141211; --card: #191715; --line: #2a2623; --line-2: #3a3430;
+	--text: #f3efe9; --text-2: #b9b1a6; --text-3: #857d73;
+	--accent: #f0673a; --accent-2: #ffb08a; --good: #58c98b;
+	--radius: 16px; --max: 1160px;
+	--sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Hiragino Sans", "Yu Gothic UI", "Microsoft YaHei UI", "Noto Sans KR", "Noto Sans JP", "Noto Sans SC", sans-serif;
+	--mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+a { color: inherit; text-decoration: none; }
+img { max-width: 100%; height: auto; display: block; }
+html[lang="ko"] { word-break: keep-all; }
+html[lang="ja"], html[lang="zh-Hans"] { line-break: strict; }
+.wrap { width: min(var(--max), 100% - 48px); margin: 0 auto; }
+
+/* nav */
+.nav { position: sticky; top: 0; z-index: 50; backdrop-filter: saturate(160%) blur(14px); -webkit-backdrop-filter: saturate(160%) blur(14px); background: rgba(13,12,11,.72); border-bottom: 1px solid rgba(255,255,255,.06); }
+.nav .wrap { display: flex; align-items: center; gap: 28px; height: 60px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -.01em; }
+.brand img { width: 26px; height: 26px; border-radius: 7px; }
+.nav nav { display: flex; gap: 22px; font-size: 14px; color: var(--text-2); }
+.nav nav a:hover { color: var(--text); }
+.nav .grow { flex: 1; }
+.lang { appearance: none; background: transparent; color: var(--text-2); border: 1px solid var(--line-2); border-radius: 9px; height: 34px; padding: 0 28px 0 12px; font: inherit; font-size: 13.5px; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23b9b1a6' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
+.lang option { color: #111; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 46px; padding: 0 22px; border-radius: 12px; font-weight: 650; font-size: 15.5px; border: 1px solid transparent; transition: transform .15s, background .15s, border-color .15s, box-shadow .15s; white-space: nowrap; }
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--accent); color: #1a0d07; box-shadow: 0 8px 30px -8px rgba(240,103,58,.6), inset 0 1px 0 rgba(255,255,255,.25); }
+.btn-primary:hover { background: #ff7a4c; }
+.btn-ghost { border-color: var(--line-2); color: var(--text); background: rgba(255,255,255,.03); }
+.btn-ghost:hover { border-color: #5a524b; background: rgba(255,255,255,.06); }
+.btn-sm { height: 34px; padding: 0 14px; font-size: 13.5px; border-radius: 9px; }
+.btn svg { width: 18px; height: 18px; flex: none; }
+
+/* hero */
+.hero { position: relative; padding: 84px 0 0; text-align: center; }
+.hero::before { content: ""; position: absolute; inset: -200px 0 auto; height: 820px; pointer-events: none; background: radial-gradient(620px 360px at 50% 38%, rgba(240,103,58,.26), transparent 70%), radial-gradient(900px 480px at 50% 30%, rgba(255,176,138,.08), transparent 70%); }
+.eyebrow { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 5px 14px 5px 10px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 13px; color: var(--text-2); background: rgba(255,255,255,.03); }
+.eyebrow i { width: 7px; height: 7px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 3px rgba(88,201,139,.18); }
+h1 { position: relative; margin: 22px auto 0; max-width: 900px; font-size: clamp(38px, 6.4vw, 72px); line-height: 1.08; letter-spacing: -.035em; font-weight: 800; text-wrap: balance; }
+h1 em { font-style: normal; background: linear-gradient(100deg, #ffb08a, #f0673a 60%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lede { position: relative; margin: 22px auto 0; max-width: 680px; font-size: clamp(16px, 1.9vw, 19px); color: var(--text-2); text-wrap: pretty; }
+.cta { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 32px; }
+.fine { position: relative; margin-top: 14px; font-size: 13px; color: var(--text-3); }
+.shot { position: relative; margin: 64px auto 0; width: min(1240px, 100% - 32px); border-radius: 14px; border: 1px solid rgba(255,255,255,.12); overflow: hidden; background: #111; box-shadow: 0 60px 140px -40px rgba(240,103,58,.35), 0 30px 80px -20px rgba(0,0,0,.8); }
+.shot::before { content: ""; display: block; height: 34px; border-bottom: 1px solid rgba(255,255,255,.07); background: radial-gradient(circle at 18px 17px, #ff5f57 5px, transparent 6px), radial-gradient(circle at 38px 17px, #febc2e 5px, transparent 6px), radial-gradient(circle at 58px 17px, #28c840 5px, transparent 6px), #1d1a18; }
+.hero-fade { height: 120px; margin-top: -120px; position: relative; background: linear-gradient(transparent, var(--bg)); pointer-events: none; }
+
+/* sections */
+section { padding: 96px 0; }
+.kicker { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+h2 { margin: 10px 0 0; font-size: clamp(28px, 3.8vw, 44px); line-height: 1.15; letter-spacing: -.028em; font-weight: 800; text-wrap: balance; }
+.sub { margin: 14px 0 0; max-width: 640px; color: var(--text-2); font-size: 17px; text-wrap: pretty; }
+.center { text-align: center; }
+.center .sub { margin-left: auto; margin-right: auto; }
+
+.feature { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 56px; align-items: center; padding: 56px 0; }
+.feature.flip > .f-text { order: 2; }
+.feature h3 { margin: 10px 0 0; font-size: clamp(24px, 2.8vw, 34px); line-height: 1.2; letter-spacing: -.024em; font-weight: 780; text-wrap: balance; }
+.feature p { margin: 14px 0 0; color: var(--text-2); font-size: 16.5px; text-wrap: pretty; }
+.ticks { list-style: none; margin: 20px 0 0; padding: 0; display: grid; gap: 10px; }
+.ticks li { position: relative; padding-left: 28px; color: var(--text); font-size: 15.5px; }
+.ticks li::before { content: ""; position: absolute; left: 2px; top: 6px; width: 15px; height: 15px; border-radius: 50%; background: rgba(240,103,58,.16) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.2l2.3 2.3 4.7-5' fill='none' stroke='%23f0673a' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/13px no-repeat; }
+.f-media { border-radius: 14px; border: 1px solid rgba(255,255,255,.1); overflow: hidden; background: var(--card); box-shadow: 0 40px 90px -40px rgba(0,0,0,.9); }
+.f-media img { width: 100%; }
+
+/* the browser illustration */
+.bw { background: #f4f1ec; color: #2a2623; aspect-ratio: 16 / 10; display: flex; flex-direction: column; font-size: 12px; }
+.bw-bar { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: #e9e4dc; border-bottom: 1px solid #d8d1c6; }
+.bw-url { flex: 1; background: #fff; border: 1px solid #d8d1c6; border-radius: 7px; padding: 4px 10px; font-family: var(--mono); font-size: 11.5px; color: #6b635a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bw-chip { background: var(--accent); color: #fff; border-radius: 6px; padding: 4px 9px; font-weight: 650; font-size: 11.5px; white-space: nowrap; }
+.bw-page { position: relative; flex: 1; margin: 14px; background: #fff; border: 1px solid #ddd6cb; border-radius: 9px; box-shadow: 0 8px 24px -12px rgba(0,0,0,.25); padding: 7% 8%; overflow: hidden; }
+.sk { height: 10px; border-radius: 5px; background: #e7e1d8; margin-bottom: 10px; }
+.sk.t { height: 20px; width: 46%; background: #2a2623; margin-bottom: 18px; }
+.sk.w9 { width: 92%; } .sk.w8 { width: 80%; } .sk.w6 { width: 62%; }
+.sk-row { display: flex; gap: 10px; margin-top: 20px; }
+.sk-btn { height: 30px; width: 120px; border-radius: 7px; background: #2f6fed; }
+.sk-btn.alt { background: #fff; border: 1px solid #cfc7ba; }
+.ptr { position: absolute; left: 0; top: 0; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: rgba(240,103,58,.35); border: 2px solid #f0673a; box-shadow: 0 0 0 1px rgba(255,255,255,.9), 0 1px 6px rgba(0,0,0,.35); animation: ptr 5.2s cubic-bezier(.5,0,.2,1) infinite; }
+.ptr::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 3px solid #f0673a; opacity: 0; animation: ring 5.2s ease-out infinite; }
+@keyframes ptr { 0%, 12% { transform: translate(78cqw, 16cqh); } 38%, 62% { transform: translate(17cqw, 67cqh); } 86%, 100% { transform: translate(78cqw, 16cqh); } }
+@keyframes ring { 0%, 40% { transform: scale(1); opacity: 0; } 42% { transform: scale(1); opacity: .9; } 56%, 100% { transform: scale(4.2); opacity: 0; } }
+.bw-page { container-type: size; }
+@media (prefers-reduced-motion: reduce) { .ptr, .ptr::after { animation: none; } .ptr { transform: translate(17cqw, 67cqh); } html { scroll-behavior: auto; } }
+
+/* grid of smaller features */
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 44px; }
+.cell { padding: 24px; border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.012)); transition: border-color .2s, transform .2s; }
+.cell:hover { border-color: var(--line-2); transform: translateY(-2px); }
+.cell svg { width: 22px; height: 22px; color: var(--accent-2); }
+.cell b { display: block; margin-top: 14px; font-size: 16.5px; letter-spacing: -.01em; }
+.cell p { margin: 6px 0 0; color: var(--text-2); font-size: 14.5px; }
+
+/* phone */
+.phone { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 56px; align-items: center; margin-top: 48px; }
+.device { width: 270px; padding: 9px; border-radius: 38px; background: #1c1a18; border: 1px solid #3a3430; box-shadow: 0 50px 100px -40px rgba(240,103,58,.4), 0 30px 60px -30px #000; }
+.device img { border-radius: 30px; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 22px; counter-reset: s; }
+.steps li { position: relative; padding-left: 50px; counter-increment: s; }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 0; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 750; font-size: 14.5px; color: var(--accent-2); border: 1px solid rgba(240,103,58,.45); background: rgba(240,103,58,.1); }
+.steps b { display: block; font-size: 16.5px; }
+.steps span { color: var(--text-2); font-size: 14.5px; }
+.qr { justify-self: start; padding: 22px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); text-align: center; }
+.qr-code { width: 200px; height: 200px; padding: 12px; background: #fff; border-radius: 14px; }
+.qr-code svg { width: 100%; height: 100%; display: block; }
+.qr small { display: block; margin-top: 12px; color: var(--text-3); font-size: 12.5px; max-width: 200px; }
+.qr .btn { margin-top: 14px; width: 100%; }
+
+/* download */
+.dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 44px; }
+.dl-card { position: relative; padding: 30px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); overflow: hidden; }
+.dl-card.main { border-color: rgba(240,103,58,.5); background: radial-gradient(500px 220px at 20% 0%, rgba(240,103,58,.18), transparent 70%), var(--card); }
+.dl-card h3 { margin: 14px 0 0; font-size: 23px; letter-spacing: -.02em; }
+.dl-card p { margin: 8px 0 20px; color: var(--text-2); font-size: 14.5px; min-height: 46px; }
+.dl-card .os { width: 30px; height: 30px; color: var(--text); }
+.dl-meta { margin-top: 14px; font-size: 12.5px; color: var(--text-3); font-family: var(--mono); }
+.note { margin-top: 22px; color: var(--text-3); font-size: 13.5px; text-align: center; }
+.note a { color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; }
+
+footer { border-top: 1px solid var(--line); padding: 34px 0 48px; color: var(--text-3); font-size: 13.5px; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 24px; align-items: center; }
+footer a:hover { color: var(--text); }
+
+@media (max-width: 940px) {
+	.nav nav { display: none; }
+	.feature, .feature.flip { grid-template-columns: minmax(0, 1fr); gap: 26px; padding: 40px 0; }
+	.feature.flip > .f-text { order: 0; }
+	.grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.phone { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 36px; }
+	.qr { justify-self: center; }
+	.dl { grid-template-columns: minmax(0, 1fr); }
+	section { padding: 68px 0; }
+}
+@media (max-width: 560px) {
+	.wrap { width: calc(100% - 36px); }
+	.grid { grid-template-columns: minmax(0, 1fr); }
+	.hero { padding-top: 56px; }
+	.cta .btn { width: 100%; }
+	.nav .btn { display: none; }
+}
+</style>
+</head>
+<body>
+
+<header class="nav">
+	<div class="wrap">
+		<a class="brand" href="#top"><img src="assets/icon.png" alt="">OhmyPiUI</a>
+		<nav>
+			<a href="#features" data-i18n="nav.features">Features</a>
+			<a href="#phone" data-i18n="nav.phone">Phone app</a>
+			<a href="#download" data-i18n="nav.download">Download</a>
+		</nav>
+		<span class="grow"></span>
+		<select class="lang" id="lang" aria-label="Language">
+			<option value="en">English</option>
+			<option value="ko">한국어</option>
+			<option value="ja">日本語</option>
+			<option value="zh">简体中文</option>
+		</select>
+		<a class="btn btn-ghost btn-sm" href="https://github.com/vpraise00/ohmypiui" rel="noopener">
+			<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.36-3.88-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.18-3.09-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.9 10.9 0 0 1 5.76 0c2.2-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.81 1.18 1.83 1.18 3.09 0 4.41-2.69 5.38-5.25 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>
+			GitHub
+		</a>
+	</div>
+</header>
+
+<main id="top">
+<div class="hero">
+	<div class="wrap">
+		<span class="eyebrow"><i></i><span data-i18n="hero.eyebrow">Desktop app for the oh-my-pi coding agent</span><span id="ver"></span></span>
+		<h1 data-i18n-html="hero.title">Your coding agent, <em>where you can see it.</em></h1>
+		<p class="lede" data-i18n="hero.lede">OhmyPiUI gives omp a real window: conversations, artifacts, a terminal, and a live view of the browser the agent is driving. On your PC, and on your phone.</p>
+		<div class="cta">
+			<a class="btn btn-primary" href="https://github.com/vpraise00/ohmypiui/releases/latest/download/OhmyPiUI-Setup.exe">
+				<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>
+				<span data-i18n="hero.win">Download for Windows</span>
+			</a>
+			<a class="btn btn-ghost" href="#phone">
+				<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+				<span data-i18n="hero.phone">Get the phone app</span>
+			</a>
+		</div>
+		<p class="fine" data-i18n="hero.fine">Windows 10 or later · free and open source (MIT) · macOS and Linux run from source</p>
+	</div>
+	<div class="shot"><img src="assets/app-artifact.jpg" width="2148" height="1272" alt="OhmyPiUI: a conversation on the left and a performance report artifact with stat tiles on the right"></div>
+	<div class="hero-fade"></div>
+</div>
+
+<section id="features">
+	<div class="wrap">
+		<div class="center">
+			<div class="kicker" data-i18n="f.kicker">What it does</div>
+			<h2 data-i18n="f.title">Everything the agent does, on one screen</h2>
+			<p class="sub" data-i18n="f.sub">omp already has the power. OhmyPiUI makes it visible: what was made, what is running, and what it costs.</p>
+		</div>
+
+		<div class="feature">
+			<div class="f-text">
+				<div class="kicker" data-i18n="a.kicker">Artifacts</div>
+				<h3 data-i18n="a.title">Results you can look at, not scroll past</h3>
+				<p data-i18n="a.body">Every session gets an artifact tool. The agent turns its findings into dashboards, reports, documents and diagrams that open beside the conversation.</p>
+				<ul class="ticks">
+					<li data-i18n="a.1">A built-in design kit: stat tiles, tables, tabs and charts, in light and dark</li>
+					<li data-i18n="a.2">Images, video and audio from your project folder, right in the page</li>
+					<li data-i18n="a.3">Version history, download, and a library that outlives the session</li>
+				</ul>
+			</div>
+			<div class="f-media"><img loading="lazy" src="assets/app-dark.jpg" width="2148" height="1272" alt="The artifact list beside a conversation, in the dark theme"></div>
+		</div>
+
+		<div class="feature flip">
+			<div class="f-text">
+				<div class="kicker" data-i18n="b.kicker">Agent's browser</div>
+				<h3 data-i18n="b.title">Watch the agent browse. See every click.</h3>
+				<p data-i18n="b.body">When the agent opens a web page, the page appears in the Browser tab, live. A pointer shows where its mouse is and a ring marks each click.</p>
+				<ul class="ticks">
+					<li data-i18n="b.1">Runs your PC's Chrome or Edge without a window, in its own profile</li>
+					<li data-i18n="b.2">Take control to sign in or dismiss a dialog yourself</li>
+					<li data-i18n="b.3">Starts only when an agent first opens a page</li>
+				</ul>
+			</div>
+			<div class="f-media">
+				<div class="bw" role="img" aria-label="Illustration: a web page with the agent's pointer moving to a button and clicking it">
+					<div class="bw-bar"><span class="bw-url">https://staging.example.com/checkout</span><span class="bw-chip" data-i18n="b.chip">Take control</span></div>
+					<div class="bw-page">
+						<div class="sk t"></div><div class="sk w9"></div><div class="sk w8"></div><div class="sk w6"></div>
+						<div class="sk-row"><div class="sk-btn"></div><div class="sk-btn alt"></div></div>
+						<div class="ptr"></div>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div class="feature">
+			<div class="f-text">
+				<div class="kicker" data-i18n="t.kicker">Terminal</div>
+				<h3 data-i18n="t.title">A real terminal, next to the conversation</h3>
+				<p data-i18n="t.body">Run the tests yourself, check a branch, tail a log. The Terminal tab opens real shells in the conversation's folder.</p>
+				<ul class="ticks">
+					<li data-i18n="t.1">PowerShell, cmd, Git Bash, or any WSL distro</li>
+					<li data-i18n="t.2">Several terminals at once; they keep running when the panel closes</li>
+					<li data-i18n="t.3">Only the window on your PC can open one, never a paired device</li>
+				</ul>
+			</div>
+			<div class="f-media"><img loading="lazy" src="assets/app-terminal.jpg" width="2148" height="1272" alt="The Terminal tab with a PowerShell session beside a conversation"></div>
+		</div>
+
+		<div class="feature flip">
+			<div class="f-text">
+				<div class="kicker" data-i18n="u.kicker">Accounts and usage</div>
+				<h3 data-i18n="u.title">Every account, every limit, one glance</h3>
+				<p data-i18n="u.body">See what is left on each provider and account and when it resets. When every account hits its limit, the app waits for the reset and carries on.</p>
+				<ul class="ticks">
+					<li data-i18n="u.1">Several accounts per provider, with priorities and reserves</li>
+					<li data-i18n="u.2">Model and effort per role and per agent, switchable mid-session</li>
+					<li data-i18n="u.3">Saved limit resets are spent only when you approve</li>
+				</ul>
+			</div>
+			<div class="f-media"><img loading="lazy" src="assets/app-usage.jpg" width="2148" height="1272" alt="The Usage view with remaining limits per account"></div>
+		</div>
+
+		<div class="grid">
+			<div class="cell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h10M4 18h13"/></svg><b data-i18n="g.1t">Your existing sessions</b><p data-i18n="g.1b">Picks up the omp CLI sessions already on disk, grouped by project, and continues them.</p></div>
+			<div class="cell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 9l3 2.5L7 14M12.5 14H16"/></svg><b data-i18n="g.2t">This PC or WSL</b><p data-i18n="g.2b">Choose where a new session runs: on Windows, or inside a WSL distro with its own omp.</p></div>
+			<div class="cell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="18" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M12 7.2v4.3M12 11.5 5.8 16M12 11.5l6.2 4.5"/></svg><b data-i18n="g.3t">Subagent monitor</b><p data-i18n="g.3b">How many are running, on which model, with which tokens and cost. Cancel or message any of them.</p></div>
+			<div class="cell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg><b data-i18n="g.4t">Split view</b><p data-i18n="g.4b">Two conversations side by side. Steer one while the other works; queue a message with Ctrl+Enter.</p></div>
+			<div class="cell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><b data-i18n="g.5t">Four languages</b><p data-i18n="g.5b">English, Korean, Japanese and Simplified Chinese, including omp's own setting descriptions.</p></div>
+			<div class="cell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 4.4 3.2 7.6 8 9 4.800-1.400 8-4.600 8-9V6z"/><path d="m9 12 2.200 2.200L15.500 10"/></svg><b data-i18n="g.6t">Local by default</b><p data-i18n="g.6b">The server listens on 127.0.0.1 with a token. Remote access opens only when you turn it on.</p></div>
+		</div>
+	</div>
+</section>
+
+<section id="phone" style="background: var(--bg-2); border-block: 1px solid var(--line);">
+	<div class="wrap">
+		<div class="center">
+			<div class="kicker" data-i18n="p.kicker">Phone app</div>
+			<h2 data-i18n="p.title">Leave the desk. Keep the session.</h2>
+			<p class="sub" data-i18n="p.sub">Pair your Android phone with the PC and answer approvals, steer the agent and read results from anywhere on your network.</p>
+		</div>
+		<div class="phone">
+			<ol class="steps">
+				<li><b data-i18n="p.1t">Scan the code</b><span data-i18n="p.1b">Point your phone camera at the QR code to download the Android app (APK).</span></li>
+				<li><b data-i18n="p.2t">Install it</b><span data-i18n="p.2b">Open the downloaded file. Android asks once to allow installs from your browser.</span></li>
+				<li><b data-i18n="p.3t">Pair with your PC</b><span data-i18n="p.3b">On the PC, turn on Settings › Remote and enter the six-digit code on the phone.</span></li>
+			</ol>
+			<div class="device"><img loading="lazy" src="assets/app-phone.jpg" width="600" height="1290" alt="OhmyPiUI on a phone"></div>
+			<div class="qr">
+				<div class="qr-code"><svg role="img" aria-label="QR code: download the Android app" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 37 37" shape-rendering="crispEdges"><path fill="#ffffff" d="M0 0h37v37H0z"/><path stroke="#000000" d="M0 0.5h7m2 0h1m4 0h2m5 0h1m1 0h1m4 0h1m1 0h7M0 1.5h1m5 0h1m3 0h1m1 0h2m4 0h1m1 0h1m4 0h1m1 0h1m2 0h1m5 0h1M0 2.5h1m1 0h3m1 0h1m1 0h2m1 0h1m3 0h1m2 0h1m2 0h2m3 0h1m1 0h1m1 0h1m1 0h3m1 0h1M0 3.5h1m1 0h3m1 0h1m1 0h2m1 0h2m1 0h2m1 0h1m2 0h1m1 0h1m2 0h2m3 0h1m1 0h3m1 0h1M0 4.5h1m1 0h3m1 0h1m1 0h1m1 0h1m3 0h2m1 0h4m2 0h1m1 0h1m2 0h1m1 0h1m1 0h3m1 0h1M0 5.5h1m5 0h1m1 0h1m2 0h1m2 0h1m1 0h2m2 0h2m4 0h2m2 0h1m5 0h1M0 6.5h7m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h7M8 7.5h1m1 0h3m1 0h1m2 0h2m2 0h2m1 0h1m3 0h1M0 8.5h1m1 0h5m2 0h5m1 0h2m2 0h1m3 0h1m1 0h2m3 0h5M3 9.5h1m4 0h2m3 0h1m1 0h1m1 0h2m1 0h2m1 0h1m1 0h1m2 0h2m1 0h1m3 0h1M0 10.5h2m1 0h4m4 0h1m1 0h1m1 0h2m1 0h2m1 0h2m1 0h8m3 0h2M0 11.5h2m2 0h2m1 0h1m4 0h1m2 0h1m3 0h4m1 0h1m1 0h1m1 0h2m1 0h1m4 0h1M0 12.5h2m1 0h1m2 0h1m1 0h4m3 0h1m1 0h1m1 0h2m3 0h4m1 0h2m1 0h1m1 0h3M2 13.5h2m3 0h2m7 0h1m2 0h2m1 0h2m1 0h1m5 0h1M0 14.5h3m1 0h1m1 0h1m3 0h1m3 0h2m2 0h1m1 0h1m1 0h1m2 0h3m2 0h4m1 0h2M0 15.5h1m1 0h1m9 0h1m2 0h2m3 0h2m2 0h1m1 0h1m2 0h1m1 0h2m2 0h1M2 16.5h3m1 0h2m2 0h4m4 0h3m1 0h1m2 0h6m1 0h1m1 0h1m1 0h1M0 17.5h1m2 0h1m3 0h2m3 0h1m2 0h2m4 0h1m1 0h1m1 0h1m2 0h2m1 0h1m1 0h1m1 0h1M0 18.5h2m4 0h3m1 0h1m1 0h1m7 0h2m4 0h3m5 0h3M0 19.5h2m1 0h3m1 0h1m1 0h1m3 0h2m1 0h1m4 0h1m4 0h1m1 0h4m1 0h1m2 0h1M0 20.5h3m1 0h3m1 0h1m1 0h2m1 0h2m2 0h1m5 0h3m3 0h2m1 0h3M0 21.5h1m1 0h1m2 0h1m3 0h2m2 0h1m2 0h8m4 0h2m3 0h1m1 0h1M0 22.5h4m2 0h1m5 0h2m1 0h3m3 0h1m2 0h1m2 0h7m1 0h2M0 23.5h1m2 0h1m5 0h1m2 0h1m1 0h5m2 0h4m1 0h3m1 0h3m2 0h2M0 24.5h1m1 0h5m1 0h1m1 0h2m1 0h4m2 0h1m2 0h1m1 0h4m2 0h3m1 0h1m1 0h1M0 25.5h1m1 0h1m2 0h1m1 0h1m1 0h4m1 0h2m1 0h2m1 0h4m1 0h1m2 0h1m2 0h1m2 0h1M0 26.5h1m1 0h2m1 0h2m2 0h1m3 0h4m1 0h2m1 0h1m3 0h3m1 0h3m2 0h3M0 27.5h1m1 0h3m2 0h1m1 0h2m1 0h1m1 0h2m3 0h3m1 0h1m2 0h3m1 0h1m5 0h1M0 28.5h1m2 0h5m1 0h2m1 0h1m2 0h1m1 0h3m3 0h1m1 0h10M8 29.5h2m3 0h2m1 0h1m1 0h4m1 0h1m2 0h1m1 0h1m3 0h2M0 30.5h7m3 0h1m2 0h1m1 0h1m2 0h1m1 0h2m2 0h1m1 0h1m1 0h1m1 0h1m1 0h1m1 0h3M0 31.5h1m5 0h1m1 0h1m1 0h5m4 0h3m2 0h1m3 0h1m3 0h2m1 0h2M0 32.5h1m1 0h3m1 0h1m1 0h1m1 0h2m2 0h2m2 0h2m2 0h1m1 0h2m1 0h6m1 0h3M0 33.5h1m1 0h3m1 0h1m1 0h10m5 0h1m3 0h1m1 0h2m1 0h1m1 0h1m1 0h1M0 34.5h1m1 0h3m1 0h1m1 0h2m2 0h1m1 0h1m2 0h1m2 0h1m1 0h1m2 0h4m4 0h1m1 0h2M0 35.5h1m5 0h1m4 0h1m2 0h1m1 0h1m2 0h1m1 0h3m3 0h3m2 0h1m3 0h1M0 36.5h7m1 0h1m1 0h2m4 0h2m1 0h1m2 0h2m1 0h2m2 0h1m2 0h5"/></svg></div>
+				<small data-i18n="p.qr">Android 10 or later. The code opens the latest APK on GitHub.</small>
+				<a class="btn btn-ghost btn-sm" href="https://github.com/vpraise00/ohmypiui/releases/latest/download/ompui.apk" data-i18n="p.apk">Download APK</a>
+			</div>
+		</div>
+	</div>
+</section>
+
+<section id="download">
+	<div class="wrap">
+		<div class="center">
+			<div class="kicker" data-i18n="d.kicker">Download</div>
+			<h2 data-i18n="d.title">Get OhmyPiUI</h2>
+			<p class="sub" data-i18n="d.sub">Free and open source. The Windows installer needs no administrator rights.</p>
+		</div>
+		<div class="dl">
+			<div class="dl-card main">
+				<svg class="os" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.500 10.500 4.400v7.100H3zM11.500 4.300 21 3v8.500h-9.500zM3 12.500h7.500v7.100L3 18.500zM11.500 12.500H21V21l-9.500-1.300z"/></svg>
+				<h3>Windows</h3>
+				<p data-i18n="d.win">Installer for Windows 10 and 11 (x64). Includes omp, so it works right after setup.</p>
+				<a class="btn btn-primary" href="https://github.com/vpraise00/ohmypiui/releases/latest/download/OhmyPiUI-Setup.exe" data-i18n="d.winbtn">Download Setup.exe</a>
+				<div class="dl-meta" id="meta-win"></div>
+			</div>
+			<div class="dl-card">
+				<svg class="os" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.500h2"/></svg>
+				<h3>Android</h3>
+				<p data-i18n="d.and">A companion app for a PC that runs OhmyPiUI. Android 10 or later.</p>
+				<a class="btn btn-ghost" href="https://github.com/vpraise00/ohmypiui/releases/latest/download/ompui.apk" data-i18n="d.andbtn">Download APK</a>
+				<div class="dl-meta" id="meta-apk"></div>
+			</div>
+		</div>
+		<p class="note"><span data-i18n="d.note">The installer is not code-signed yet, so Windows SmartScreen may ask before running it. macOS and Linux: run from source.</span> <a href="https://github.com/vpraise00/ohmypiui#run-from-source" data-i18n="d.src">How to run from source</a> · <a href="https://github.com/vpraise00/ohmypiui/releases" data-i18n="d.all">All releases</a></p>
+	</div>
+</section>
+</main>
+
+<footer>
+	<div class="wrap">
+		<span>© OhmyPiUI · MIT</span>
+		<a href="https://github.com/vpraise00/ohmypiui">GitHub</a>
+		<a href="https://github.com/can1357/oh-my-pi">oh-my-pi</a>
+		<span data-i18n="foot">OhmyPiUI is a community project and is not affiliated with oh-my-pi or Anthropic.</span>
+	</div>
+</footer>
+
+<script>
+const T = {
+	ko: {
+		"nav.features": "기능", "nav.phone": "휴대폰 앱", "nav.download": "다운로드",
+		"hero.eyebrow": "oh-my-pi 코딩 에이전트를 위한 데스크톱 앱",
+		"hero.title": "코딩 에이전트를, <em>눈에 보이는 곳에서.</em>",
+		"hero.lede": "OhmyPiUI는 omp에 제대로 된 창을 달아 줍니다. 대화, 아티팩트, 터미널, 그리고 에이전트가 조작하는 브라우저의 실시간 화면까지. PC에서도, 휴대폰에서도.",
+		"hero.win": "Windows용 다운로드", "hero.phone": "휴대폰 앱 받기",
+		"hero.fine": "Windows 10 이상 · 무료 오픈 소스(MIT) · macOS·Linux는 소스에서 실행",
+		"f.kicker": "기능", "f.title": "에이전트가 하는 모든 일을 한 화면에",
+		"f.sub": "능력은 이미 omp에 있습니다. OhmyPiUI는 그것을 보이게 만듭니다. 무엇을 만들었는지, 무엇이 돌고 있는지, 얼마나 썼는지.",
+		"a.kicker": "아티팩트", "a.title": "스크롤해 넘기는 결과가 아니라, 펼쳐 보는 결과",
+		"a.body": "세션마다 아티팩트 도구가 제공됩니다. 에이전트는 알아낸 내용을 대시보드·보고서·문서·다이어그램으로 만들고, 대화 옆에서 바로 열립니다.",
+		"a.1": "내장 디자인 키트: 수치 타일, 표, 탭, 차트. 밝은·어두운 테마", "a.2": "프로젝트 폴더의 이미지·영상·소리를 페이지 안에 그대로", "a.3": "버전 기록, 내려받기, 세션이 끝나도 남는 보관함",
+		"b.kicker": "에이전트의 브라우저", "b.title": "에이전트의 웹 탐색을 지켜보세요. 클릭 하나까지.",
+		"b.body": "에이전트가 웹 페이지를 열면 브라우저 탭에 그 화면이 실시간으로 나타납니다. 마우스가 있는 곳에는 포인터가, 클릭할 때마다 고리가 표시됩니다.",
+		"b.1": "PC의 Chrome 또는 Edge를 창 없이, 전용 프로필로 실행", "b.2": "로그인이나 대화 상자는 ‘직접 조작’으로 내가 처리", "b.3": "에이전트가 처음 페이지를 열 때에만 시작", "b.chip": "직접 조작",
+		"t.kicker": "터미널", "t.title": "대화 바로 옆의 진짜 터미널",
+		"t.body": "테스트를 직접 돌리고, 브랜치를 확인하고, 로그를 따라가세요. 터미널 탭은 대화의 폴더에서 실제 셸을 엽니다.",
+		"t.1": "PowerShell, cmd, Git Bash, 그리고 WSL 배포판", "t.2": "여러 개를 동시에. 패널을 닫아도 계속 실행", "t.3": "PC의 창에서만 열 수 있고, 페어링한 기기에서는 열 수 없음",
+		"u.kicker": "계정과 사용량", "u.title": "모든 계정, 모든 한도를 한눈에",
+		"u.body": "provider·계정별로 얼마나 남았는지, 언제 초기화되는지 보여 줍니다. 모든 계정이 한도에 걸리면 초기화까지 기다렸다가 이어서 진행합니다.",
+		"u.1": "provider별 여러 계정, 우선순위와 예약 비율", "u.2": "역할별·에이전트별 모델과 effort를 세션 중에도 변경", "u.3": "저장된 한도 초기화권은 내가 승인할 때만 사용",
+		"g.1t": "기존 세션 그대로", "g.1b": "디스크에 있는 omp CLI 세션을 프로젝트별로 찾아서 이어 갑니다.",
+		"g.2t": "이 PC 또는 WSL", "g.2b": "새 세션을 Windows에서 돌릴지, WSL 배포판 안의 omp로 돌릴지 고릅니다.",
+		"g.3t": "서브에이전트 모니터", "g.3b": "몇 개가 어떤 모델로 돌고 있는지, 토큰과 비용까지. 취소하거나 메시지를 보낼 수 있습니다.",
+		"g.4t": "분할 보기", "g.4b": "두 대화를 나란히. 한쪽이 일하는 동안 다른 쪽을 지휘하고, Ctrl+Enter로 다음 메시지를 예약합니다.",
+		"g.5t": "네 가지 언어", "g.5b": "한국어, 영어, 일본어, 중국어 간체. omp 자체 설정 설명까지 번역되어 있습니다.",
+		"g.6t": "기본은 로컬", "g.6b": "서버는 127.0.0.1에서 토큰과 함께만 열립니다. 원격 접속은 직접 켤 때만 열립니다.",
+		"p.kicker": "휴대폰 앱", "p.title": "자리를 떠나도, 세션은 그대로.",
+		"p.sub": "Android 휴대폰을 PC와 페어링하면 같은 네트워크 어디서든 승인에 답하고, 에이전트를 지휘하고, 결과를 읽을 수 있습니다.",
+		"p.1t": "코드를 스캔", "p.1b": "휴대폰 카메라로 QR 코드를 비추면 Android 앱(APK)이 내려받아집니다.",
+		"p.2t": "설치", "p.2b": "내려받은 파일을 엽니다. Android가 브라우저의 앱 설치를 한 번 허용할지 묻습니다.",
+		"p.3t": "PC와 페어링", "p.3b": "PC에서 설정 › 리모트를 켜고, 표시된 6자리 코드를 휴대폰에 입력합니다.",
+		"p.qr": "Android 10 이상. 코드는 GitHub의 최신 APK로 연결됩니다.", "p.apk": "APK 다운로드",
+		"d.kicker": "다운로드", "d.title": "OhmyPiUI 받기", "d.sub": "무료 오픈 소스입니다. Windows 설치 프로그램은 관리자 권한이 필요 없습니다.",
+		"d.win": "Windows 10·11(x64)용 설치 프로그램. omp가 함께 들어 있어 설치 직후 바로 쓸 수 있습니다.", "d.winbtn": "Setup.exe 다운로드",
+		"d.and": "OhmyPiUI가 실행 중인 PC에 연결해서 쓰는 앱. Android 10 이상.", "d.andbtn": "APK 다운로드",
+		"d.note": "설치 프로그램은 아직 코드 서명이 되어 있지 않아 Windows SmartScreen이 실행 전에 물어볼 수 있습니다. macOS·Linux는 소스에서 실행합니다.",
+		"d.src": "소스에서 실행하는 방법", "d.all": "모든 릴리스",
+		"foot": "OhmyPiUI는 커뮤니티 프로젝트이며 oh-my-pi나 Anthropic과 제휴 관계가 없습니다.",
+		"meta.title": "OhmyPiUI — oh-my-pi 코딩 에이전트를 위한 데스크톱 앱"
+	},
+	ja: {
+		"nav.features": "機能", "nav.phone": "スマホアプリ", "nav.download": "ダウンロード",
+		"hero.eyebrow": "コーディングエージェント oh-my-pi のためのデスクトップアプリ",
+		"hero.title": "コーディングエージェントを、<em>見えるところに。</em>",
+		"hero.lede": "OhmyPiUI は omp にきちんとしたウィンドウを用意します。会話、アーティファクト、ターミナル、そしてエージェントが操作しているブラウザーのライブ画面まで。PC でも、スマートフォンでも。",
+		"hero.win": "Windows 版をダウンロード", "hero.phone": "スマホアプリを入手",
+		"hero.fine": "Windows 10 以降 · 無料・オープンソース (MIT) · macOS・Linux はソースから実行",
+		"f.kicker": "機能", "f.title": "エージェントのすべてを、ひとつの画面に",
+		"f.sub": "力はすでに omp にあります。OhmyPiUI はそれを見えるようにします。何を作ったか、何が動いているか、どれだけ使ったか。",
+		"a.kicker": "アーティファクト", "a.title": "流れていく結果ではなく、開いて見る結果",
+		"a.body": "すべてのセッションにアーティファクトツールが用意されます。エージェントは分かったことをダッシュボード・レポート・文書・図にまとめ、会話の横で開きます。",
+		"a.1": "内蔵デザインキット: 数値タイル、表、タブ、グラフ。ライト/ダーク対応", "a.2": "プロジェクトフォルダーの画像・動画・音声をそのままページに", "a.3": "バージョン履歴、ダウンロード、セッション後も残るライブラリ",
+		"b.kicker": "エージェントのブラウザー", "b.title": "エージェントのブラウジングを見守る。クリックひとつまで。",
+		"b.body": "エージェントがウェブページを開くと、ブラウザータブにその画面がライブで表示されます。マウスの位置にはポインターが、クリックのたびにリングが表示されます。",
+		"b.1": "PC の Chrome または Edge を、ウィンドウなし・専用プロファイルで実行", "b.2": "ログインやダイアログは「直接操作」で自分で対応", "b.3": "エージェントが最初にページを開いたときだけ起動", "b.chip": "直接操作",
+		"t.kicker": "ターミナル", "t.title": "会話のすぐ隣に、本物のターミナル",
+		"t.body": "テストを自分で走らせ、ブランチを確認し、ログを追う。ターミナルタブは会話のフォルダーで本物のシェルを開きます。",
+		"t.1": "PowerShell、cmd、Git Bash、そして WSL ディストリビューション", "t.2": "複数を同時に。パネルを閉じても動き続けます", "t.3": "開けるのは PC のウィンドウだけ。ペアリングした端末からは開けません",
+		"u.kicker": "アカウントと使用量", "u.title": "すべてのアカウント、すべての上限をひと目で",
+		"u.body": "プロバイダー・アカウントごとの残量とリセット時刻を表示します。すべてのアカウントが上限に達したら、リセットまで待って続行します。",
+		"u.1": "プロバイダーごとの複数アカウント、優先順位と予約割合", "u.2": "ロール別・エージェント別のモデルと effort をセッション中に変更", "u.3": "保存された上限リセットは、承認したときだけ使用",
+		"g.1t": "既存のセッションをそのまま", "g.1b": "ディスクにある omp CLI のセッションをプロジェクト別に見つけ、続きから作業できます。",
+		"g.2t": "この PC か WSL か", "g.2b": "新しいセッションを Windows で動かすか、WSL ディストリビューション内の omp で動かすかを選べます。",
+		"g.3t": "サブエージェントモニター", "g.3b": "いくつが、どのモデルで動いているか。トークンとコストも。キャンセルやメッセージ送信もできます。",
+		"g.4t": "分割表示", "g.4b": "2 つの会話を並べて表示。片方が作業中にもう片方を指示し、Ctrl+Enter で次のメッセージを予約できます。",
+		"g.5t": "4 つの言語", "g.5b": "日本語、英語、韓国語、簡体字中国語。omp 自体の設定の説明も翻訳済みです。",
+		"g.6t": "基本はローカル", "g.6b": "サーバーは 127.0.0.1 でトークン付きでのみ待ち受けます。リモート接続は自分でオンにしたときだけ開きます。",
+		"p.kicker": "スマホアプリ", "p.title": "席を離れても、セッションはそのまま。",
+		"p.sub": "Android スマートフォンを PC とペアリングすれば、同じネットワークのどこからでも承認に答え、エージェントに指示し、結果を読めます。",
+		"p.1t": "コードをスキャン", "p.1b": "スマートフォンのカメラを QR コードに向けると、Android アプリ (APK) をダウンロードできます。",
+		"p.2t": "インストール", "p.2b": "ダウンロードしたファイルを開きます。Android がブラウザーからのインストールを許可するか一度だけ確認します。",
+		"p.3t": "PC とペアリング", "p.3b": "PC で 設定 › リモート をオンにし、表示された 6 桁のコードをスマートフォンに入力します。",
+		"p.qr": "Android 10 以降。コードは GitHub の最新 APK を開きます。", "p.apk": "APK をダウンロード",
+		"d.kicker": "ダウンロード", "d.title": "OhmyPiUI を入手", "d.sub": "無料・オープンソースです。Windows インストーラーに管理者権限は不要です。",
+		"d.win": "Windows 10・11 (x64) 用インストーラー。omp を同梱しているので、インストール後すぐに使えます。", "d.winbtn": "Setup.exe をダウンロード",
+		"d.and": "OhmyPiUI を実行している PC に接続して使うアプリ。Android 10 以降。", "d.andbtn": "APK をダウンロード",
+		"d.note": "インストーラーはまだコード署名されていないため、実行前に Windows SmartScreen の確認が出ることがあります。macOS・Linux はソースから実行します。",
+		"d.src": "ソースから実行する方法", "d.all": "すべてのリリース",
+		"foot": "OhmyPiUI はコミュニティプロジェクトであり、oh-my-pi や Anthropic とは提携していません。",
+		"meta.title": "OhmyPiUI — oh-my-pi コーディングエージェントのためのデスクトップアプリ"
+	},
+	zh: {
+		"nav.features": "功能", "nav.phone": "手机应用", "nav.download": "下载",
+		"hero.eyebrow": "面向 oh-my-pi 编程代理的桌面应用",
+		"hero.title": "让编程代理，<em>在你看得见的地方工作。</em>",
+		"hero.lede": "OhmyPiUI 为 omp 提供一个真正的窗口:对话、Artifact、终端,以及代理正在操作的浏览器的实时画面。在电脑上,也在手机上。",
+		"hero.win": "下载 Windows 版", "hero.phone": "获取手机应用",
+		"hero.fine": "Windows 10 或更高版本 · 免费开源 (MIT) · macOS 和 Linux 可从源码运行",
+		"f.kicker": "功能", "f.title": "代理做的一切,都在一个屏幕上",
+		"f.sub": "能力早已在 omp 里。OhmyPiUI 让它看得见:做出了什么、正在运行什么、花了多少。",
+		"a.kicker": "Artifact", "a.title": "不是一划而过的结果,而是可以打开细看的结果",
+		"a.body": "每个会话都带有 artifact 工具。代理把发现整理成仪表盘、报告、文档和图表,并在对话旁边打开。",
+		"a.1": "内置设计套件:数值块、表格、标签页和图表,支持浅色与深色", "a.2": "项目文件夹里的图片、视频和音频可直接放进页面", "a.3": "版本历史、下载,以及会话结束后依然保留的库",
+		"b.kicker": "代理的浏览器", "b.title": "看着代理浏览网页,每一次点击都看得见。",
+		"b.body": "代理打开网页时,页面会实时出现在“浏览器”标签页中。鼠标所在处有指针,每次点击都有一个圆环。",
+		"b.1": "以无窗口方式运行本机的 Chrome 或 Edge,使用独立配置", "b.2": "登录或弹窗可以用“直接操作”亲自处理", "b.3": "只有在代理第一次打开网页时才启动", "b.chip": "直接操作",
+		"t.kicker": "终端", "t.title": "对话旁边,就是真正的终端",
+		"t.body": "自己跑测试、查看分支、跟踪日志。“终端”标签页会在对话所在的文件夹中打开真实的 Shell。",
+		"t.1": "PowerShell、cmd、Git Bash,以及任意 WSL 发行版", "t.2": "可同时开多个;关闭面板后仍在运行", "t.3": "只有电脑上的窗口可以打开,已配对的设备不能",
+		"u.kicker": "账号与用量", "u.title": "所有账号、所有限额,一目了然",
+		"u.body": "按提供商和账号显示剩余额度与重置时间。所有账号都达到限额时,应用会等到重置后继续。",
+		"u.1": "每个提供商支持多个账号,可设置优先级和预留比例", "u.2": "按角色和按代理设置模型与 effort,会话中也能切换", "u.3": "已保存的限额重置只有在你批准时才会使用",
+		"g.1t": "沿用已有会话", "g.1b": "按项目找出磁盘上已有的 omp CLI 会话,并继续工作。",
+		"g.2t": "这台电脑或 WSL", "g.2b": "选择新会话在 Windows 上运行,还是用 WSL 发行版里的 omp 运行。",
+		"g.3t": "子代理监视", "g.3b": "有多少在运行、用的什么模型、token 和费用。可以取消或发送消息。",
+		"g.4t": "分屏", "g.4b": "两个对话并排显示。一个在工作时指挥另一个,用 Ctrl+Enter 预约下一条消息。",
+		"g.5t": "四种语言", "g.5b": "简体中文、英语、韩语和日语,连 omp 自身的设置说明也已翻译。",
+		"g.6t": "默认仅本地", "g.6b": "服务器只在 127.0.0.1 上凭令牌监听。远程访问只有在你开启时才开放。",
+		"p.kicker": "手机应用", "p.title": "离开座位,会话照常。",
+		"p.sub": "把 Android 手机与电脑配对后,在同一网络的任何地方都能回应审批、指挥代理、查看结果。",
+		"p.1t": "扫描二维码", "p.1b": "用手机相机对准二维码,即可下载 Android 应用 (APK)。",
+		"p.2t": "安装", "p.2b": "打开下载的文件。Android 会询问一次是否允许浏览器安装应用。",
+		"p.3t": "与电脑配对", "p.3b": "在电脑上开启 设置 › 远程,然后在手机上输入显示的 6 位配对码。",
+		"p.qr": "Android 10 或更高版本。二维码指向 GitHub 上最新的 APK。", "p.apk": "下载 APK",
+		"d.kicker": "下载", "d.title": "获取 OhmyPiUI", "d.sub": "免费开源。Windows 安装程序不需要管理员权限。",
+		"d.win": "适用于 Windows 10 和 11 (x64) 的安装程序。内含 omp,安装后即可使用。", "d.winbtn": "下载 Setup.exe",
+		"d.and": "连接到运行 OhmyPiUI 的电脑使用的配套应用。Android 10 或更高版本。", "d.andbtn": "下载 APK",
+		"d.note": "安装程序尚未进行代码签名,运行前 Windows SmartScreen 可能会询问。macOS 和 Linux 请从源码运行。",
+		"d.src": "如何从源码运行", "d.all": "全部发布版本",
+		"foot": "OhmyPiUI 是社区项目,与 oh-my-pi 和 Anthropic 没有隶属关系。",
+		"meta.title": "OhmyPiUI — 面向 oh-my-pi 编程代理的桌面应用"
+	}
+};
+const EN = {};
+document.querySelectorAll("[data-i18n]").forEach(el => (EN[el.dataset.i18n] = el.textContent));
+document.querySelectorAll("[data-i18n-html]").forEach(el => (EN[el.dataset.i18nHtml] = el.innerHTML));
+EN["meta.title"] = document.title;
+const README = { ko: "/blob/main/README.ko.md", ja: "/blob/main/README.ja.md", zh: "/blob/main/README.zh.md", en: "" };
+function apply(lang) {
+	const d = T[lang] || {};
+	document.documentElement.lang = lang === "zh" ? "zh-Hans" : lang;
+	document.querySelectorAll("[data-i18n]").forEach(el => (el.textContent = d[el.dataset.i18n] ?? EN[el.dataset.i18n]));
+	// The only markup in translations is the <em> of the headline, written in this file.
+	document.querySelectorAll("[data-i18n-html]").forEach(el => (el.innerHTML = d[el.dataset.i18nHtml] ?? EN[el.dataset.i18nHtml]));
+	document.title = d["meta.title"] ?? EN["meta.title"];
+	document.querySelector('a[data-i18n="d.src"]').href = "https://github.com/vpraise00/ohmypiui" + (README[lang] || "") + (lang === "en" ? "#run-from-source" : "");
+	document.getElementById("lang").value = lang;
+}
+const known = ["en", "ko", "ja", "zh"];
+const asked = new URLSearchParams(location.search).get("lang");
+let saved = null;
+try { saved = localStorage.getItem("ompui.site.lang"); } catch {}
+const guess = (navigator.languages || [navigator.language || "en"]).map(l => l.slice(0, 2).toLowerCase()).find(l => known.includes(l));
+apply(known.includes(asked) ? asked : known.includes(saved) ? saved : guess || "en");
+document.getElementById("lang").addEventListener("change", e => {
+	try { localStorage.setItem("ompui.site.lang", e.target.value); } catch {}
+	apply(e.target.value);
+});
+
+// Version and file sizes of the latest release, when GitHub answers.
+fetch("https://api.github.com/repos/vpraise00/ohmypiui/releases/latest")
+	.then(r => (r.ok ? r.json() : null))
+	.then(rel => {
+		if (!rel) return;
+		document.getElementById("ver").textContent = " · " + rel.tag_name;
+		const mb = n => (n / 1048576).toFixed(0) + " MB";
+		const find = name => (rel.assets || []).find(a => a.name === name);
+		const win = find("OhmyPiUI-Setup.exe");
+		const apk = find("ompui.apk");
+		if (win) document.getElementById("meta-win").textContent = rel.tag_name + " · " + mb(win.size);
+		if (apk) document.getElementById("meta-apk").textContent = rel.tag_name + " · " + (apk.size / 1048576).toFixed(1) + " MB";
+	})
+	.catch(() => {});
+</script>
+</body>
+</html>

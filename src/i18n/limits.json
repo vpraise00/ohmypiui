@@ -293,5 +293,105 @@
 		"en": "Jump to latest",
 		"ja": "最新のメッセージへ",
 		"zh": "跳到最新消息"
+	},
+	"실행 환경": {
+		"en": "Run in",
+		"ja": "実行環境",
+		"zh": "运行环境"
+	},
+	"이 PC": {
+		"en": "This PC",
+		"ja": "この PC",
+		"zh": "此电脑"
+	},
+	"고른 폴더에서 {env} 안의 omp가 실행됩니다. Windows 폴더는 /mnt/c/… 경로로 열립니다.": {
+		"en": "The omp inside {env} runs in the folder you pick. Windows folders open through /mnt/c/… paths.",
+		"ja": "選んだフォルダーで {env} 内の omp が実行されます。Windows のフォルダーは /mnt/c/… のパスで開きます。",
+		"zh": "将在所选文件夹中运行 {env} 内的 omp。Windows 文件夹会通过 /mnt/c/… 路径打开。"
+	},
+	"터미널": {
+		"en": "Terminal",
+		"ja": "ターミナル",
+		"zh": "终端"
+	},
+	"터미널 닫기": {
+		"en": "Close terminal",
+		"ja": "ターミナルを閉じる",
+		"zh": "关闭终端"
+	},
+	"새 터미널": {
+		"en": "New terminal",
+		"ja": "新しいターミナル",
+		"zh": "新建终端"
+	},
+	"셸 고르기": {
+		"en": "Choose a shell",
+		"ja": "シェルを選ぶ",
+		"zh": "选择 Shell"
+	},
+	"셸이 끝났습니다 (코드 {code}).": {
+		"en": "The shell ended (code {code}).",
+		"ja": "シェルが終了しました (コード {code})。",
+		"zh": "Shell 已结束（代码 {code}）。"
+	},
+	"클립보드를 읽을 수 없습니다.": {
+		"en": "Could not read the clipboard.",
+		"ja": "クリップボードを読み取れません。",
+		"zh": "无法读取剪贴板。"
+	},
+	"에이전트의 브라우저": {
+		"en": "The agent's browser",
+		"ja": "エージェントのブラウザー",
+		"zh": "代理的浏览器"
+	},
+	"에이전트가 웹 페이지를 열면 그 화면이 여기에 보입니다. 마우스가 움직이고 클릭하는 위치도 함께 표시됩니다.": {
+		"en": "When the agent opens a web page, its screen appears here, along with where the mouse moves and clicks.",
+		"ja": "エージェントがウェブページを開くと、その画面がここに表示されます。マウスの動きやクリックした位置も一緒に表示されます。",
+		"zh": "代理打开网页时，画面会显示在这里，同时显示鼠标移动和点击的位置。"
+	},
+	"꺼져 있습니다. 켜면 에이전트가 여는 웹 페이지를 여기에서 볼 수 있습니다.": {
+		"en": "This is off. Turn it on to watch the web pages the agent opens here.",
+		"ja": "オフになっています。オンにすると、エージェントが開くウェブページをここで見られます。",
+		"zh": "当前已关闭。开启后可以在这里查看代理打开的网页。"
+	},
+	"에이전트에게 앱의 브라우저 제공": {
+		"en": "Give agents the app's browser",
+		"ja": "エージェントにアプリのブラウザーを提供",
+		"zh": "为代理提供应用自带的浏览器"
+	},
+	"이 PC의 Chrome 또는 Edge를 창 없이 실행해서 사용합니다. 이 PC에서 새로 시작한 세션에 적용됩니다.": {
+		"en": "It runs this PC's Chrome or Edge without a window. It applies to sessions newly started on this PC.",
+		"ja": "この PC の Chrome または Edge をウィンドウなしで実行して使います。この PC で新しく開始したセッションに適用されます。",
+		"zh": "它会以无窗口方式运行这台电脑上的 Chrome 或 Edge，适用于在这台电脑上新开始的会话。"
+	},
+	"뒤로": {
+		"en": "Back",
+		"ja": "戻る",
+		"zh": "后退"
+	},
+	"새로고침": {
+		"en": "Reload",
+		"ja": "再読み込み",
+		"zh": "刷新"
+	},
+	"제목 없음": {
+		"en": "Untitled",
+		"ja": "無題",
+		"zh": "无标题"
+	},
+	"로그인처럼 직접 해야 하는 일이 있을 때 이 화면을 클릭하고 입력할 수 있습니다.": {
+		"en": "When something needs you, like signing in, you can click and type on this screen.",
+		"ja": "ログインなど自分で行う必要があるときは、この画面をクリックして入力できます。",
+		"zh": "遇到需要你亲自操作的情况（例如登录）时，可以在这个画面上点击和输入。"
+	},
+	"조작 중": {
+		"en": "Controlling",
+		"ja": "操作中",
+		"zh": "操作中"
+	},
+	"직접 조작": {
+		"en": "Take control",
+		"ja": "直接操作",
+		"zh": "直接操作"
 	}
 }

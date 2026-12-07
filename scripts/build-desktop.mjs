@@ -15,11 +15,20 @@ const stage = path.join(out, ".stage");
 console.log("[build-desktop] UI와 서버 빌드");
 execFileSync(process.execPath, [path.join(root, "scripts", "build.mjs")], { cwd: root, stdio: "inherit" });
 
-// Only what the app loads at run time. The server is one bundled file, so no node_modules.
+// Only what the app loads at run time. The server is one bundled file; the one module kept
+// outside it is the terminal's native one, copied below.
 console.log("[build-desktop] 패키지 내용 준비");
 fs.rmSync(stage, { recursive: true, force: true });
 fs.mkdirSync(stage, { recursive: true });
 for (const dir of ["dist", "dist-server", "electron", "mock"]) fs.cpSync(path.join(root, dir), path.join(stage, dir), { recursive: true, filter: src => !src.endsWith(".map") });
+// The terminal's native module is loaded at run time: its scripts and this platform's binaries.
+const pty = path.join(root, "node_modules", "node-pty");
+const ptyBin = path.join("prebuilds", `${process.platform}-${process.arch}`);
+if (fs.existsSync(path.join(pty, ptyBin))) {
+	const to = path.join(stage, "node_modules", "node-pty");
+	fs.mkdirSync(to, { recursive: true });
+	for (const part of ["package.json", "LICENSE", "lib", ptyBin]) fs.cpSync(path.join(pty, part), path.join(to, part), { recursive: true, filter: src => !/\.(map|pdb|ts)$/.test(src) && !src.endsWith(".test.js") });
+} else console.log(`[build-desktop] node-pty에 ${ptyBin} 바이너리가 없어 터미널 패널은 빠집니다.`);
 const apk = path.join(root, "dist-android", "ompui.apk");
 if (fs.existsSync(apk)) {
 	fs.mkdirSync(path.join(stage, "dist-android"));

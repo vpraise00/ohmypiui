@@ -1,11 +1,12 @@
-import { ArrowLeft, Bookmark, BookmarkCheck, Bot, Download, ExternalLink, FileCode2, ListChecks, Send, Square, X } from "lucide-react";
-import { type ReactNode, useContext, useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Bookmark, BookmarkCheck, Bot, Download, ExternalLink, FileCode2, Globe, ListChecks, Send, Square, SquareTerminal, X } from "lucide-react";
+import { lazy, type ReactNode, Suspense, useContext, useEffect, useMemo, useState } from "react";
 import type { LiveState, Subagent } from "../../shared/types";
 import { type Artifact, kindLabel, withKit } from "../lib/artifacts";
 import { embedMedia, hasLocalMedia, type MediaSource, resolveMedia } from "../lib/media";
 import { cost, duration, tokens } from "../lib/format";
 import { t } from "../lib/i18n";
 import { call, type PanelTab, run, runRpc, setPrefs, setState, useApp } from "../store";
+import { BrowserTab } from "./BrowserTab";
 import { ArtifactContext, CodeBlock, CopyButton, EffortChip, Markdown, Meter, ModelChip, Resizer, StatusDot, statusLabel } from "./common";
 
 const PANEL_MIN = 280;
@@ -390,10 +391,14 @@ function TodosTab({ live }: { live?: LiveState }) {
 	);
 }
 
+const TerminalTab = lazy(() => import("./TerminalTab"));
+
 const TABS: { id: PanelTab; label: string; icon: typeof Bot }[] = [
 	{ id: "artifacts", label: "아티팩트", icon: FileCode2 },
 	{ id: "agents", label: "에이전트", icon: Bot },
 	{ id: "todos", label: "할 일", icon: ListChecks },
+	{ id: "browser", label: "브라우저", icon: Globe },
+	{ id: "terminal", label: "터미널", icon: SquareTerminal },
 ];
 
 export function RightPanel({ live }: { live?: LiveState }) {
@@ -401,7 +406,12 @@ export function RightPanel({ live }: { live?: LiveState }) {
 	const { artifacts } = useContext(ArtifactContext);
 	const runningAgents = Object.values(live?.subagents ?? {}).filter(a => a.status === "running").length;
 	const zoom = useApp(s => (s.prefs.scale === "s" ? 0.93 : s.prefs.scale === "l" ? 1.1 : 1));
-	const wide = panel.tab === "artifacts" && !!panel.artifactId;
+	// Shells run on this PC only: a paired phone or a build without the component has no tab.
+	const hasTerminal = useApp(s => (s.hello?.shells?.length ?? 0) > 0);
+	const hasBrowser = useApp(s => !!s.hello?.browser);
+	const browserPages = useApp(s => s.browserPages);
+	const tab = (panel.tab === "terminal" && !hasTerminal) || (panel.tab === "browser" && !hasBrowser) ? "artifacts" : panel.tab;
+	const wide = (tab === "artifacts" && !!panel.artifactId) || tab === "terminal" || tab === "browser";
 	// Two remembered widths: the list is narrow, an open artifact wants room.
 	const key = wide ? "artifactW" : "panelW";
 	const cssVar = wide ? "--artifact-w" : "--panel-w";
@@ -418,11 +428,12 @@ export function RightPanel({ live }: { live?: LiveState }) {
 				onNudge={d => setPrefs({ [key]: Math.max(PANEL_MIN, (stored || (wide ? 560 : 380)) - d * 16) })}
 			/>
 			<div className="panel-tabs">
-				{TABS.map(tab => (
-					<button type="button" key={tab.id} className={panel.tab === tab.id ? "on" : ""} onClick={() => setState({ panel: { ...panel, tab: tab.id } })}>
-						<tab.icon size={14} /> {t(tab.label)}
-						{tab.id === "artifacts" && artifacts.length > 0 && <span className="badge badge-muted">{artifacts.length}</span>}
-						{tab.id === "agents" && runningAgents > 0 && <span className="badge">{runningAgents}</span>}
+				{TABS.filter(x => (x.id !== "terminal" || hasTerminal) && (x.id !== "browser" || hasBrowser)).map(x => (
+					<button type="button" key={x.id} className={tab === x.id ? "on" : ""} title={t(x.label)} onClick={() => setState({ panel: { ...panel, tab: x.id } })}>
+						<x.icon size={14} /> <span className="tab-label">{t(x.label)}</span>
+						{x.id === "artifacts" && artifacts.length > 0 && <span className="badge badge-muted">{artifacts.length}</span>}
+						{x.id === "agents" && runningAgents > 0 && <span className="badge">{runningAgents}</span>}
+						{x.id === "browser" && browserPages > 0 && <span className="badge">{browserPages}</span>}
 					</button>
 				))}
 				<span className="grow" />
@@ -431,9 +442,15 @@ export function RightPanel({ live }: { live?: LiveState }) {
 				</button>
 			</div>
 			<div className="panel-body">
-				{panel.tab === "artifacts" && <ArtifactsTab live={live} />}
-				{panel.tab === "agents" && <AgentsTab live={live} />}
-				{panel.tab === "todos" && <TodosTab live={live} />}
+				{tab === "artifacts" && <ArtifactsTab live={live} />}
+				{tab === "agents" && <AgentsTab live={live} />}
+				{tab === "todos" && <TodosTab live={live} />}
+				{tab === "browser" && <BrowserTab />}
+				{tab === "terminal" && (
+					<Suspense fallback={null}>
+						<TerminalTab live={live} />
+					</Suspense>
+				)}
 			</div>
 		</aside>
 	);

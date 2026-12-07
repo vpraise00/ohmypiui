@@ -12,6 +12,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["dist-server/index.mjs", "--port", "4318", "--token", "dev"],
       "port": 4318
+    },
+    {
+      "name": "site",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["-e", "const h=require('http'),f=require('fs'),p=require('path');const T={'.html':'text/html; charset=utf-8','.jpg':'image/jpeg','.png':'image/png','.svg':'image/svg+xml'};h.createServer((q,s)=>{const u=decodeURIComponent(q.url.split('?')[0]);const file=p.join('docs',p.normalize(u==='/'?'/index.html':u));if(!file.startsWith('docs')||!f.existsSync(file))return s.writeHead(404).end();s.writeHead(200,{'content-type':T[p.extname(file)]||'application/octet-stream'});f.createReadStream(file).pipe(s)}).listen(4320,'127.0.0.1')"],
+      "port": 4320
     }
   ]
 }

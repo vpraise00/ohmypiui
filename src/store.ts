@@ -3,10 +3,10 @@ import { useSyncExternalStore } from "react";
 import { applyFrame } from "../shared/reduce";
 import { type LangPref, setLang, t } from "./lib/i18n";
 import { observe } from "./lib/notify";
-import type { Hello, LiveState, Message, Push, RemoteStatus, SavedSession, LibraryArtifact } from "../shared/types";
+import type { Hello, LiveState, Message, Push, RemoteStatus, SavedSession, LibraryArtifact, TerminalInfo } from "../shared/types";
 
 export type View = { kind: "welcome" } | { kind: "chat" } | { kind: "activity" } | { kind: "usage" } | { kind: "artifacts" } | { kind: "settings"; tab: string };
-export type PanelTab = "artifacts" | "agents" | "todos";
+export type PanelTab = "artifacts" | "agents" | "todos" | "browser" | "terminal";
 
 export interface SavedTranscript {
 	header: any;
@@ -96,6 +96,11 @@ export interface AppState {
 	/** Selected conversation: a running process and/or a saved session file. */
 	sel: Sel;
 	panel: { open: boolean; tab: PanelTab; artifactId?: string; version?: number };
+	/** Shells open in the terminal panel, and the one on screen. */
+	terms: TerminalInfo[];
+	termId?: string;
+	/** Pages open in the agent's browser. */
+	browserPages: number;
 	models: any[];
 	remote?: RemoteStatus;
 	toasts: Toast[];
@@ -116,6 +121,8 @@ let state: AppState = {
 	focus: 0,
 	sel: {},
 	panel: { open: false, tab: "artifacts" },
+	terms: [],
+	browserPages: 0,
 	models: [],
 	toasts: [],
 	prefs: loadPrefs(),
@@ -220,7 +227,11 @@ export async function run<T = any>(op: string, params: Record<string, any> = {})
 export const rpc = (liveId: string, cmd: { type: string; [k: string]: any }) => call("live.rpc", { liveId, cmd });
 export const runRpc = (liveId: string, cmd: { type: string; [k: string]: any }) => run("live.rpc", { liveId, cmd });
 
+/** Extra listeners for pushes the store itself does not keep (terminal output). */
+export const pushListeners = new Set<(p: Push) => void>();
+
 function onPush(p: Push): void {
+	for (const fn of pushListeners) fn(p);
 	switch (p.ev) {
 		case "live": {
 			const cur = state.lives[p.liveId];
@@ -247,6 +258,9 @@ function onPush(p: Push): void {
 			break;
 		case "remote.changed":
 			setState({ remote: p.status });
+			break;
+		case "browser.targets":
+			if (state.browserPages !== p.targets.length) setState({ browserPages: p.targets.length });
 			break;
 		case "hello.changed":
 			setState({ hello: p.hello });

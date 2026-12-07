@@ -1,6 +1,6 @@
 {
 	"name": "ohmypiui",
-	"version": "0.6.1",
+	"version": "0.7.0",
 	"description": "Desktop GUI for the oh-my-pi (omp) coding agent",
 	"license": "MIT",
 	"private": true,
@@ -19,6 +19,7 @@
 		"icons": "node scripts/make-icon.mjs"
 	},
 	"dependencies": {
+		"node-pty": "^1.1.0",
 		"qrcode": "^1.5.4",
 		"ws": "^8.18.0",
 		"yaml": "^2.6.0"
@@ -31,6 +32,8 @@
 		"@types/react-dom": "^18.3.1",
 		"@types/ws": "^8.5.13",
 		"@vitejs/plugin-react": "^4.3.3",
+		"@xterm/addon-fit": "^0.11.0",
+		"@xterm/xterm": "^6.0.0",
 		"dompurify": "^3.2.0",
 		"electron": "^33.2.0",
 		"electron-builder": "^26.18.0",
