@@ -184,7 +184,7 @@ export interface OmpInfo {
 	/** Which omp is in use. */
 	origin?: "installed" | "bundled" | "demo";
 	/** The copy that ships with OhmyPiUI as a git submodule (vendor/oh-my-pi). */
-	bundled?: { present: boolean; ready: boolean; version?: string; path: string };
+	bundled?: { present: boolean; ready: boolean; version?: string; path: string; /** shipped inside the installed app */ packed?: boolean; /** source checkout: `npm run omp:setup` works */ canSetup?: boolean };
 }
 
 export interface AppConfig {

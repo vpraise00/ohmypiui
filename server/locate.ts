@@ -42,7 +42,22 @@ function vendorDir(): string {
 export const BUNDLED_DIR = path.join(vendorDir(), "oh-my-pi");
 const BUNDLED_STATE = path.join(vendorDir(), ".runtime", "bundled.json");
 
-export function bundledInfo(): { present: boolean; ready: boolean; version?: string; path: string; bun?: string } {
+/** A ready-made omp binary shipped inside the installed app (scripts/build-setup.mjs puts it there). */
+const PACKED_DIR = path.resolve(here, "..", "omp");
+const PACKED_OMP = path.join(PACKED_DIR, process.platform === "win32" ? "omp.exe" : "omp");
+/** True in a source checkout, where `npm run omp:setup` can prepare the submodule. */
+const CAN_SETUP = isFile(path.resolve(here, "..", "scripts", "setup-omp.mjs"));
+
+export function bundledInfo(): { present: boolean; ready: boolean; version?: string; path: string; bun?: string; packed?: boolean; canSetup?: boolean } {
+	if (isFile(PACKED_OMP)) {
+		let version: string | undefined;
+		try {
+			version = fs.readFileSync(path.join(PACKED_DIR, "version.txt"), "utf8").trim() || undefined;
+		} catch {
+			/* unknown version */
+		}
+		return { present: true, ready: true, version, path: PACKED_OMP, packed: true };
+	}
 	const cli = path.join(BUNDLED_DIR, "packages", "coding-agent", "src", "cli.ts");
 	const present = isFile(cli);
 	let version: string | undefined;
@@ -55,11 +70,12 @@ export function bundledInfo(): { present: boolean; ready: boolean; version?: str
 	} catch {
 		/* not prepared */
 	}
-	return { present, ready: present && !!bun, version, path: BUNDLED_DIR, bun };
+	return { present, ready: present && !!bun, version, path: BUNDLED_DIR, bun, canSetup: CAN_SETUP };
 }
 
 function bundledCommand(): OmpCommand | null {
 	const b = bundledInfo();
+	if (b.packed) return { cmd: b.path, prefix: [], shell: false, env: { ...process.env }, demo: false, origin: "bundled", display: b.path };
 	if (!b.ready || !b.bun) return null;
 	const agent = path.join(BUNDLED_DIR, "packages", "coding-agent");
 	// Same launch as omp's own dev wrapper (scripts/omp): Bun starts in an empty folder so a

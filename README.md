@@ -107,7 +107,7 @@ npm run build:desktop
 npm run build:setup
 ```
 
-`release/OhmyPiUI-Setup-<버전>.exe`(약 85MB)가 만들어집니다. 실행하면 설치 위치를 고를 수 있고, 현재 사용자 계정에만 설치되어 관리자 권한이 필요 없습니다. 바탕 화면과 시작 메뉴에 바로 가기가 생기고, ‘앱 및 기능’에서 제거할 수 있습니다. 제거해도 `~/.ompui`(앱 설정)와 `~/.omp`(omp 상태)는 남습니다. 이미 만든 폴더 빌드를 그대로 쓰려면 `node scripts/build-setup.mjs --reuse`.
+`release/OhmyPiUI-Setup-<버전>.exe`(약 210MB)가 만들어집니다. 설치본에는 빌드한 PC에 설치된 omp 실행 파일(`%LOCALAPPDATA%\omp\omp.exe`, 또는 `OMPUI_OMP_PATH`)이 함께 들어가므로, omp가 없는 PC에서도 설치 직후 바로 쓸 수 있습니다. 그 PC에 omp가 따로 설치되어 있으면 ‘자동’에서는 설치된 쪽을 먼저 씁니다. omp 없이 작게(약 85MB) 만들려면 `node scripts/build-setup.mjs --no-omp`. 실행하면 설치 위치를 고를 수 있고, 현재 사용자 계정에만 설치되어 관리자 권한이 필요 없습니다. 바탕 화면과 시작 메뉴에 바로 가기가 생기고, ‘앱 및 기능’에서 제거할 수 있습니다. 제거해도 `~/.ompui`(앱 설정)와 `~/.omp`(omp 상태)는 남습니다. 이미 만든 폴더 빌드를 그대로 쓰려면 `node scripts/build-setup.mjs --reuse`.
 
 ## Android 앱
 

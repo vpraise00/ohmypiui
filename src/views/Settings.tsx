@@ -94,7 +94,7 @@ function General() {
 					<span>{t("실행 파일")}</span>
 					<span className="mono">{omp.path ?? "–"}</span>
 					<span>{t("종류")}</span>
-					<span>{omp.origin === "bundled" ? t("내장 (서브모듈)") : omp.origin === "installed" ? t("이 PC에 설치된 omp") : omp.origin === "demo" ? t("데모") : "–"}</span>
+					<span>{omp.origin === "bundled" ? (bundled?.packed ? t("내장 (앱에 포함)") : t("내장 (서브모듈)")) : omp.origin === "installed" ? t("이 PC에 설치된 omp") : omp.origin === "demo" ? t("데모") : "–"}</span>
 					<span>{t("버전")}</span>
 					<span>
 						<span className="mono">{omp.version ?? "–"}</span>
@@ -141,9 +141,14 @@ function General() {
 				{bundled && (
 					<div className={`banner col ${bundled.ready ? "" : "banner-warn"}`}>
 						<span>
-							<b>{t("내장 omp")}{bundled.version ? ` ${bundled.version}` : ""}</b> — {bundled.ready ? t("준비됨. omp를 따로 설치하지 않아도 사용할 수 있습니다.") : bundled.present ? t("소스는 있지만 아직 준비되지 않았습니다.") : t("서브모듈을 아직 받지 않았습니다.")}
+							<b>{t("내장 omp")}{bundled.version ? ` ${bundled.version}` : ""}</b> — {bundled.ready ? t("준비됨. omp를 따로 설치하지 않아도 사용할 수 있습니다.") : bundled.present ? t("소스는 있지만 아직 준비되지 않았습니다.") : bundled.canSetup ? t("서브모듈을 아직 받지 않았습니다.") : t("이 설치본에는 omp가 들어 있지 않습니다.")}
 						</span>
-						{!bundled.ready && (
+						{!bundled.ready && !bundled.canSetup && !bundled.present && (
+							<span>
+								{t("omp를 설치하려면 PowerShell에서 다음을 실행한 뒤 앱을 다시 시작하세요:")} <code>irm https://omp.sh/install.ps1 | iex</code>
+							</span>
+						)}
+						{!bundled.ready && (bundled.canSetup || bundled.present) && (
 							<span>
 								{t("런타임(Bun)과 의존성을 받아 준비하려면 OhmyPiUI 폴더에서 다음을 한 번 실행하세요:")} <code>npm run omp:setup</code>
 							</span>

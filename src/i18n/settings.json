@@ -773,5 +773,20 @@
 		"en": "omp is not connected, so this screen cannot be shown. Set the path in the General tab or turn on demo mode.",
 		"ja": "omp が接続されていないため、この画面を表示できません。「一般」タブでパスを指定するか、デモモードをオンにしてください。",
 		"zh": "omp 未连接,无法显示此页面。请在“常规”选项卡中指定路径,或开启演示模式。"
+	},
+	"내장 (앱에 포함)": {
+		"en": "Built in (shipped with the app)",
+		"ja": "内蔵 (アプリに同梱)",
+		"zh": "内置（随应用提供）"
+	},
+	"이 설치본에는 omp가 들어 있지 않습니다.": {
+		"en": "This installation does not include omp.",
+		"ja": "このインストールには omp が含まれていません。",
+		"zh": "此安装包不包含 omp。"
+	},
+	"omp를 설치하려면 PowerShell에서 다음을 실행한 뒤 앱을 다시 시작하세요:": {
+		"en": "To install omp, run this in PowerShell and then restart the app:",
+		"ja": "omp をインストールするには、PowerShell で次を実行してからアプリを再起動してください:",
+		"zh": "要安装 omp，请在 PowerShell 中运行以下命令，然后重新启动应用："
 	}
 }

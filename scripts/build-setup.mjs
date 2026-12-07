@@ -20,6 +20,22 @@ const pointer = path.join(appDir, "resources", "app", "vendor-path.txt");
 const pointerText = fs.existsSync(pointer) ? fs.readFileSync(pointer, "utf8") : undefined;
 fs.rmSync(pointer, { force: true });
 
+// A ready-made omp goes inside the installer, so the installed app works on a PC without omp.
+// Taken from this PC's installed omp (or OMPUI_OMP_PATH); --no-omp leaves it out.
+const packedDir = path.join(appDir, "resources", "app", "omp");
+fs.rmSync(packedDir, { recursive: true, force: true });
+if (!process.argv.includes("--no-omp")) {
+	const source = [process.env.OMPUI_OMP_PATH, process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, "omp", "omp.exe")].find(p => p && fs.existsSync(p));
+	if (!source) throw new Error("설치본에 넣을 omp.exe를 찾지 못했습니다. omp를 설치하거나 OMPUI_OMP_PATH로 지정하세요 (omp 없이 만들려면 --no-omp).");
+	const version = execFileSync(source, ["--version"], { encoding: "utf8" }).trim().split(/\r?\n/)[0].replace(/^omp\//, "");
+	fs.mkdirSync(packedDir, { recursive: true });
+	fs.copyFileSync(source, path.join(packedDir, "omp.exe"));
+	fs.writeFileSync(path.join(packedDir, "version.txt"), version);
+	const license = path.join(root, "vendor", "oh-my-pi", "LICENSE");
+	if (fs.existsSync(license)) fs.copyFileSync(license, path.join(packedDir, "LICENSE.txt"));
+	console.log(`[build-setup] omp ${version} 포함 (${Math.round(fs.statSync(source).size / 1024 / 1024)} MB): ${source}`);
+}
+
 console.log("[build-setup] 설치 프로그램 만드는 중");
 const artifacts = await build({
 	targets: Platform.WINDOWS.createTarget("nsis", process.arch === "arm64" ? 3 : 1),
@@ -50,7 +66,11 @@ const artifacts = await build({
 			uninstallerIcon: path.join(root, "electron", "assets", "icon.ico"),
 		},
 	},
-}).finally(() => pointerText !== undefined && fs.writeFileSync(pointer, pointerText));
+}).finally(() => {
+	// The folder build keeps using this checkout's omp through the pointer.
+	fs.rmSync(packedDir, { recursive: true, force: true });
+	if (pointerText !== undefined) fs.writeFileSync(pointer, pointerText);
+});
 
 const setup = artifacts.find(a => a.endsWith(".exe"));
 if (!setup) throw new Error("설치 파일이 만들어지지 않았습니다.");
