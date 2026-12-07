@@ -14,6 +14,7 @@
 		"typecheck": "tsc --noEmit",
 		"build:android": "node scripts/build-android.mjs",
 		"build:desktop": "node scripts/build-desktop.mjs",
+		"build:setup": "node scripts/build-setup.mjs",
 		"omp:setup": "node scripts/setup-omp.mjs",
 		"icons": "node scripts/make-icon.mjs"
 	},
@@ -32,6 +33,7 @@
 		"@vitejs/plugin-react": "^4.3.3",
 		"dompurify": "^3.2.0",
 		"electron": "^33.2.0",
+		"electron-builder": "^26.18.0",
 		"esbuild": "^0.24.0",
 		"highlight.js": "^11.10.0",
 		"lucide-react": "^0.460.0",
