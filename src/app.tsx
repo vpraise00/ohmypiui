@@ -131,7 +131,7 @@ export function App() {
 			if (s.nav) setState({ nav: false });
 			else if (s.panel.open) setState({ panel: { ...s.panel, open: false } });
 			else if (s.view.kind !== "chat" && s.view.kind !== "welcome") setState({ view: s.sel.liveId || s.sel.path ? { kind: "chat" } : { kind: "welcome" } });
-			else if (window.matchMedia("(max-width: 760px)").matches) setState({ nav: true });
+			else if (window.matchMedia("(max-width: 640px)").matches) setState({ nav: true });
 			else return false;
 			return true;
 		};
