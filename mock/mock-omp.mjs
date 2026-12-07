@@ -203,7 +203,7 @@ function seed() {
 // ── CLI mode ───────────────────────────────────────────────────────────────
 function cli() {
 	const out = v => process.stdout.write(`${JSON.stringify(v, null, 2)}\n`);
-	if (argv[0] === "--version" || argv[0] === "-v") return process.stdout.write("omp 19.4.7 (mock)\n");
+	if (argv[0] === "--version" || argv[0] === "-v") return process.stdout.write("omp 19.4.8 (mock)\n");
 	if (argv[0] === "config") {
 		const c = loadConfig();
 		if (argv[1] === "list") {
@@ -244,7 +244,7 @@ function cli() {
 	if (argv[0] === "plugin") return out({ npm: [{ name: "@demo/omp-figma", version: "1.2.0", enabled: true }], marketplace: [] });
 	if (argv[0] === "skill") return out({ skills: [{ name: "@demo/pdf-tools", version: "0.4.1", description: "PDF 추출·병합 도구" }], warnings: [] });
 	if (argv[0] === "update") {
-		process.stdout.write("Current version: 19.4.7-mock\n✓ Already up to date\n");
+		process.stdout.write("Current version: 19.4.8-mock\n✓ Already up to date\n");
 		return;
 	}
 	if (argv[0] === "usage") {

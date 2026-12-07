@@ -518,5 +518,6 @@
 	"share.redactSecrets": "/share のスナップショットに対し、アップロード前にシークレットの難読化を実行します (secrets.* の設定を使用)",
 	"stream.serverUrl": "`omp stream` で使用するライブストリームサーバー (https://host[:port])。視聴者は <base>/<your Stencil username> で視聴します",
 	"stream.redactPatterns": "環境変数や secrets.yml の値、組み込みの認証情報パターンに加えて、ストリーミングされるすべての行から伏せ字にする追加の正規表現",
-	"spotlight.experiment.enabled": "Stencil Spotlight でツール出力を整形し、find の結果をランク付けして、整形した各結果をセッションに記録します"
+	"spotlight.experiment.enabled": "Stencil Spotlight でツール出力を整形し、find の結果をランク付けして、整形した各結果をセッションに記録します",
+	"input.continueShortcuts": "これらのいずれかだけを送信すると、メッセージを送らずにエージェントを再開します(実行中のターンは中断されます)。選択していないものは通常のメッセージとして送信されます"
 }

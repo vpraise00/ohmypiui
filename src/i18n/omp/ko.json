@@ -518,5 +518,6 @@
 	"share.redactSecrets": "업로드 전에 /share 스냅샷에 비밀 정보 난독화를 적용합니다 (secrets.* 설정 사용)",
 	"stream.serverUrl": "`omp stream`이 사용하는 라이브 스트림 서버 (https://host[:port]). 시청자는 <base>/<your Stencil username>에서 시청합니다",
 	"stream.redactPatterns": "env/secrets.yml 값과 내장 자격 증명 패턴에 더해, 스트리밍되는 모든 행에서 가릴 추가 정규식",
-	"spotlight.experiment.enabled": "Stencil Spotlight로 도구 출력을 다듬고 find 결과의 순위를 매기며, 다듬은 각 결과를 세션에 기록합니다"
+	"spotlight.experiment.enabled": "Stencil Spotlight로 도구 출력을 다듬고 find 결과의 순위를 매기며, 다듬은 각 결과를 세션에 기록합니다",
+	"input.continueShortcuts": "이 중 하나만 그대로 보내면 메시지를 보내지 않고 에이전트를 이어서 실행합니다(실행 중인 턴은 중단). 선택하지 않은 것은 일반 메시지로 전송됩니다"
 }

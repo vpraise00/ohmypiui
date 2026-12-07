@@ -49,7 +49,7 @@ The installer is not code-signed, so Windows SmartScreen may warn before it runs
 - Subagent monitor: what is running, on which model, with which tokens and cost; cancel or message one.
 
 **Settings**
-- Custom agents, MCP servers, plugins and skills lists, and all of omp's settings (689 as of omp 19.4.7), searchable.
+- Custom agents, MCP servers, plugins and skills lists, and all of omp's settings (690 as of omp 19.4.8), searchable.
 - Light, dark or system theme, six accent colours, text size.
 - Interface in English, Korean, Japanese and Simplified Chinese.
 - Notifications for finished answers, needed confirmations, errors and finished subagents.
@@ -136,13 +136,13 @@ The UI talks to the bridge server over one WebSocket only, which is why the desk
 
 ## Known limits
 
-- Verified on Windows x64 with omp 19.4.7. Other platforms build from the same scripts but have not been checked.
+- Verified on Windows x64 with omp 19.4.8. Other platforms build from the same scripts but have not been checked.
 - The agent's browser view covers sessions started on this PC after the option is on. WSL sessions and sessions that pick another browser (`app: "own"`, the relay) are not shown.
 - The Android app has been built and signature-checked; phone and foldable layouts were checked in a desktop browser at those sizes, not on a physical device.
 - Remote connections are HTTP. TLS is a later step.
 - Split view has two panes. Plugin and skill installation, secrets and SSH hosts are managed with the omp CLI.
 - Session files of tens of megabytes show the last 300 entries of the active branch when opened from disk.
-- Setting descriptions are translated as of omp 19.4.7; settings added later appear in English.
+- Setting descriptions are translated as of omp 19.4.8; settings added later appear in English.
 
 ## License
 

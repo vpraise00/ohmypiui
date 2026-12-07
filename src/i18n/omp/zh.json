@@ -518,5 +518,6 @@
 	"share.redactSecrets": "上传前对 /share 快照运行机密混淆器（使用 secrets.* 配置）",
 	"stream.serverUrl": "`omp stream` 使用的直播服务器（https://host[:port]）；观众在 <base>/<你的 Stencil 用户名> 观看",
 	"stream.redactPatterns": "在环境变量/secrets.yml 的值和内置凭据格式之外，额外从每一行直播内容中脱敏的正则表达式",
-	"spotlight.experiment.enabled": "使用 Stencil Spotlight 整理工具输出并对 find 结果排序，并将每个整理后的结果记录到会话中"
+	"spotlight.experiment.enabled": "使用 Stencil Spotlight 整理工具输出并对 find 结果排序，并将每个整理后的结果记录到会话中",
+	"input.continueShortcuts": "仅提交其中之一时,不发送消息而是让代理继续运行(会中断正在进行的回合);未选中的会作为普通消息发送"
 }

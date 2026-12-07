@@ -154,7 +154,10 @@ export function applyFrame(s: LiveState, f: any): LiveState {
 			}
 			break;
 		case "prompt_result":
-			s.busy = false;
+			// A queued prompt that was taken back or aborted reports here while another run may still be
+			// going (omp 19.4.8): only a result that ends the work clears busy; the state refresh that
+			// follows every prompt_result settles the rest.
+			if (f.status !== "aborted" || f.sessionSettled === true) s.busy = false;
 			if (f.status === "error" && f.error?.message)
 				s.notices = [...s.notices, { level: "error" as const, message: f.error.message, at: Date.now() }].slice(-20);
 			break;
