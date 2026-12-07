@@ -309,6 +309,13 @@ export function PhoneApp({ remoteEnabled, code }: { remoteEnabled: boolean; code
 								</li>
 							</ol>
 						</div>
+						<div className="banner banner-row-note">
+							<span>
+								<b>{t("QR을 열었더니 Chrome의 ‘애플리케이션 정보’ 화면이 나오면")}</b>
+								<br />
+								{t("최신 Android는 브라우저가 같은 Wi-Fi 안의 기기(이 PC)에 접속하려면 권한을 요구합니다. 그 화면에서 권한 › 근처 기기(또는 로컬 네트워크)를 ‘허용’으로 바꾼 뒤 QR을 다시 스캔하세요. 삼성 인터넷 등 다른 브라우저로 열어도 같은 권한이 필요합니다.")}
+							</span>
+						</div>
 						{link.available && (
 							<div className="field">
 								<label>{t("파일 지문 (SHA-256)")}</label>
@@ -318,7 +325,7 @@ export function PhoneApp({ remoteEnabled, code }: { remoteEnabled: boolean; code
 						)}
 						<ul className="checks">
 							<li>{t("이 QR에는 다운로드 전용 주소만 들어 있습니다. 페어링 코드나 접속 권한은 담기지 않습니다.")}</li>
-							<li>{t("주소는 10분 뒤, 또는 이 창을 닫는 즉시 무효가 되고 내려받기는 5번까지만 됩니다.")}</li>
+							<li>{t("주소는 10분 뒤, 또는 이 창을 닫는 즉시 무효가 됩니다.")}</li>
 							<li>{t("연결은 암호화되지 않은 HTTP이므로 집·사무실처럼 믿을 수 있는 Wi-Fi에서만 사용하세요.")}</li>
 						</ul>
 						<div className="row end">

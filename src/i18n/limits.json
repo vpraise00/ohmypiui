@@ -233,5 +233,20 @@
 		"en": "omp reports nothing that tells these accounts apart, so per-account priority and reserve cannot be saved.",
 		"ja": "omp がこれらのアカウントを区別する情報を返さないため、アカウント別の優先順位・予約率を保存できません。",
 		"zh": "omp 未提供可区分这些账户的信息，因此无法保存各账户的优先级和预留比例。"
+	},
+	"QR을 열었더니 Chrome의 ‘애플리케이션 정보’ 화면이 나오면": {
+		"en": "If scanning the QR opens Chrome's “App info” screen",
+		"ja": "QR を開くと Chrome の「アプリ情報」画面が表示される場合",
+		"zh": "如果扫描二维码后打开的是 Chrome 的“应用信息”页面"
+	},
+	"최신 Android는 브라우저가 같은 Wi-Fi 안의 기기(이 PC)에 접속하려면 권한을 요구합니다. 그 화면에서 권한 › 근처 기기(또는 로컬 네트워크)를 ‘허용’으로 바꾼 뒤 QR을 다시 스캔하세요. 삼성 인터넷 등 다른 브라우저로 열어도 같은 권한이 필요합니다.": {
+		"en": "Recent Android versions require a permission before a browser may reach devices on the same Wi-Fi (this PC). On that screen set Permissions › Nearby devices (or Local network) to “Allow”, then scan the QR again. Other browsers such as Samsung Internet need the same permission.",
+		"ja": "最近の Android では、ブラウザーが同じ Wi-Fi 内の機器（この PC）に接続するには権限が必要です。その画面で 権限 › 付近のデバイス（またはローカルネットワーク）を「許可」に変更してから、QR をもう一度読み取ってください。Samsung Internet など他のブラウザーでも同じ権限が必要です。",
+		"zh": "较新的 Android 要求浏览器在访问同一 Wi-Fi 内的设备（本机）前获得权限。请在该页面将 权限 › 附近的设备（或本地网络）改为“允许”，然后重新扫描二维码。三星浏览器等其他浏览器也需要同样的权限。"
+	},
+	"주소는 10분 뒤, 또는 이 창을 닫는 즉시 무효가 됩니다.": {
+		"en": "The address stops working after 10 minutes, or as soon as this window is closed.",
+		"ja": "アドレスは 10 分後、またはこのウィンドウを閉じた時点で無効になります。",
+		"zh": "该地址将在 10 分钟后或关闭此窗口时立即失效。"
 	}
 }

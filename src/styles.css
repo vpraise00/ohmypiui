@@ -74,6 +74,7 @@ code, .mono { font-family: var(--mono); font-size: 0.92em; }
 .modal.modal-form { width: 560px; overflow: visible; display: flex; flex-direction: column; gap: 12px; }
 .modal-form textarea.input { width: 100%; }
 .error-text { color: var(--danger, #b3261e); font-size: 12px; }
+.banner.banner-row-note { align-items: flex-start; font-size: 12.5px; line-height: 1.5; }
 .banner.banner-row { justify-content: space-between; gap: 14px; }
 .banner-row .btn { flex: none; }
 .row.between { justify-content: space-between; }
