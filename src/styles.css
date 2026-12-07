@@ -773,3 +773,8 @@ html[data-shell="desktop"] .sidebar-top > .brand { display: none; }
 .update-btn.ready { background: var(--accent); border-color: var(--accent); color: #fff; }
 .update-btn.ready svg { color: #fff; }
 .update-btn i { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--accent); transition: width 0.25s; }
+
+/* ── refused credentials ── */
+.auth-help { margin-top: 6px; align-items: center; flex-wrap: wrap; }
+.auth-help > span:first-child { flex: 1; min-width: 220px; }
+.auth-help-actions { display: flex; gap: 6px; }

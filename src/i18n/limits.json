@@ -423,5 +423,15 @@
 		"en": "Current version {v}",
 		"ja": "現在のバージョン {v}",
 		"zh": "当前版本 {v}"
+	},
+	"{provider}의 인증이 만료됐거나 올바르지 않습니다. 다른 모델을 고르거나, 이 제공자에 다시 로그인하세요.": {
+		"en": "The credentials for {provider} have expired or are not valid. Pick another model, or sign in to this provider again.",
+		"ja": "{provider} の認証が期限切れか、正しくありません。別のモデルを選ぶか、このプロバイダーにログインし直してください。",
+		"zh": "{provider} 的凭据已过期或无效。请改用其他模型,或重新登录该提供方。"
+	},
+	"제공자 인증이 만료됐거나 올바르지 않습니다. 다른 모델을 고르거나, 다시 로그인하세요.": {
+		"en": "The provider's credentials have expired or are not valid. Pick another model, or sign in again.",
+		"ja": "プロバイダーの認証が期限切れか、正しくありません。別のモデルを選ぶか、ログインし直してください。",
+		"zh": "提供方的凭据已过期或无效。请改用其他模型,或重新登录。"
 	}
 }

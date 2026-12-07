@@ -527,6 +527,16 @@ function rpc() {
 			session.append(failed);
 			return;
 		}
+		if (has("인증 오류", "auth error")) {
+			// What an expired key looks like: the failed message, and the same text as a notice.
+			const failed = { role: "assistant", content: [], api: "mock", provider: "openrouter", model: current.id, usage: usageOf(10, 0), stopReason: "error", errorMessage: "401 API key expired." };
+			const failedId = `msg-${++msgSeq}`;
+			send({ type: "message_start", message: failed, messageId: failedId });
+			send({ type: "message_end", message: failed, messageId: failedId });
+			session.append(failed);
+			send({ type: "extension_ui_request", id: `ui-${++uiSeq}`, method: "notify", message: "401 API key expired.", notifyType: "error" });
+			return;
+		}
 		if (has("서브", "subagent", "에이전트", "병렬", "agent")) {
 			const m = await assistant([
 				{ thinking: "작업을 나눌 수 있다. 탐색은 가벼운 모델(scout)에, 보안 리뷰는 깊은 추론 모델(reviewer)에, 수정은 task 에이전트에 맡긴다." },

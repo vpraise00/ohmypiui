@@ -167,6 +167,7 @@ const MessageView = memo(function MessageView({ m, index, results, tools, stream
 							<AlertTriangle size={14} /> {m.errorMessage || t("모델 호출에 실패했습니다.")}
 						</div>
 					)}
+					{m.stopReason === "error" && AUTH_ERROR.test(m.errorMessage ?? "") && <AuthHelp provider={m.provider} />}
 					{m.stopReason === "aborted" && <div className="msg-note">{t("중단됨")}</div>}
 				</div>
 			);
@@ -489,6 +490,29 @@ export function UiRequestCard({ liveId, req }: { liveId: string; req: UiRequest 
 }
 
 /** omp reports where a session is saved in English, with two long paths; say it briefly. */
+/** The provider refused the credentials: an expired or wrong key, or a login that ran out. */
+const AUTH_ERROR = /\b40[13]\b|api key|unauthori[sz]ed|authentication|invalid.*(token|credential)|expired/i;
+
+/** What to do about a refused key: the app cannot fix it, but it can point at the two places that can. */
+function AuthHelp({ provider }: { provider?: string }) {
+	const local = useApp(s => s.hello?.role === "local");
+	return (
+		<div className="banner banner-row auth-help">
+			<span>{provider ? t("{provider}의 인증이 만료됐거나 올바르지 않습니다. 다른 모델을 고르거나, 이 제공자에 다시 로그인하세요.", { provider }) : t("제공자 인증이 만료됐거나 올바르지 않습니다. 다른 모델을 고르거나, 다시 로그인하세요.")}</span>
+			{local && (
+				<span className="auth-help-actions">
+					<button type="button" className="btn btn-sm" onClick={() => setState({ view: { kind: "settings", tab: "accounts" } })}>
+						{t("계정")}
+					</button>
+					<button type="button" className="btn btn-sm" onClick={() => setState({ view: { kind: "settings", tab: "roles" } })}>
+						{t("모델 역할")}
+					</button>
+				</span>
+			)}
+		</div>
+	);
+}
+
 function noticeText(message: string): string {
 	const file = (p: string) => baseName(p.replace(/[.,]$/, ""));
 	let m = /^Session (S+) is open for writing in another omp process, so this session now saves to (S+)/.exec(message);
@@ -1058,7 +1082,7 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 							{live?.uiRequests.map(r => (
 								<UiRequestCard key={r.id} liveId={live.liveId} req={r} />
 							))}
-							{live?.notices.filter(n => n.at > (dismissed[live.liveId] ?? 0)).slice(-2).map(n => (
+							{live?.notices.filter(n => n.at > (dismissed[live.liveId] ?? 0) && !(n.level === "error" && last?.stopReason === "error" && n.message === last.errorMessage)).slice(-2).map(n => (
 								<div key={n.at} className={`banner banner-row ${n.level === "error" ? "banner-error" : n.level === "warning" ? "banner-warn" : ""}`}>
 									<span>{noticeText(n.message)}</span>
 									<button type="button" className="icon-btn" aria-label={t("닫기")} title={t("닫기")} onClick={() => setDismissed(d => ({ ...d, [live.liveId]: n.at }))}>
