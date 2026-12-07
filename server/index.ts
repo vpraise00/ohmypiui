@@ -64,7 +64,19 @@ interface Device {
 /** RPC commands a paired remote device may not send. */
 const REMOTE_BLOCKED_RPC = new Set(["login", "logout", "bash", "set_host_tools", "set_host_uri_schemes", "export_html", "open_session"]);
 /** Bridge ops available to remote devices: conversation control only. */
-const REMOTE_OPS = new Set(["hello", "sessions.list", "sessions.read", "live.list", "live.start", "live.rpc", "live.ui", "live.stop", "fs.readText", "device.forget"]);
+const REMOTE_OPS = new Set(["hello", "sessions.list", "sessions.read", "live.list", "live.start", "live.rpc", "live.ui", "live.stop", "fs.readText", "device.forget", "usage.get"]);
+
+/** Files attached from a browser are kept here; the agent is given their path. */
+const UPLOAD_DIR = path.join(APP_DIR, "uploads");
+const UPLOAD_MAX = 100 * 1024 * 1024;
+/** Types shown inline in the conversation; everything else is only ever downloaded. */
+const INLINE_IMAGE: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".bmp": "image/bmp", ".avif": "image/avif" };
+
+function within(root: string, full: string): boolean {
+	const a = path.resolve(root) + path.sep;
+	const b = path.resolve(full);
+	return process.platform === "win32" ? b.toLowerCase().startsWith(a.toLowerCase()) : b.startsWith(a);
+}
 
 function safeEqual(a: string, b: string): boolean {
 	const x = Buffer.from(a);
@@ -283,10 +295,97 @@ ${install}
 		return true;
 	};
 
+	/** Same rule as the WebSocket: the local token from loopback, or a paired device's token. */
+	const roleOf = (req: http.IncomingMessage, url: URL): "local" | "remote" | null => {
+		const token = String(req.headers["x-ompui-token"] ?? url.searchParams.get("token") ?? "");
+		if (!token) return null;
+		if (isLoopback(req.socket.remoteAddress) && safeEqual(token, localToken)) return "local";
+		return remoteServer && devices.some(d => safeEqual(d.token, token)) ? "remote" : null;
+	};
+
+	/** A file of a running session: inside its project folder, or one of this app's uploads. */
+	const sessionFile = (liveId: string, rel: string): string => {
+		const live = hub.get(liveId);
+		if (!live) throw new Error("세션을 찾을 수 없습니다.");
+		const src = sources.find(s => s.id === live.env);
+		const base = fromOmpPath(src, live.cwd);
+		const full = path.resolve(base, rel.startsWith("/") ? fromOmpPath(src, rel) : rel);
+		if (!within(base, full) && !within(UPLOAD_DIR, full)) throw new Error("프로젝트 폴더 밖의 파일입니다.");
+		return full;
+	};
+
+	const serveApi = (url: URL, req: http.IncomingMessage, res: http.ServerResponse): boolean => {
+		if (!url.pathname.startsWith("/api/")) return false;
+		res.setHeader("x-content-type-options", "nosniff");
+		res.setHeader("cache-control", "no-store");
+		const fail = (code: number, message: string) => {
+			res.statusCode = code;
+			res.setHeader("content-type", "application/json");
+			res.end(JSON.stringify({ error: message }));
+		};
+		if (!roleOf(req, url)) {
+			fail(401, "인증이 필요합니다.");
+			return true;
+		}
+		if (req.method === "GET" && url.pathname === "/api/file") {
+			try {
+				const full = sessionFile(url.searchParams.get("liveId") ?? "", url.searchParams.get("path") ?? "");
+				const st = fs.statSync(full);
+				if (!st.isFile()) throw new Error("파일이 아닙니다.");
+				const inline = url.searchParams.get("dl") ? undefined : INLINE_IMAGE[path.extname(full).toLowerCase()];
+				res.setHeader("content-type", inline ?? "application/octet-stream");
+				res.setHeader("content-length", st.size);
+				// Anything that is not a plain image is forced to download, so a file the agent wrote
+				// can never run as a page of this origin.
+				if (!inline) res.setHeader("content-disposition", `attachment; filename*=UTF-8''${encodeURIComponent(path.basename(full))}`);
+				res.setHeader("content-security-policy", "default-src 'none'; sandbox");
+				fs.createReadStream(full).on("error", () => res.destroy()).pipe(res);
+			} catch (err: any) {
+				fail(err?.code === "ENOENT" ? 404 : 400, err?.code === "ENOENT" ? "파일이 없습니다." : String(err?.message ?? err));
+			}
+			return true;
+		}
+		if (req.method === "POST" && url.pathname === "/api/upload") {
+			// The name is only a label: strip any path and odd characters, and store under a random folder.
+			const name = path.basename(String(url.searchParams.get("name") ?? "file")).replace(/[^\p{L}\p{N}._ ()-]/gu, "_").slice(0, 120) || "file";
+			if (Number(req.headers["content-length"] ?? 0) > UPLOAD_MAX) {
+				fail(413, "파일이 너무 큽니다 (100MB 초과).");
+				return true;
+			}
+			const dir = path.join(UPLOAD_DIR, randomBytes(6).toString("hex"));
+			fs.mkdirSync(dir, { recursive: true });
+			const full = path.join(dir, name);
+			const out = fs.createWriteStream(full);
+			let size = 0;
+			let failed = false;
+			req.on("data", (d: Buffer) => {
+				size += d.length;
+				if (size > UPLOAD_MAX && !failed) {
+					failed = true;
+					out.destroy();
+					fs.rmSync(dir, { recursive: true, force: true });
+					fail(413, "파일이 너무 큽니다 (100MB 초과).");
+					req.destroy();
+				}
+			});
+			req.pipe(out);
+			out.on("finish", () => {
+				if (failed) return;
+				res.setHeader("content-type", "application/json");
+				res.end(JSON.stringify({ path: full, name, size }));
+			});
+			out.on("error", () => !failed && fail(500, "파일을 저장하지 못했습니다."));
+			return true;
+		}
+		fail(404, "알 수 없는 요청입니다.");
+		return true;
+	};
+
 	// ── HTTP ────────────────────────────────────────────────────────────────
 	const handleHttp = (req: http.IncomingMessage, res: http.ServerResponse) => {
 		const url = new URL(req.url ?? "/", "http://x");
 		if (serveDownload(url, req, res)) return;
+		if (serveApi(url, req, res)) return;
 		if (req.method === "POST" && url.pathname === "/pair") {
 			let body = "";
 			req.on("data", d => {

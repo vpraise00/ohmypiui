@@ -1,10 +1,11 @@
 // Client state: one external store fed by the bridge WebSocket.
 import { useSyncExternalStore } from "react";
 import { applyFrame } from "../shared/reduce";
+import { type LangPref, setLang, t } from "./lib/i18n";
 import { observe } from "./lib/notify";
 import type { Hello, LiveState, Message, Push, RemoteStatus, SavedSession } from "../shared/types";
 
-export type View = { kind: "welcome" } | { kind: "chat" } | { kind: "activity" } | { kind: "settings"; tab: string };
+export type View = { kind: "welcome" } | { kind: "chat" } | { kind: "activity" } | { kind: "usage" } | { kind: "settings"; tab: string };
 export type PanelTab = "artifacts" | "agents" | "todos";
 
 export interface SavedTranscript {
@@ -45,6 +46,8 @@ export interface Prefs {
 	split: number;
 	/** Which session sources the sidebar lists ("" = all). */
 	source: string;
+	/** Interface language; "auto" follows the browser. */
+	lang: LangPref;
 }
 
 export type Sel = { liveId?: string; path?: string };
@@ -60,6 +63,7 @@ const DEFAULT_PREFS: Prefs = {
 	artifactW: 0,
 	split: 0.5,
 	source: "",
+	lang: "auto",
 };
 
 function loadPrefs(): Prefs {
@@ -70,7 +74,11 @@ function loadPrefs(): Prefs {
 		/* corrupted: fall back to defaults */
 	}
 	const legacyTheme = localStorage.getItem("ompui.theme") as Prefs["theme"] | null;
-	return { ...DEFAULT_PREFS, ...(legacyTheme ? { theme: legacyTheme } : {}), ...stored, notify: { ...DEFAULT_PREFS.notify, ...stored.notify } };
+	// Installations from before languages existed were Korean-only: keep them that way.
+	const hadPrefs = localStorage.getItem("ompui.prefs") !== null;
+	const prefs = { ...DEFAULT_PREFS, ...(hadPrefs ? { lang: "ko" as const } : {}), ...(legacyTheme ? { theme: legacyTheme } : {}), ...stored, notify: { ...DEFAULT_PREFS.notify, ...stored.notify } };
+	setLang(prefs.lang);
+	return prefs;
 }
 
 export interface AppState {
@@ -153,6 +161,8 @@ export function useApp<T>(selector: (s: AppState) => T): T {
 let toastSeq = 0;
 export function toast(text: string, level: "info" | "error" = "info"): void {
 	const id = ++toastSeq;
+	// Messages from the bridge server arrive in Korean; known ones are shown in the interface language.
+	text = t(text);
 	setState(s => ({ toasts: [...s.toasts, { id, level, text }] }));
 	setTimeout(() => setState(s => ({ toasts: s.toasts.filter(t => t.id !== id) })), level === "error" ? 7000 : 3200);
 }
@@ -387,6 +397,7 @@ export function setPrefs(patch: Partial<Prefs>): void {
 	const prefs = { ...state.prefs, ...patch };
 	if (Object.keys(patch).every(k => (state.prefs as any)[k] === (patch as any)[k])) return;
 	localStorage.setItem("ompui.prefs", JSON.stringify(prefs));
+	if (patch.lang) setLang(prefs.lang);
 	localStorage.removeItem("ompui.theme");
 	setState({ prefs });
 }

@@ -1,9 +1,10 @@
-import { AlertTriangle, ArrowUp, Bot, Brain, Check, ChevronRight, Columns2, CornerDownRight, ExternalLink, ImagePlus, ListPlus, Loader2, MoreHorizontal, PanelRight, ShieldQuestion, Square, Terminal, Wrench, X } from "lucide-react";
+import { AlertTriangle, ArrowUp, Bot, Brain, Check, ChevronRight, Columns2, CornerDownRight, Download, ExternalLink, FileText, ListPlus, Loader2, MoreHorizontal, PanelRight, Paperclip, ShieldQuestion, Square, Terminal, Upload, Wrench, X } from "lucide-react";
 import { Fragment, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { indexToolResults, messageText } from "../../shared/reduce";
 import type { ContentBlock, LiveState, Message, ToolRun, UiRequest } from "../../shared/types";
 import { extractArtifacts } from "../lib/artifacts";
+import { type AttachedFile, attachFile, downloadFile, fileSize, fileUrl, isImagePath, sessionPath } from "../lib/files";
 import { ago, baseName, cost, duration, modelKey, shortPath, tokens } from "../lib/format";
 import { call, closePane, ensureLive, focusPane, getState, loadModels, MAX_PANES, openLive, openSaved, paneLive, runRpc, type Sel, setPrefs, setState, splitPane, startSession, toast, useApp } from "../store";
 import { ArtifactCard, ArtifactContext, CodeBlock, EffortChip, EffortSelect, Markdown, Meter, ModelChip, ModelPicker, NavButton, Popover, Resizer, StatusDot } from "./common";
@@ -19,6 +20,19 @@ function argSummary(name: string, args: any): string {
 	return first ? first.split("\n")[0] : "";
 }
 
+/** Pictures a tool returned (screenshots, generated or read images). */
+function resultImages(r: any): { data: string; mimeType: string }[] {
+	const c = r?.content;
+	return Array.isArray(c) ? c.filter((b: any) => b?.type === "image" && typeof b.data === "string" && b.data.length > 0) : [];
+}
+
+/** Tools that leave a file behind, and the argument that names it. */
+function producedFile(name: string, args: any): string | undefined {
+	if (!args || typeof args !== "object" || !/write|edit|create|save|export|generate|download|notebook|patch/i.test(name)) return undefined;
+	const p = args.path ?? args.file_path ?? args.output ?? args.output_path ?? args.filename;
+	return typeof p === "string" && p.trim() ? p : undefined;
+}
+
 function resultText(r: any): string {
 	const c = r?.content;
 	if (!Array.isArray(c)) return "";
@@ -30,7 +44,7 @@ function resultText(r: any): string {
 
 const ToolCard = memo(function ToolCard({ block, result, run }: { block: ContentBlock; result?: Message; run?: ToolRun }) {
 	const [open, setOpen] = useState(false);
-	const { refs, artifacts } = useContext(ArtifactContext);
+	const { refs, artifacts, liveId } = useContext(ArtifactContext);
 	const name = block.name ?? "tool";
 	const status = result ? (result.isError ? "error" : "done") : (run?.status ?? (block._argsText !== undefined ? "writing" : "pending"));
 	const output = result ? resultText(result) : resultText(run?.result ?? run?.partial);
@@ -39,8 +53,11 @@ const ToolCard = memo(function ToolCard({ block, result, run }: { block: Content
 	const subResults: any[] | undefined = name === "task" ? (result?.details?.results ?? run?.result?.details?.results) : undefined;
 	const args = { ...(block.arguments ?? {}) };
 	if (artifact && typeof args.content === "string") args.content = `(${args.content.split("\n").length}줄 — 아티팩트 패널에서 보기)`;
+	const images = resultImages(result ?? run?.result);
+	const file = status === "done" ? producedFile(name, block.arguments) : undefined;
 	return (
 		<div className={`tool tool-${status}`}>
+			<div className="tool-row">
 			<button type="button" className="tool-head" onClick={() => setOpen(o => !o)} aria-expanded={open}>
 				<ChevronRight size={13} className={open ? "rot" : ""} />
 				{name === "bash" ? <Terminal size={14} /> : name === "task" ? <Bot size={14} /> : <Wrench size={14} />}
@@ -51,6 +68,26 @@ const ToolCard = memo(function ToolCard({ block, result, run }: { block: Content
 					{run?.endedAt ? <small>{duration(run.endedAt - run.startedAt)}</small> : null}
 				</span>
 			</button>
+			{file && (
+				<button type="button" className="icon-btn tool-dl" disabled={!liveId} title={liveId ? `파일 내려받기: ${file}` : "실행 중인 세션에서만 내려받을 수 있습니다. 메시지를 보내 세션을 이어가면 활성화됩니다."} onClick={() => liveId && downloadFile(liveId, file)}>
+					<Download size={14} />
+				</button>
+			)}
+			</div>
+			{images.length > 0 && (
+				<div className="tool-images">
+					{images.map((img, i) => (
+						<a key={i} href={`data:${img.mimeType};base64,${img.data}`} download={`${name}-${i + 1}.${(img.mimeType.split("/")[1] ?? "png").replace("jpeg", "jpg")}`} title="클릭하면 내려받습니다">
+							<img src={`data:${img.mimeType};base64,${img.data}`} alt="도구 결과 이미지" />
+						</a>
+					))}
+				</div>
+			)}
+			{file && liveId && isImagePath(file) && !images.length && (
+				<div className="tool-images">
+					<img src={fileUrl(liveId, file)} alt={file} loading="lazy" />
+				</div>
+			)}
 			{subResults && (
 				<div className="tool-subs">
 					{subResults.map(r => (
@@ -308,9 +345,14 @@ async function waitReady(liveId: string): Promise<boolean> {
 	return false;
 }
 
-function Composer({ live, disabledReason }: { live?: LiveState; disabledReason?: string }) {
+/** Inline images are sent to the model as pictures; anything else (or anything large) goes by path. */
+const INLINE_IMAGE_MAX = 8 * 1024 * 1024;
+
+function Composer({ live, disabledReason, dropRef }: { live?: LiveState; disabledReason?: string; dropRef: React.MutableRefObject<((files: Iterable<File>) => void) | undefined> }) {
 	const [text, setText] = useState("");
 	const [images, setImages] = useState<{ data: string; mimeType: string }[]>([]);
+	const [files, setFiles] = useState<AttachedFile[]>([]);
+	const [uploading, setUploading] = useState(0);
 	const [sending, setSending] = useState(false);
 	const [cmdIndex, setCmdIndex] = useState(0);
 	const ta = useRef<HTMLTextAreaElement>(null);
@@ -328,21 +370,30 @@ function Composer({ live, disabledReason }: { live?: LiveState; disabledReason?:
 	const slash = /^\/([^\s]*)$/.exec(text);
 	const matches = slash ? (live?.commands ?? []).filter((c: any) => c.name.toLowerCase().startsWith(slash[1].toLowerCase())).slice(0, 8) : [];
 
-	const addFiles = (files: Iterable<File>) => {
-		for (const f of files) {
-			if (!f.type.startsWith("image/")) continue;
-			const reader = new FileReader();
-			reader.onload = () => {
-				const url = String(reader.result);
-				setImages(list => [...list, { data: url.slice(url.indexOf(",") + 1), mimeType: f.type }]);
-			};
-			reader.readAsDataURL(f);
+	const addFiles = (list: Iterable<File>) => {
+		for (const f of list) {
+			if (/^image\/(png|jpeg|gif|webp)$/.test(f.type) && f.size <= INLINE_IMAGE_MAX) {
+				const reader = new FileReader();
+				reader.onload = () => {
+					const url = String(reader.result);
+					setImages(cur => [...cur, { data: url.slice(url.indexOf(",") + 1), mimeType: f.type }]);
+				};
+				reader.readAsDataURL(f);
+				continue;
+			}
+			setUploading(n => n + 1);
+			void attachFile(f)
+				.then(a => setFiles(cur => (cur.some(x => x.path === a.path) ? cur : [...cur, a])))
+				.catch(err => toast(`${f.name}: ${String(err?.message ?? err)}`, "error"))
+				.finally(() => setUploading(n => n - 1));
 		}
+		ta.current?.focus();
 	};
+	dropRef.current = disabledReason ? undefined : addFiles;
 
 	const send = async (mode: "steer" | "followUp") => {
-		const message = text.trim();
-		if ((!message && !images.length) || sending) return;
+		const typed = text.trim();
+		if ((!typed && !images.length && !files.length) || sending || uploading > 0) return;
 		setSending(true);
 		try {
 			const liveId = await ensureLive();
@@ -352,8 +403,11 @@ function Composer({ live, disabledReason }: { live?: LiveState; disabledReason?:
 			}
 			const cur = getState().lives[liveId];
 			const imgs = images.map(i => ({ type: "image", ...i }));
+			// Files travel as paths the agent can open with its own tools.
+			const message = files.length ? `${typed}${typed ? "\n\n" : ""}Attached files:\n${files.map(f => `- ${sessionPath(f.path, cur)}`).join("\n")}` : typed;
 			setText("");
 			setImages([]);
+			setFiles([]);
 			await runRpc(liveId, { type: "prompt", message, ...(imgs.length ? { images: imgs } : {}), ...(cur?.busy ? { streamingBehavior: mode } : {}) });
 		} finally {
 			setSending(false);
@@ -388,7 +442,7 @@ function Composer({ live, disabledReason }: { live?: LiveState; disabledReason?:
 				</div>
 			)}
 			<div className="composer">
-				{images.length > 0 && (
+				{(images.length > 0 || files.length > 0 || uploading > 0) && (
 					<div className="attachments">
 						{images.map((img, i) => (
 							<span key={i} className="attachment">
@@ -398,6 +452,21 @@ function Composer({ live, disabledReason }: { live?: LiveState; disabledReason?:
 								</button>
 							</span>
 						))}
+						{files.map(f => (
+							<span key={f.path} className="attachment attachment-file" title={f.path}>
+								<FileText size={15} />
+								<span className="ellipsis">{f.name}</span>
+								<small>{fileSize(f.size)}</small>
+								<button type="button" className="icon-btn" onClick={() => setFiles(l => l.filter(x => x.path !== f.path))} aria-label="첨부 제거">
+									<X size={12} />
+								</button>
+							</span>
+						))}
+						{uploading > 0 && (
+							<span className="attachment attachment-file">
+								<Loader2 size={14} className="spin" /> 파일 준비 중…
+							</span>
+						)}
 					</div>
 				)}
 				<textarea
@@ -412,7 +481,7 @@ function Composer({ live, disabledReason }: { live?: LiveState; disabledReason?:
 					}}
 					onPaste={e => {
 						if (e.clipboardData.files.length) {
-							addFiles(e.clipboardData.files);
+							addFiles([...e.clipboardData.files]);
 							e.preventDefault();
 						}
 					}}
@@ -432,9 +501,18 @@ function Composer({ live, disabledReason }: { live?: LiveState; disabledReason?:
 					}}
 				/>
 				<div className="composer-bar">
-					<input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={e => e.target.files && addFiles(e.target.files)} />
-					<button type="button" className="icon-btn" title="이미지 첨부" onClick={() => fileInput.current?.click()}>
-						<ImagePlus size={16} />
+					<input
+						ref={fileInput}
+						type="file"
+						multiple
+						hidden
+						onChange={e => {
+							if (e.target.files) addFiles([...e.target.files]);
+							e.target.value = "";
+						}}
+					/>
+					<button type="button" className="icon-btn" title="사진·파일 첨부 (끌어다 놓거나 붙여넣기도 됩니다)" onClick={() => fileInput.current?.click()}>
+						<Paperclip size={16} />
 					</button>
 					<span className="grow" />
 					{busy && live ? (
@@ -450,7 +528,7 @@ function Composer({ live, disabledReason }: { live?: LiveState; disabledReason?:
 							</button>
 						</>
 					) : (
-						<button type="button" className="send-btn" disabled={(!text.trim() && !images.length) || sending || !!disabledReason} onClick={() => void send("steer")} aria-label="보내기">
+						<button type="button" className="send-btn" disabled={(!text.trim() && !images.length && !files.length) || sending || uploading > 0 || !!disabledReason} onClick={() => void send("steer")} aria-label="보내기">
 							{sending ? <Loader2 size={16} className="spin" /> : <ArrowUp size={16} />}
 						</button>
 					)}
@@ -689,6 +767,10 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 	const ompFound = useApp(s => s.hello?.omp.found);
 	const scroller = useRef<HTMLDivElement>(null);
 	const stick = useRef(true);
+	const dropRef = useRef<((files: Iterable<File>) => void) | undefined>(undefined);
+	const [dragging, setDragging] = useState(false);
+	const dragDepth = useRef(0);
+	const hasFiles = (e: React.DragEvent) => [...e.dataTransfer.types].includes("Files");
 
 	const useLive = !!live && (live.phase !== "exited" || live.messages.length > 0 || !transcript);
 	const messages = useMemo(() => {
@@ -698,10 +780,11 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 	}, [useLive, live, transcript]);
 	const streamingFrom = useLive && live ? live.messages.length : messages.length;
 	const results = useMemo(() => indexToolResults(messages), [messages]);
+	const liveId = live && live.phase !== "exited" ? live.liveId : undefined;
 	const extracted = useMemo(() => extractArtifacts(messages), [messages]);
 	const artifactCtx = useMemo(
-		() => ({ ...extracted, open: (id: string, version?: number) => setState(s => ({ panel: { ...s.panel, open: true, tab: "artifacts", artifactId: id, version } })) }),
-		[extracted],
+		() => ({ ...extracted, liveId: liveId, open: (id: string, version?: number) => setState(s => ({ panel: { ...s.panel, open: true, tab: "artifacts", artifactId: id, version } })) }),
+		[extracted, liveId],
 	);
 
 	// Keep the newest output in view unless the reader scrolled up.
@@ -723,7 +806,33 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 
 	return (
 		<ArtifactContext.Provider value={artifactCtx}>
-				<div className="chat">
+				<div
+					className={`chat ${dragging ? "dropping" : ""}`}
+					onDragEnter={e => {
+						if (!hasFiles(e)) return;
+						e.preventDefault();
+						dragDepth.current++;
+						setDragging(true);
+					}}
+					onDragOver={e => hasFiles(e) && e.preventDefault()}
+					onDragLeave={e => {
+						if (hasFiles(e) && --dragDepth.current <= 0) setDragging(false);
+					}}
+					onDrop={e => {
+						if (!hasFiles(e)) return;
+						e.preventDefault();
+						dragDepth.current = 0;
+						setDragging(false);
+						if (dropRef.current) dropRef.current([...e.dataTransfer.files]);
+					}}
+				>
+					{dragging && (
+						<div className="drop-overlay">
+							<Upload size={22} />
+							<b>여기에 놓아 첨부</b>
+							<small>사진은 그대로 보내고, 다른 파일은 경로로 전달합니다</small>
+						</div>
+					)}
 					<Header live={live} index={index} title={title || "새 세션"} cwd={cwd} env={savedMeta?.env} savedModel={transcript?.model ?? savedMeta?.model} savedLevel={transcript?.thinkingLevel} />
 					<div
 						className="transcript"
@@ -771,7 +880,7 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 							))}
 						</div>
 					</div>
-					<Composer live={live} disabledReason={disabledReason} />
+					<Composer live={live} disabledReason={disabledReason} dropRef={dropRef} />
 					<div className="statusline">
 						<ContextUsage live={live} messages={messages} />
 						{stats && (

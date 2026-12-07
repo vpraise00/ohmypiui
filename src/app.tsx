@@ -6,6 +6,7 @@ import { native } from "./lib/native";
 import { connect, getState, markRead, openLive, setState, useApp, visibleLiveIds } from "./store";
 import { Activity } from "./views/Activity";
 import { Settings } from "./views/Settings";
+import { Usage } from "./views/Usage";
 import { Welcome } from "./views/Welcome";
 
 /** Shown to a browser that has no token yet: a remote device entering the pairing code. */
@@ -158,24 +159,26 @@ export function App() {
 		return () => window.removeEventListener("keydown", key);
 	}, []);
 
-	if (conn === "pairing") return <Pairing />;
+	// Text is looked up while rendering, so a language change redraws everything from scratch.
+	if (conn === "pairing") return <Pairing key={prefs.lang} />;
 	if (!hello) return <div className="splash">{conn === "closed" ? "서버에 다시 연결하는 중…" : "연결 중…"}</div>;
 
 	return (
-		<div className={`app ${nav ? "nav-open" : ""}`}>
+		<div key={prefs.lang} className={`app ${nav ? "nav-open" : ""}`}>
 			<Sidebar />
 			<button type="button" className="scrim" aria-label="메뉴 닫기" onClick={() => setState({ nav: false })} />
 			<main className="main">
 				{view.kind !== "chat" && (
 					<div className="mobile-bar">
 						<NavButton />
-						<span>{view.kind === "settings" ? "설정" : view.kind === "activity" ? "활동" : "OhmyPiUI"}</span>
+						<span>{view.kind === "settings" ? "설정" : view.kind === "activity" ? "활동" : view.kind === "usage" ? "사용량" : "OhmyPiUI"}</span>
 					</div>
 				)}
 				{conn === "closed" && <div className="banner banner-warn top-banner">서버와 연결이 끊어졌습니다. 다시 연결하는 중…</div>}
 				{view.kind === "welcome" && <Welcome />}
 				{view.kind === "chat" && <Chat />}
 				{view.kind === "activity" && <Activity />}
+				{view.kind === "usage" && <Usage />}
 				{view.kind === "settings" && <Settings tab={view.tab} />}
 			</main>
 			<div className="toasts" aria-live="polite">

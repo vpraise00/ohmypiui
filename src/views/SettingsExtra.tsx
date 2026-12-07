@@ -5,6 +5,7 @@ import { BellRing, Download, Pencil, Plus, RefreshCw, Smartphone, Trash2 } from 
 import { useCallback, useEffect, useState } from "react";
 import type { MobileLink, MobileStatus } from "../../shared/types";
 import { ago } from "../lib/format";
+import { type LangPref, LANGS } from "../lib/i18n";
 import { native } from "../lib/native";
 import { fire, type NotifySupport, notifySupport, requestNotifyPermission } from "../lib/notify";
 import { ACCENTS, call, type Prefs, run, setPrefs, toast, useApp } from "../store";
@@ -52,6 +53,20 @@ export function Appearance() {
 	const prefs = useApp(s => s.prefs);
 	const local = useApp(s => s.hello?.role === "local");
 	return (
+		<>
+		<Section title="언어" hint="화면에 쓰는 언어입니다. omp가 답하는 언어나 omp 설정 설명은 바뀌지 않습니다.">
+			<div className="field">
+				<label htmlFor="ui-lang">언어</label>
+				<select id="ui-lang" className="input" value={prefs.lang} onChange={e => setPrefs({ lang: e.target.value as LangPref })}>
+					<option value="auto">자동 (브라우저 언어)</option>
+					{LANGS.map(l => (
+						<option key={l.id} value={l.id}>
+							{l.label}
+						</option>
+					))}
+				</select>
+			</div>
+		</Section>
 		<Section title="테마" hint="이 기기에만 저장됩니다. PC와 휴대폰을 서로 다르게 둘 수 있습니다.">
 			<div className="field">
 				<label>모드</label>
@@ -106,6 +121,7 @@ export function Appearance() {
 			</div>
 			{local && <p className="muted foot">omp 터미널 화면(TUI)의 테마는 별개입니다. omp 설정 › 화면에서 theme.dark · theme.light 로 바꿉니다.</p>}
 		</Section>
+		</>
 	);
 }
 

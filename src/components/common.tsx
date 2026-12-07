@@ -5,6 +5,7 @@ import { marked } from "marked";
 import { createContext, memo, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { THINKING_LEVELS } from "../../shared/types";
 import { type Artifact, isArtifactBlock, kindLabel, segments } from "../lib/artifacts";
+import { fileUrl } from "../lib/files";
 import { modelKey, parseSelector, tokens as fmtTokens } from "../lib/format";
 import { run, setState, useApp } from "../store";
 
@@ -13,6 +14,8 @@ export interface ArtifactCtx {
 	artifacts: Artifact[];
 	refs: Map<string, { id: string; version: number }>;
 	open: (id: string, version?: number) => void;
+	/** The running session these messages belong to, if any: needed to fetch its files. */
+	liveId?: string;
 }
 export const ArtifactContext = createContext<ArtifactCtx>({ artifacts: [], refs: new Map(), open: () => {} });
 
@@ -84,8 +87,11 @@ export function ArtifactCard({ artifact, version, streaming }: { artifact: Artif
 
 /** refPrefix "<messageIndex>:<blockIndex>" lets fenced blocks resolve to artifacts. */
 export const Markdown = memo(function Markdown({ text, refPrefix }: { text: string; refPrefix?: string }) {
-	const { refs, artifacts } = useContext(ArtifactContext);
+	const { refs, artifacts, liveId } = useContext(ArtifactContext);
 	const segs = useMemo(() => segments(text), [text]);
+	// Images the agent refers to by file path are fetched from the session's project folder.
+	const localImages = (html: string) =>
+		liveId ? html.replace(/<img src="([^"]+)"/g, (m, src: string) => (/^(https?:|data:|blob:|\/api\/)/i.test(src) ? m : `<img src="${fileUrl(liveId, src.replace(/&amp;/g, "&").replace(/^file:\/\/\/?/, "")).replace(/&/g, "&amp;")}"`)) : html;
 	return (
 		<div className="md">
 			{segs.map((seg, i) => {
@@ -96,7 +102,7 @@ export const Markdown = memo(function Markdown({ text, refPrefix }: { text: stri
 					if (refPrefix && isArtifactBlock(seg.lang, seg.code)) return <CodeBlock key={i} code={seg.code} lang={seg.lang} maxHeight={220} />;
 					return <CodeBlock key={i} code={seg.code} lang={seg.lang} />;
 				}
-				const html = DOMPurify.sanitize(marked.parser(Object.assign([...seg.tokens], { links: {} }) as any) as string, { ADD_ATTR: ["target"] });
+				const html = DOMPurify.sanitize(localImages(marked.parser(Object.assign([...seg.tokens], { links: {} }) as any) as string), { ADD_ATTR: ["target"] });
 				// biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized by DOMPurify
 				return <div key={i} dangerouslySetInnerHTML={{ __html: html }} />;
 			})}

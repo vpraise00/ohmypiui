@@ -1,4 +1,4 @@
-import { Activity, ChevronDown, ChevronRight, Columns2, Plus, Search, Settings, X } from "lucide-react";
+import { Activity, ChevronDown, ChevronRight, Columns2, Gauge, Plus, Search, Settings, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { LiveState, SavedSession } from "../../shared/types";
 import { messageText } from "../../shared/reduce";
@@ -160,6 +160,9 @@ export function Sidebar() {
 				<button type="button" className={`nav-item ${view.kind === "activity" ? "active" : ""}`} onClick={() => setState({ view: { kind: "activity" } })}>
 					<Activity size={15} /> 활동
 					{activeAgents > 0 && <span className="badge">{activeAgents}</span>}
+				</button>
+				<button type="button" className={`nav-item ${view.kind === "usage" ? "active" : ""}`} onClick={() => setState({ view: { kind: "usage" } })}>
+					<Gauge size={15} /> 사용량
 				</button>
 				<button type="button" className={`nav-item ${view.kind === "settings" ? "active" : ""}`} onClick={() => setState({ view: { kind: "settings", tab: hello?.role === "local" ? "general" : "appearance" } })}>
 					<Settings size={15} /> 설정
