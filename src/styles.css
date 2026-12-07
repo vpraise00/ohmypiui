@@ -178,7 +178,7 @@ select.input { padding-right: 6px; }
 
 /* ── app frame ── */
 .app { display: flex; height: 100%; }
-.main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--surface); }
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--surface); container: main / inline-size; }
 .splash { height: 100%; display: flex; align-items: center; justify-content: center; color: var(--text-3); }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; padding: 2px 4px; }
 .brand-mark { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 7px; background: #0d0d0d; flex: none; }
@@ -323,7 +323,7 @@ body.resizing iframe { pointer-events: none; }
 .usage-left.bad { color: var(--bad); }
 .page-head h2 { display: flex; align-items: center; gap: 8px; }
 .page-head { gap: 10px; }
-@media (max-width: 760px) { .usage-limit { grid-template-columns: 1fr 84px; } .usage-limit .meter { grid-column: 1 / -1; grid-row: 2; } .usage-limit small { grid-column: 1 / -1; } }
+@container main (max-width: 700px) { .usage-limit { grid-template-columns: 1fr 84px; } .usage-limit .meter { grid-column: 1 / -1; grid-row: 2; } .usage-limit small { grid-column: 1 / -1; } }
 .tool-status { display: inline-flex; align-items: center; gap: 6px; color: var(--text-3); font-size: 11.5px; }
 .tool-done .tool-status { color: var(--ok); }
 .tool-error .tool-status { color: var(--bad); }
@@ -612,10 +612,11 @@ body.resizing iframe { pointer-events: none; }
 /* ── narrow chat panes (split view): same compaction as a narrow window ── */
 @container (max-width: 620px) {
 	.chat-header { height: auto; min-height: 52px; flex-wrap: wrap; gap: 2px 6px; padding: 6px 8px 6px 14px; }
-	.chat-title { min-width: 0; flex-basis: 100%; }
-	.chat-controls { width: 100%; flex-wrap: wrap; }
+	.chat-title { min-width: 0; flex: 1 1 0; }
+	.chat-controls { width: 100%; flex-wrap: nowrap; }
+	.chat-controls > * { flex-shrink: 0; }
 	.chat-controls .ctx { display: none; }
-	.chat-controls .chip-model, .chat-controls .select-btn { max-width: 46cqw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.chat-controls .chip-model, .chat-controls .select-btn { max-width: 46cqw; min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 	.transcript-inner { padding: 16px 14px 8px; }
 	.statusline { flex-wrap: wrap; gap: 2px 12px; padding: 0 12px 8px; }
 }

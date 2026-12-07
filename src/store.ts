@@ -187,7 +187,7 @@ function tokenFromLocation(): string | null {
 export function call<T = any>(op: string, params: Record<string, any> = {}): Promise<T> {
 	return new Promise((resolve, reject) => {
 		if (!ws || ws.readyState !== WebSocket.OPEN) {
-			reject(new Error("서버에 연결되어 있지 않습니다."));
+			reject(new Error(t("서버에 연결되어 있지 않습니다.")));
 			return;
 		}
 		const id = ++seq;
@@ -279,7 +279,7 @@ export function connect(): void {
 		} else onPush(m);
 	};
 	sock.onclose = () => {
-		for (const p of pending.values()) p.reject(new Error("연결이 끊어졌습니다."));
+		for (const p of pending.values()) p.reject(new Error(t("연결이 끊어졌습니다.")));
 		pending.clear();
 		if (!opened) {
 			// Rejected token: a paired device was revoked or the app restarted.

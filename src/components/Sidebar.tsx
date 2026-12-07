@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import type { LiveState, SavedSession } from "../../shared/types";
 import { messageText } from "../../shared/reduce";
 import { ago, baseName, shortPath } from "../lib/format";
+import { t } from "../lib/i18n";
 import { call, liveForPath, openLive, openSaved, setPrefs, setState, useApp } from "../store";
 import { BrandMark, Resizer, StatusDot } from "./common";
 
@@ -12,7 +13,7 @@ const SIDEBAR_MAX = 520;
 function liveTitle(l: LiveState): string {
 	if (l.title) return l.title;
 	const first = l.messages.find(m => m.role === "user");
-	return (first ? messageText(first).split("\n")[0].slice(0, 60) : "") || "새 세션";
+	return (first ? messageText(first).split("\n")[0].slice(0, 60) : "") || t("새 세션");
 }
 
 function liveStatus(l: LiveState): string {
@@ -67,13 +68,13 @@ export function Sidebar() {
 					<BrandMark /> OhmyPiUI
 				</div>
 				<button type="button" className="btn btn-primary btn-block" onClick={() => setState({ view: { kind: "welcome" }, sel: {} })}>
-					<Plus size={15} /> 새 세션
+					<Plus size={15} /> {t("새 세션")}
 				</button>
 				<label className="search">
 					<Search size={14} />
-					<input id="session-search" value={q} onChange={e => setQ(e.target.value)} placeholder="세션 검색" />
+					<input id="session-search" value={q} onChange={e => setQ(e.target.value)} placeholder={t("세션 검색")} />
 					{q && (
-						<button type="button" className="icon-btn" onClick={() => setQ("")} aria-label="검색 지우기">
+						<button type="button" className="icon-btn" onClick={() => setQ("")} aria-label={t("검색 지우기")}>
 							<X size={13} />
 						</button>
 					)}
@@ -83,11 +84,11 @@ export function Sidebar() {
 			{sources.length > 1 && (
 				<div className="fchips source-chips">
 					<button type="button" className={`fchip ${!source ? "on" : ""}`} onClick={() => setPrefs({ source: "" })}>
-						전체
+						{t("전체")}
 					</button>
 					{sources.map(src => (
 						<button type="button" key={src.id} className={`fchip ${source === src.id ? "on" : ""}`} title={src.agentDir} onClick={() => setPrefs({ source: src.id })}>
-							{src.label}
+							{t(src.label)}
 						</button>
 					))}
 				</div>
@@ -95,7 +96,7 @@ export function Sidebar() {
 			<nav className="sidebar-list">
 				{running.length > 0 && (
 					<section>
-						<h4>실행 중</h4>
+						<h4>{t("실행 중")}</h4>
 						{running.map(l => (
 							<div key={l.liveId} className={`session-item ${inChat && panes.some(p => p.liveId === l.liveId) ? "active" : ""}`}>
 								<button type="button" className="session-main" onClick={() => openLive(l.liveId)}>
@@ -104,15 +105,15 @@ export function Sidebar() {
 										<b>{liveTitle(l)}</b>
 										<small>{baseName(l.cwd)}</small>
 									</span>
-									{unread[l.liveId] && <span className="unread" title="새 소식" />}
+									{unread[l.liveId] && <span className="unread" title={t("새 소식")} />}
 								</button>
-								<button type="button" className="icon-btn session-close hide-narrow" title="옆 칸에 열기 (분할)" onClick={() => openLive(l.liveId, true)}>
+								<button type="button" className="icon-btn session-close hide-narrow" title={t("옆 칸에 열기 (분할)")} onClick={() => openLive(l.liveId, true)}>
 									<Columns2 size={13} />
 								</button>
 								<button
 									type="button"
 									className="icon-btn session-close"
-									title={l.phase === "exited" ? "목록에서 제거" : "프로세스 종료"}
+									title={l.phase === "exited" ? t("목록에서 제거") : t("프로세스 종료")}
 									onClick={() => void call(l.phase === "exited" ? "live.remove" : "live.stop", { liveId: l.liveId }).then(() => l.phase !== "exited" && setTimeout(() => void call("live.remove", { liveId: l.liveId }).catch(() => {}), 600))}
 								>
 									<X size={13} />
@@ -128,8 +129,8 @@ export function Sidebar() {
 					<section key={key}>
 						<button type="button" className="group-head" title={cwd} onClick={() => setCollapsed(c => ({ ...c, [key]: !c[key] }))}>
 							{collapsed[key] ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
-							<span>{baseName(cwd) || "(알 수 없는 폴더)"}</span>
-							{list[0].envLabel && <em className="env-tag">{list[0].envLabel}</em>}
+							<span>{baseName(cwd) || t("(알 수 없는 폴더)")}</span>
+							{list[0].envLabel && <em className="env-tag">{t(list[0].envLabel)}</em>}
 							<small>{list.length}</small>
 						</button>
 						{!collapsed[key] &&
@@ -138,14 +139,14 @@ export function Sidebar() {
 									<button type="button" className="session-main" onClick={() => void openSaved(s.path)} title={shortPath(s.cwd, hello?.home)}>
 										<StatusDot status={s.status} />
 										<span className="session-text">
-											<b>{s.title ?? s.firstMessage ?? "제목 없음"}</b>
+											<b>{s.title ?? s.firstMessage ?? t("제목 없음")}</b>
 											<small>
 												{ago(s.modified)}
-												{s.subagentCount ? ` · 서브에이전트 ${s.subagentCount}` : ""}
+												{s.subagentCount ? ` · ${t("서브에이전트 {n}", { n: s.subagentCount })}` : ""}
 											</small>
 										</span>
 									</button>
-									<button type="button" className="icon-btn session-close hide-narrow" title="옆 칸에 열기 (분할)" onClick={() => void openSaved(s.path, true)}>
+									<button type="button" className="icon-btn session-close hide-narrow" title={t("옆 칸에 열기 (분할)")} onClick={() => void openSaved(s.path, true)}>
 										<Columns2 size={13} />
 									</button>
 								</div>
@@ -153,31 +154,31 @@ export function Sidebar() {
 					</section>
 					);
 				})}
-				{!groups.length && !running.length && <div className="empty-note">{q ? "일치하는 세션이 없습니다." : "저장된 omp 세션이 없습니다."}</div>}
+				{!groups.length && !running.length && <div className="empty-note">{q ? t("일치하는 세션이 없습니다.") : t("저장된 omp 세션이 없습니다.")}</div>}
 			</nav>
 
 			<div className="sidebar-bottom">
 				<button type="button" className={`nav-item ${view.kind === "activity" ? "active" : ""}`} onClick={() => setState({ view: { kind: "activity" } })}>
-					<Activity size={15} /> 활동
+					<Activity size={15} /> {t("활동")}
 					{activeAgents > 0 && <span className="badge">{activeAgents}</span>}
 				</button>
 				<button type="button" className={`nav-item ${view.kind === "usage" ? "active" : ""}`} onClick={() => setState({ view: { kind: "usage" } })}>
-					<Gauge size={15} /> 사용량
+					<Gauge size={15} /> {t("사용량")}
 				</button>
 				<button type="button" className={`nav-item ${view.kind === "settings" ? "active" : ""}`} onClick={() => setState({ view: { kind: "settings", tab: hello?.role === "local" ? "general" : "appearance" } })}>
-					<Settings size={15} /> 설정
+					<Settings size={15} /> {t("설정")}
 				</button>
 				<div className="conn" title={omp?.path}>
 					<StatusDot status={conn !== "open" ? "error" : omp?.found ? "ready" : "pending"} />
 					<span>
-						{conn !== "open" ? "연결 끊김" : !omp?.found ? "omp 미설치" : omp.demo ? "데모 모드" : (omp.version ?? "omp")}
-						{hello?.role === "remote" ? " · 원격" : ""}
+						{conn !== "open" ? t("연결 끊김") : !omp?.found ? t("omp 미설치") : omp.demo ? t("데모 모드") : (omp.version ?? "omp")}
+						{hello?.role === "remote" ? ` · ${t("원격")}` : ""}
 					</span>
 				</div>
 			</div>
 			<Resizer
 				className="resizer-edge resizer-right"
-				label="사이드바 너비"
+				label={t("사이드바 너비")}
 				onDrag={x => setWidth(width(x))}
 				onEnd={x => setPrefs({ sidebarW: width(x) })}
 				onReset={() => (document.documentElement.style.removeProperty("--sidebar-w"), setPrefs({ sidebarW: 0 }))}

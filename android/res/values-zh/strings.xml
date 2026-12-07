@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="connect">连接</string>
+	<string name="connect_title">要连接到这台电脑吗？</string>
+	<string name="connect_message">%1$s
+
+请确认它与电脑上 OhmyPiUI 设置 › 远程中显示的地址一致。</string>
+	<string name="bad_address">无法连接此地址。只能使用同一网络中电脑的地址（例如 192.168.0.10:4318）。</string>
+	<string name="channel_events">会话通知</string>
+	<string name="channel_link">保持连接</string>
+	<string name="link_title">已连接到电脑</string>
+	<string name="link_text">正在保持连接以接收会话通知。</string>
+	<string name="download_started">已开始下载：%1$s</string>
+	<string name="download_failed">无法下载文件。</string>
+</resources>

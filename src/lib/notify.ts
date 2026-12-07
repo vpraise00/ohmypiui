@@ -7,6 +7,7 @@
 import { messageText } from "../../shared/reduce";
 import type { LiveState } from "../../shared/types";
 import { call, getState, openLive, setState, toast, visibleLiveIds } from "../store";
+import { t } from "./i18n";
 import { native } from "./native";
 
 export type NotifyKind = "done" | "ask" | "error" | "subagent";
@@ -74,7 +75,7 @@ export function fire(kind: NotifyKind, liveId: string, title: string, body: stri
 		if (!p.enabled || !p[kind] || viewing) return;
 	}
 	if (p.sound) beep(kind);
-	const heading = `${LABEL[kind]} · ${title}`;
+	const heading = `${t(LABEL[kind])} · ${title}`;
 	if (!away && !force) {
 		toast(`${heading}\n${body}`, kind === "error" ? "error" : "info");
 		return;
@@ -100,17 +101,17 @@ export function observe(before: LiveState, after: LiveState): void {
 
 	if (after.uiRequests.length > before.uiRequests.length) {
 		const req = after.uiRequests[after.uiRequests.length - 1];
-		fire("ask", id, title, clip(String(req.title ?? req.message ?? "입력을 기다리고 있습니다.")));
+		fire("ask", id, title, clip(String(req.title ?? req.message ?? t("입력을 기다리고 있습니다."))));
 	}
 	if (before.busy && !after.busy) {
 		const last = [...after.messages].reverse().find(m => m.role === "assistant");
 		if (last?.errorMessage) fire("error", id, title, clip(String(last.errorMessage)));
-		else if (last?.stopReason !== "aborted") fire("done", id, title, clip(last ? messageText(last).trim().replace(/\s+/g, " ") : "") || "응답이 끝났습니다.");
+		else if (last?.stopReason !== "aborted") fire("done", id, title, clip(last ? messageText(last).trim().replace(/\s+/g, " ") : "") || t("응답이 끝났습니다."));
 	}
-	if (before.phase !== "exited" && after.phase === "exited" && after.exitCode) fire("error", id, title, `omp 프로세스가 종료되었습니다 (코드 ${after.exitCode}).`);
+	if (before.phase !== "exited" && after.phase === "exited" && after.exitCode) fire("error", id, title, t("omp 프로세스가 종료되었습니다 (코드 {code}).", { code: after.exitCode }));
 	for (const a of Object.values(after.subagents)) {
 		const was = before.subagents[a.id]?.status;
 		if ((was === "running" || was === "pending") && (a.status === "completed" || a.status === "failed"))
-			fire("subagent", id, title, `${a.agent}${a.description ? ` · ${clip(a.description, 80)}` : ""} — ${a.status === "completed" ? "완료" : "실패"}`);
+			fire("subagent", id, title, `${a.agent}${a.description ? ` · ${clip(a.description, 80)}` : ""} — ${a.status === "completed" ? t("완료") : t("실패")}`);
 	}
 }

@@ -1,6 +1,7 @@
 // Artifact extraction: turns conversation output into previewable documents.
 import { marked, type Token } from "marked";
 import type { Message } from "../../shared/types";
+import { t } from "./i18n";
 
 export type ArtifactKind = "html" | "svg" | "mermaid" | "markdown" | "code";
 
@@ -113,8 +114,10 @@ export function extractArtifacts(messages: Message[]): Extracted {
 					const kind = kindOfLang(seg.lang);
 					const named = kind === "html" ? htmlTitle(seg.code) : undefined;
 					const n = named ? 0 : (counters[kind] = (counters[kind] ?? 0) + 1);
-					const title = named ?? (kind === "code" ? `${seg.lang || "text"} 코드 ${n}` : `${KIND_LABEL[kind]} ${n}`);
-					add(`block:${kind}:${title}`, () => ({ title, kind, lang: seg.lang || "text" }), { content: seg.code, at: m.timestamp, source: "message" }, `${mi}:${bi}:${seg.index}`);
+					// The id keeps the Korean source text so it stays the same across interface languages.
+					const idTitle = named ?? (kind === "code" ? `${seg.lang || "text"} 코드 ${n}` : `${KIND_LABEL[kind]} ${n}`);
+					const title = named ?? (kind === "code" ? t("{lang} 코드 {n}", { lang: seg.lang || "text", n }) : `${t(KIND_LABEL[kind])} ${n}`);
+					add(`block:${kind}:${idTitle}`, () => ({ title, kind, lang: seg.lang || "text" }), { content: seg.code, at: m.timestamp, source: "message" }, `${mi}:${bi}:${seg.index}`);
 				}
 			} else if (b.type === "toolCall" && b.id) {
 				const args = b.arguments ?? {};
@@ -132,4 +135,4 @@ export function extractArtifacts(messages: Message[]): Extracted {
 	return { artifacts: [...byId.values()], refs };
 }
 
-export const kindLabel = (k: ArtifactKind) => KIND_LABEL[k];
+export const kindLabel = (k: ArtifactKind) => t(KIND_LABEL[k]);

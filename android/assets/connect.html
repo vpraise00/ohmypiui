@@ -30,25 +30,32 @@
 	<body>
 		<main>
 			<h1><span class="mark">π</span>OhmyPiUI</h1>
-			<p>PC에서 실행 중인 omp 세션을 휴대폰에서 보고 이어서 작업합니다.</p>
+			<p data-t="intro">PC에서 실행 중인 omp 세션을 휴대폰에서 보고 이어서 작업합니다.</p>
 			<form class="card" id="form">
-				<label for="addr">PC 주소</label>
+				<label for="addr" data-t="addr">PC 주소</label>
 				<input id="addr" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="192.168.0.10:4318" />
 				<div class="error" id="error" hidden></div>
-				<button type="submit">연결</button>
+				<button type="submit" data-t="connect">연결</button>
 				<button type="button" class="ghost" id="again" hidden></button>
 			</form>
 			<div class="card">
-				<label>주소는 어디에 있나요?</label>
+				<label data-t="where">주소는 어디에 있나요?</label>
 				<ol>
-					<li>PC의 OhmyPiUI에서 <b>설정 › 리모트</b>를 열고 ‘원격 접속 허용’을 켭니다.</li>
-					<li>표시된 <b>접속 주소</b>를 위에 입력합니다. 휴대폰과 PC가 같은 Wi-Fi에 있어야 합니다.</li>
-					<li>연결되면 같은 화면의 <b>6자리 페어링 코드</b>를 입력합니다.</li>
+					<li data-t="s1">PC의 OhmyPiUI에서 <b>설정 › 리모트</b>를 열고 ‘원격 접속 허용’을 켭니다.</li>
+					<li data-t="s2">표시된 <b>접속 주소</b>를 위에 입력합니다. 휴대폰과 PC가 같은 Wi-Fi에 있어야 합니다.</li>
+					<li data-t="s3">연결되면 같은 화면의 <b>6자리 페어링 코드</b>를 입력합니다.</li>
 				</ol>
 			</div>
 		</main>
 		<script>
 			(function () {
+				// Korean is written in the page; other languages follow the phone's language.
+				var L = {"en":{"intro":"See the omp sessions running on your PC and keep working from your phone.","addr":"PC address","connect":"Connect","where":"Where do I find the address?","s1":"On your PC, open <b>Settings › Remote</b> in OhmyPiUI and turn on “Allow remote access”.","s2":"Enter the <b>address</b> shown there above. The phone and the PC must be on the same Wi-Fi.","s3":"Once connected, enter the <b>6-digit pairing code</b> from the same screen.","notReady":"The app is not ready yet. Try again in a moment.","again":"Reconnect to {a}","unreachable":"Could not reach the PC. Check that it is on, that “Allow remote access” is on, and that both are on the same Wi-Fi."},"ja":{"intro":"PCで実行中のompセッションをスマートフォンで確認し、作業を続けられます。","addr":"PCのアドレス","connect":"接続","where":"アドレスはどこにありますか？","s1":"PCのOhmyPiUIで<b>設定 › リモート</b>を開き、「リモート接続を許可」をオンにします。","s2":"表示された<b>接続アドレス</b>を上に入力します。スマートフォンとPCは同じWi-Fiに接続してください。","s3":"接続したら、同じ画面の<b>6桁のペアリングコード</b>を入力します。","notReady":"アプリの準備がまだできていません。少し待ってからもう一度お試しください。","again":"{a} に再接続","unreachable":"PCに接続できませんでした。PCの電源と「リモート接続を許可」がオンか、同じWi-Fiかを確認してください。"},"zh":{"intro":"在手机上查看电脑中运行的 omp 会话并继续工作。","addr":"电脑地址","connect":"连接","where":"地址在哪里？","s1":"在电脑的 OhmyPiUI 中打开<b>设置 › 远程</b>，并开启“允许远程访问”。","s2":"在上方输入显示的<b>访问地址</b>。手机和电脑必须在同一 Wi-Fi 下。","s3":"连接后，输入同一页面上的<b>6 位配对码</b>。","notReady":"应用尚未准备好，请稍后再试。","again":"重新连接到 {a}","unreachable":"无法连接到电脑。请确认电脑已开机、已开启“允许远程访问”，并且在同一 Wi-Fi 下。"}}[(navigator.language || "ko").slice(0, 2).toLowerCase()];
+				function tr(key, ko) { return L && L[key] ? L[key] : ko; }
+				if (L) {
+					document.documentElement.lang = navigator.language.slice(0, 2);
+					document.querySelectorAll("[data-t]").forEach(function (el) { var v = L[el.getAttribute("data-t")]; if (v) el.innerHTML = v; });
+				}
 				var form = document.getElementById("form");
 				var addr = document.getElementById("addr");
 				var error = document.getElementById("error");
@@ -59,7 +66,7 @@
 				}
 				function connect(value) {
 					var app = window.OmpNative, key = window.__ompKey;
-					if (!app || !key) return show("앱이 아직 준비되지 않았습니다. 잠시 뒤 다시 눌러 주세요.");
+					if (!app || !key) return show(tr("notReady", "앱이 아직 준비되지 않았습니다. 잠시 뒤 다시 눌러 주세요."));
 					show(app.connect(key, value));
 				}
 				form.addEventListener("submit", function (e) {
@@ -76,11 +83,11 @@
 					if (!last) return;
 					var shown = last.replace(/^https?:\/\//, "");
 					addr.value = shown;
-					again.textContent = shown + " 에 다시 연결";
+					again.textContent = tr("again", "{a} 에 다시 연결").replace("{a}", shown);
 					again.hidden = false;
 					again.onclick = function () { connect(last); };
 				}, 100);
-				if (location.hash === "#unreachable") show("PC에 연결하지 못했습니다. PC가 켜져 있고 ‘원격 접속 허용’이 켜져 있는지, 같은 Wi-Fi인지 확인하세요.");
+				if (location.hash === "#unreachable") show(tr("unreachable", "PC에 연결하지 못했습니다. PC가 켜져 있고 ‘원격 접속 허용’이 켜져 있는지, 같은 Wi-Fi인지 확인하세요."));
 			})();
 		</script>
 	</body>

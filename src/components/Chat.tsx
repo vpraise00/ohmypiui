@@ -5,6 +5,7 @@ import { indexToolResults, messageText } from "../../shared/reduce";
 import type { ContentBlock, LiveState, Message, ToolRun, UiRequest } from "../../shared/types";
 import { extractArtifacts } from "../lib/artifacts";
 import { type AttachedFile, attachFile, downloadFile, fileSize, fileUrl, isImagePath, sessionPath } from "../lib/files";
+import { t } from "../lib/i18n";
 import { ago, baseName, cost, duration, modelKey, shortPath, tokens } from "../lib/format";
 import { call, closePane, ensureLive, focusPane, getState, loadModels, MAX_PANES, openLive, openSaved, paneLive, runRpc, type Sel, setPrefs, setState, splitPane, startSession, toast, useApp } from "../store";
 import { ArtifactCard, ArtifactContext, CodeBlock, EffortChip, EffortSelect, Markdown, Meter, ModelChip, ModelPicker, NavButton, Popover, Resizer, StatusDot } from "./common";
@@ -15,7 +16,7 @@ function argSummary(name: string, args: any): string {
 	if (!args || typeof args !== "object") return "";
 	const v = args.command ?? args.path ?? args.file_path ?? args.pattern ?? args.query ?? args.url ?? args.description ?? args.prompt;
 	if (typeof v === "string") return v.split("\n")[0];
-	if (name === "task" && Array.isArray(args.tasks)) return `${args.tasks.length}개 작업`;
+	if (name === "task" && Array.isArray(args.tasks)) return t("{n}개 작업", { n: args.tasks.length });
 	const first = Object.values(args).find(x => typeof x === "string") as string | undefined;
 	return first ? first.split("\n")[0] : "";
 }
@@ -52,7 +53,7 @@ const ToolCard = memo(function ToolCard({ block, result, run }: { block: Content
 	const artifact = ref ? artifacts.find(a => a.id === ref.id) : undefined;
 	const subResults: any[] | undefined = name === "task" ? (result?.details?.results ?? run?.result?.details?.results) : undefined;
 	const args = { ...(block.arguments ?? {}) };
-	if (artifact && typeof args.content === "string") args.content = `(${args.content.split("\n").length}줄 — 아티팩트 패널에서 보기)`;
+	if (artifact && typeof args.content === "string") args.content = t("({n}줄 — 아티팩트 패널에서 보기)", { n: args.content.split("\n").length });
 	const images = resultImages(result ?? run?.result);
 	const file = status === "done" ? producedFile(name, block.arguments) : undefined;
 	return (
@@ -69,7 +70,7 @@ const ToolCard = memo(function ToolCard({ block, result, run }: { block: Content
 				</span>
 			</button>
 			{file && (
-				<button type="button" className="icon-btn tool-dl" disabled={!liveId} title={liveId ? `파일 내려받기: ${file}` : "실행 중인 세션에서만 내려받을 수 있습니다. 메시지를 보내 세션을 이어가면 활성화됩니다."} onClick={() => liveId && downloadFile(liveId, file)}>
+				<button type="button" className="icon-btn tool-dl" disabled={!liveId} title={liveId ? t("파일 내려받기: {file}", { file }) : t("실행 중인 세션에서만 내려받을 수 있습니다. 메시지를 보내 세션을 이어가면 활성화됩니다.")} onClick={() => liveId && downloadFile(liveId, file)}>
 					<Download size={14} />
 				</button>
 			)}
@@ -77,8 +78,8 @@ const ToolCard = memo(function ToolCard({ block, result, run }: { block: Content
 			{images.length > 0 && (
 				<div className="tool-images">
 					{images.map((img, i) => (
-						<a key={i} href={`data:${img.mimeType};base64,${img.data}`} download={`${name}-${i + 1}.${(img.mimeType.split("/")[1] ?? "png").replace("jpeg", "jpg")}`} title="클릭하면 내려받습니다">
-							<img src={`data:${img.mimeType};base64,${img.data}`} alt="도구 결과 이미지" />
+						<a key={i} href={`data:${img.mimeType};base64,${img.data}`} download={`${name}-${i + 1}.${(img.mimeType.split("/")[1] ?? "png").replace("jpeg", "jpg")}`} title={t("클릭하면 내려받습니다")}>
+							<img src={`data:${img.mimeType};base64,${img.data}`} alt={t("도구 결과 이미지")} />
 						</a>
 					))}
 				</div>
@@ -105,7 +106,7 @@ const ToolCard = memo(function ToolCard({ block, result, run }: { block: Content
 			{open && (
 				<div className="tool-body">
 					<CodeBlock lang="json" code={JSON.stringify(args, null, 2)} maxHeight={220} />
-					{output && <CodeBlock lang="text" code={output.length > 6000 ? `${output.slice(0, 6000)}\n… (${output.length - 6000}자 생략)` : output} maxHeight={320} />}
+					{output && <CodeBlock lang="text" code={output.length > 6000 ? `${output.slice(0, 6000)}\n${t("… ({n}자 생략)", { n: output.length - 6000 })}` : output} maxHeight={320} />}
 				</div>
 			)}
 			{artifact && ref && <ArtifactCard artifact={artifact} version={ref.version} />}
@@ -120,7 +121,7 @@ function Thinking({ text, live }: { text: string; live: boolean }) {
 		<div className="thinking">
 			<button type="button" className="thinking-head" onClick={() => setOpen(o => !o)} aria-expanded={open}>
 				<ChevronRight size={13} className={open ? "rot" : ""} />
-				<Brain size={13} /> {live ? "생각하는 중…" : "생각"}
+				<Brain size={13} /> {live ? t("생각하는 중…") : t("생각")}
 			</button>
 			{(open || live) && <div className={`thinking-body ${open ? "" : "clamp"}`}>{text}</div>}
 		</div>
@@ -142,7 +143,7 @@ const MessageView = memo(function MessageView({ m, index, results, tools, stream
 				<div className="msg msg-user">
 					<div className="bubble">
 						{images.map((b, i) => (
-							<img key={i} src={`data:${b.mimeType};base64,${b.data}`} alt="첨부 이미지" />
+							<img key={i} src={`data:${b.mimeType};base64,${b.data}`} alt={t("첨부 이미지")} />
 						))}
 						{text}
 					</div>
@@ -157,15 +158,15 @@ const MessageView = memo(function MessageView({ m, index, results, tools, stream
 						if (b.type === "thinking") return <Thinking key={bi} text={b.thinking ?? ""} live={streaming && bi === blocks.length - 1} />;
 						if (b.type === "text") return b.text ? <Markdown key={bi} text={b.text} refPrefix={`${index}:${bi}`} /> : null;
 						if (b.type === "toolCall") return <ToolCard key={bi} block={b} result={b.id ? results[b.id] : undefined} run={b.id ? tools[b.id] : undefined} />;
-						if (b.type === "image" && b.data) return <img key={bi} className="msg-image" src={`data:${b.mimeType};base64,${b.data}`} alt="생성된 이미지" />;
+						if (b.type === "image" && b.data) return <img key={bi} className="msg-image" src={`data:${b.mimeType};base64,${b.data}`} alt={t("생성된 이미지")} />;
 						return null;
 					})}
 					{m.stopReason === "error" && (
 						<div className="banner banner-error">
-							<AlertTriangle size={14} /> {m.errorMessage || "모델 호출에 실패했습니다."}
+							<AlertTriangle size={14} /> {m.errorMessage || t("모델 호출에 실패했습니다.")}
 						</div>
 					)}
-					{m.stopReason === "aborted" && <div className="msg-note">중단됨</div>}
+					{m.stopReason === "aborted" && <div className="msg-note">{t("중단됨")}</div>}
 				</div>
 			);
 		}
@@ -176,9 +177,9 @@ const MessageView = memo(function MessageView({ m, index, results, tools, stream
 				</div>
 			);
 		case "compactionSummary":
-			return <div className="divider">컨텍스트 압축됨{m.tokensBefore ? ` · 이전 ${tokens(m.tokensBefore)} 토큰` : ""}</div>;
+			return <div className="divider">{m.tokensBefore ? t("컨텍스트 압축됨 · 이전 {n} 토큰", { n: tokens(m.tokensBefore) }) : t("컨텍스트 압축됨")}</div>;
 		case "branchSummary":
-			return <div className="divider">분기 요약</div>;
+			return <div className="divider">{t("분기 요약")}</div>;
 		case "custom":
 		case "hookMessage": {
 			if (m.display === false) return null;
@@ -207,15 +208,15 @@ export function UiRequestCard({ liveId, req }: { liveId: string; req: UiRequest 
 		return (
 			<div className="ui-req">
 				<div className="ui-req-title">
-					<ExternalLink size={15} /> 브라우저에서 로그인을 완료하세요
+					<ExternalLink size={15} /> {t("브라우저에서 로그인을 완료하세요")}
 				</div>
 				{req.instructions && <p className="muted">{req.instructions}</p>}
 				<div className="row">
 					<a className="btn btn-primary" href={req.url} target="_blank" rel="noreferrer">
-						로그인 페이지 열기
+						{t("로그인 페이지 열기")}
 					</a>
 					<button type="button" className="btn" onClick={() => answer({ cancelled: true })}>
-						닫기
+						{t("닫기")}
 					</button>
 				</div>
 			</div>
@@ -224,7 +225,7 @@ export function UiRequestCard({ liveId, req }: { liveId: string; req: UiRequest 
 	return (
 		<div className={`ui-req ${approval ? "ui-req-approval" : ""}`}>
 			<div className="ui-req-title">
-				<ShieldQuestion size={15} /> {approval ? `도구 실행 승인: ${lines[0].slice(12)}` : (lines[0] ?? "입력 요청")}
+				<ShieldQuestion size={15} /> {approval ? t("도구 실행 승인: {tool}", { tool: lines[0].slice(12) }) : (lines[0] ?? t("입력 요청"))}
 			</div>
 			{lines.length > 1 && <pre className="ui-req-detail">{lines.slice(1).join("\n").trim()}</pre>}
 			{req.message && <p>{req.message}</p>}
@@ -237,17 +238,17 @@ export function UiRequestCard({ liveId, req }: { liveId: string; req: UiRequest 
 						</button>
 					))}
 					<button type="button" className="btn btn-ghost" onClick={() => answer({ cancelled: true })}>
-						취소
+						{t("취소")}
 					</button>
 				</div>
 			)}
 			{req.method === "confirm" && (
 				<div className="row">
 					<button type="button" className="btn btn-primary" onClick={() => answer({ confirmed: true })}>
-						예
+						{t("예")}
 					</button>
 					<button type="button" className="btn" onClick={() => answer({ confirmed: false })}>
-						아니오
+						{t("아니오")}
 					</button>
 				</div>
 			)}
@@ -266,10 +267,10 @@ export function UiRequestCard({ liveId, req }: { liveId: string; req: UiRequest 
 					)}
 					<div className="row">
 						<button type="submit" className="btn btn-primary">
-							확인
+							{t("확인")}
 						</button>
 						<button type="button" className="btn" onClick={() => answer({ cancelled: true })}>
-							취소
+							{t("취소")}
 						</button>
 					</div>
 				</form>
@@ -291,12 +292,12 @@ export function UiRequestCard({ liveId, req }: { liveId: string; req: UiRequest 
 											onClick={() => setPicked(p => ({ ...p, [qn.id]: qn.multi ? (on ? (p[qn.id] ?? []).filter(x => x !== o.label) : [...(p[qn.id] ?? []), o.label]) : on ? [] : [o.label] }))}
 										>
 											{o.label}
-											{qn.recommended === o.label ? " (권장)" : ""}
+											{qn.recommended === o.label ? ` (${t("권장")})` : ""}
 										</button>
 									);
 								})}
 							</div>
-							<input className="input" placeholder="직접 입력" value={custom[qn.id] ?? ""} onChange={e => setCustom(c => ({ ...c, [qn.id]: e.target.value }))} />
+							<input className="input" placeholder={t("직접 입력")} value={custom[qn.id] ?? ""} onChange={e => setCustom(c => ({ ...c, [qn.id]: e.target.value }))} />
 						</div>
 					))}
 					<div className="row">
@@ -313,19 +314,19 @@ export function UiRequestCard({ liveId, req }: { liveId: string; req: UiRequest 
 								})
 							}
 						>
-							답변 보내기
+							{t("답변 보내기")}
 						</button>
 						<button type="button" className="btn" onClick={() => answer({ cancelled: true })}>
-							건너뛰기
+							{t("건너뛰기")}
 						</button>
 					</div>
 				</div>
 			)}
 			{req.method === "form" && (
 				<div className="row">
-					<span className="muted">이 요청은 HTML 양식이라 여기서 표시할 수 없습니다.</span>
+					<span className="muted">{t("이 요청은 HTML 양식이라 여기서 표시할 수 없습니다.")}</span>
 					<button type="button" className="btn" onClick={() => answer({ cancelled: true })}>
-						기본값으로 진행
+						{t("기본값으로 진행")}
 					</button>
 				</div>
 			)}
@@ -398,7 +399,7 @@ function Composer({ live, disabledReason, dropRef }: { live?: LiveState; disable
 		try {
 			const liveId = await ensureLive();
 			if (!liveId || !(await waitReady(liveId))) {
-				toast("omp 세션을 시작하지 못했습니다.", "error");
+				toast(t("omp 세션을 시작하지 못했습니다."), "error");
 				return;
 			}
 			const cur = getState().lives[liveId];
@@ -446,8 +447,8 @@ function Composer({ live, disabledReason, dropRef }: { live?: LiveState; disable
 					<div className="attachments">
 						{images.map((img, i) => (
 							<span key={i} className="attachment">
-								<img src={`data:${img.mimeType};base64,${img.data}`} alt="첨부" />
-								<button type="button" className="icon-btn" onClick={() => setImages(l => l.filter((_, j) => j !== i))} aria-label="첨부 제거">
+								<img src={`data:${img.mimeType};base64,${img.data}`} alt={t("첨부")} />
+								<button type="button" className="icon-btn" onClick={() => setImages(l => l.filter((_, j) => j !== i))} aria-label={t("첨부 제거")}>
 									<X size={12} />
 								</button>
 							</span>
@@ -457,14 +458,14 @@ function Composer({ live, disabledReason, dropRef }: { live?: LiveState; disable
 								<FileText size={15} />
 								<span className="ellipsis">{f.name}</span>
 								<small>{fileSize(f.size)}</small>
-								<button type="button" className="icon-btn" onClick={() => setFiles(l => l.filter(x => x.path !== f.path))} aria-label="첨부 제거">
+								<button type="button" className="icon-btn" onClick={() => setFiles(l => l.filter(x => x.path !== f.path))} aria-label={t("첨부 제거")}>
 									<X size={12} />
 								</button>
 							</span>
 						))}
 						{uploading > 0 && (
 							<span className="attachment attachment-file">
-								<Loader2 size={14} className="spin" /> 파일 준비 중…
+								<Loader2 size={14} className="spin" /> {t("파일 준비 중…")}
 							</span>
 						)}
 					</div>
@@ -474,7 +475,7 @@ function Composer({ live, disabledReason, dropRef }: { live?: LiveState; disable
 					rows={1}
 					value={text}
 					disabled={!!disabledReason}
-					placeholder={disabledReason ?? (busy ? "끼어들 메시지를 입력하세요 (Enter: 끼어들기 · Alt+Enter: 끝난 뒤 보내기)" : "omp에게 요청하기  ·  / 로 명령")}
+					placeholder={disabledReason ?? (busy ? t("끼어들 메시지를 입력하세요 (Enter: 끼어들기 · Alt+Enter: 끝난 뒤 보내기)") : t("omp에게 요청하기  ·  / 로 명령"))}
 					onChange={e => {
 						setText(e.target.value);
 						setCmdIndex(0);
@@ -511,24 +512,24 @@ function Composer({ live, disabledReason, dropRef }: { live?: LiveState; disable
 							e.target.value = "";
 						}}
 					/>
-					<button type="button" className="icon-btn" title="사진·파일 첨부 (끌어다 놓거나 붙여넣기도 됩니다)" onClick={() => fileInput.current?.click()}>
+					<button type="button" className="icon-btn" title={t("사진·파일 첨부 (끌어다 놓거나 붙여넣기도 됩니다)")} onClick={() => fileInput.current?.click()}>
 						<Paperclip size={16} />
 					</button>
 					<span className="grow" />
 					{busy && live ? (
 						<>
-							<button type="button" className="btn btn-sm" disabled={!text.trim()} onClick={() => void send("followUp")} title="현재 작업이 끝난 뒤 전달 (Alt+Enter)">
-								<ListPlus size={14} /> 끝난 뒤
+							<button type="button" className="btn btn-sm" disabled={!text.trim()} onClick={() => void send("followUp")} title={t("현재 작업이 끝난 뒤 전달 (Alt+Enter)")}>
+								<ListPlus size={14} /> {t("끝난 뒤")}
 							</button>
-							<button type="button" className="btn btn-sm" disabled={!text.trim()} onClick={() => void send("steer")} title="진행 중인 작업에 바로 전달 (Enter)">
-								<CornerDownRight size={14} /> 끼어들기
+							<button type="button" className="btn btn-sm" disabled={!text.trim()} onClick={() => void send("steer")} title={t("진행 중인 작업에 바로 전달 (Enter)")}>
+								<CornerDownRight size={14} /> {t("끼어들기")}
 							</button>
-							<button type="button" className="btn btn-sm btn-danger" onClick={() => void runRpc(live.liveId, { type: "abort" })} title="중지 (Esc)">
-								<Square size={12} /> 중지
+							<button type="button" className="btn btn-sm btn-danger" onClick={() => void runRpc(live.liveId, { type: "abort" })} title={t("중지 (Esc)")}>
+								<Square size={12} /> {t("중지")}
 							</button>
 						</>
 					) : (
-						<button type="button" className="send-btn" disabled={(!text.trim() && !images.length && !files.length) || sending || uploading > 0 || !!disabledReason} onClick={() => void send("steer")} aria-label="보내기">
+						<button type="button" className="send-btn" disabled={(!text.trim() && !images.length && !files.length) || sending || uploading > 0 || !!disabledReason} onClick={() => void send("steer")} aria-label={t("보내기")}>
 							{sending ? <Loader2 size={16} className="spin" /> : <ArrowUp size={16} />}
 						</button>
 					)}
@@ -571,7 +572,7 @@ function Header({ live, title, cwd, env, savedModel, savedLevel, index }: { live
 					// biome-ignore lint/a11y/noAutofocus: the field replaces the title the user just clicked
 					<input className="input" autoFocus value={draft} onChange={e => setDraft(e.target.value)} onBlur={() => void rename()} onKeyDown={e => (e.key === "Enter" ? void rename() : e.key === "Escape" && setEditing(false))} />
 				) : (
-					<button type="button" className="title-btn" title="이름 바꾸기" onClick={() => (setDraft(title), setEditing(true))}>
+					<button type="button" className="title-btn" title={t("이름 바꾸기")} onClick={() => (setDraft(title), setEditing(true))}>
 						{title}
 					</button>
 				)}
@@ -590,7 +591,7 @@ function Header({ live, title, cwd, env, savedModel, savedLevel, index }: { live
 						/>
 						<EffortSelect compact value={st?.thinkingLevel} levels={["off", ...(current?.thinking?.efforts ?? [])]} onChange={level => void runRpc(live.liveId, { type: "set_thinking_level", level })} />
 						{ctx && (
-							<span className="ctx" title={`컨텍스트 ${tokens(ctx.tokens)} / ${tokens(ctx.contextWindow)}`}>
+							<span className="ctx" title={t("컨텍스트 {used} / {total}", { used: tokens(ctx.tokens), total: tokens(ctx.contextWindow) })}>
 								<Meter value={ctx.percent ?? 0} />
 								<small className="num">{Math.round(ctx.percent ?? 0)}%</small>
 							</span>
@@ -606,7 +607,7 @@ function Header({ live, title, cwd, env, savedModel, savedLevel, index }: { live
 					align="right"
 					width={210}
 					trigger={() => (
-						<button type="button" className="icon-btn" aria-label="더보기">
+						<button type="button" className="icon-btn" aria-label={t("더보기")}>
 							<MoreHorizontal size={17} />
 						</button>
 					)}
@@ -614,27 +615,27 @@ function Header({ live, title, cwd, env, savedModel, savedLevel, index }: { live
 					{close => (
 						<div className="picker-list">
 							<button type="button" className="picker-item" disabled={!ready} onClick={() => (close(), live && void runRpc(live.liveId, { type: "compact" }))}>
-								컨텍스트 압축
+								{t("컨텍스트 압축")}
 							</button>
 							<button type="button" className="picker-item" disabled={!cwd} onClick={() => (close(), void startSession(cwd, env))}>
-								같은 프로젝트에서 새 세션
+								{t("같은 프로젝트에서 새 세션")}
 							</button>
 							<button type="button" className="picker-item" disabled={!live || live.phase === "exited"} onClick={() => (close(), live && void call("live.stop", { liveId: live.liveId }))}>
-								omp 프로세스 종료
+								{t("omp 프로세스 종료")}
 							</button>
 						</div>
 					)}
 				</Popover>
 				{paneCount < MAX_PANES ? (
-					<button type="button" className="icon-btn hide-narrow" title="화면 분할 — 옆에 다른 세션 열기" onClick={() => splitPane()}>
+					<button type="button" className="icon-btn hide-narrow" title={t("화면 분할 — 옆에 다른 세션 열기")} onClick={() => splitPane()}>
 						<Columns2 size={17} />
 					</button>
 				) : (
-					<button type="button" className="icon-btn hide-narrow" title="이 분할 닫기" onClick={() => closePane(index)}>
+					<button type="button" className="icon-btn hide-narrow" title={t("이 분할 닫기")} onClick={() => closePane(index)}>
 						<X size={17} />
 					</button>
 				)}
-				<button type="button" className={`icon-btn ${panel.open ? "on" : ""}`} title="패널 열기/닫기" onClick={() => setState({ panel: { ...panel, open: !panel.open } })}>
+				<button type="button" className={`icon-btn ${panel.open ? "on" : ""}`} title={t("패널 열기/닫기")} onClick={() => setState({ panel: { ...panel, open: !panel.open } })}>
 					<PanelRight size={17} />
 				</button>
 			</div>
@@ -661,14 +662,14 @@ function ContextUsage({ live, messages }: { live?: LiveState; messages: Message[
 	if (ctx?.contextWindow) {
 		const pct = ctx.percent ?? (ctx.tokens / ctx.contextWindow) * 100;
 		return (
-			<span className="ctx-line" title="다음 요청에 실리는 컨텍스트 크기 / 모델의 컨텍스트 창">
+			<span className="ctx-line" title={t("다음 요청에 실리는 컨텍스트 크기 / 모델의 컨텍스트 창")}>
 				<Meter value={pct} />
-				컨텍스트 {tokens(ctx.tokens)} / {tokens(ctx.contextWindow)} · {Math.round(pct)}%
+				{t("컨텍스트 {used} / {total}", { used: tokens(ctx.tokens), total: tokens(ctx.contextWindow) })} · {Math.round(pct)}%
 			</span>
 		);
 	}
 	const est = savedContext(messages);
-	return est ? <span title="마지막 모델 호출 기준 추정치">컨텍스트 약 {tokens(est)}</span> : null;
+	return est ? <span title={t("마지막 모델 호출 기준 추정치")}>{t("컨텍스트 약 {n}", { n: tokens(est) })}</span> : null;
 }
 
 // ── empty pane (split view) ────────────────────────────────────────────────
@@ -685,18 +686,18 @@ function EmptyPane({ index, canClose }: { index: number; canClose: boolean }) {
 			<header className="chat-header">
 				<NavButton />
 				<div className="chat-title">
-					<b>세션 선택</b>
+					<b>{t("세션 선택")}</b>
 				</div>
 				{canClose && (
-					<button type="button" className="icon-btn" title="이 분할 닫기" onClick={() => closePane(index)}>
+					<button type="button" className="icon-btn" title={t("이 분할 닫기")} onClick={() => closePane(index)}>
 						<X size={17} />
 					</button>
 				)}
 			</header>
 			<div className="transcript">
 				<div className="transcript-inner">
-					<p className="muted">이 칸에 열 세션을 고르세요. 왼쪽 목록에서 골라도 이 칸에 열립니다.</p>
-					{running.length > 0 && <h5 className="pane-h">실행 중</h5>}
+					<p className="muted">{t("이 칸에 열 세션을 고르세요. 왼쪽 목록에서 골라도 이 칸에 열립니다.")}</p>
+					{running.length > 0 && <h5 className="pane-h">{t("실행 중")}</h5>}
 					{running.map(l => (
 						<button type="button" key={l.liveId} className="picker-item" onClick={() => openLive(l.liveId)}>
 							<StatusDot status={l.busy ? "running" : "ready"} />
@@ -704,17 +705,17 @@ function EmptyPane({ index, canClose }: { index: number; canClose: boolean }) {
 							<small>{baseName(l.cwd)}</small>
 						</button>
 					))}
-					{recent.length > 0 && <h5 className="pane-h">최근 세션</h5>}
+					{recent.length > 0 && <h5 className="pane-h">{t("최근 세션")}</h5>}
 					{recent.map(s => (
 						<button type="button" key={s.path} className="picker-item" onClick={() => void openSaved(s.path)}>
 							<StatusDot status={s.status} />
-							<span className="grow ellipsis">{s.title ?? s.firstMessage ?? "제목 없음"}</span>
+							<span className="grow ellipsis">{s.title ?? s.firstMessage ?? t("제목 없음")}</span>
 							<small>
 								{baseName(s.cwd)} · {ago(s.modified)}
 							</small>
 						</button>
 					))}
-					{!running.length && !recent.length && <div className="empty-note">열 수 있는 다른 세션이 없습니다.</div>}
+					{!running.length && !recent.length && <div className="empty-note">{t("열 수 있는 다른 세션이 없습니다.")}</div>}
 				</div>
 			</div>
 		</div>
@@ -741,7 +742,7 @@ export function Chat() {
 						{i > 0 && (
 							<Resizer
 								className="resizer-split"
-								label="분할 경계"
+								label={t("분할 경계")}
 								onDrag={x => row.current!.style.setProperty("--split", String(ratio(x)))}
 								onEnd={x => setPrefs({ split: ratio(x) })}
 								onReset={() => (row.current!.style.setProperty("--split", "0.5"), setPrefs({ split: 0.5 }))}
@@ -802,7 +803,7 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 	const title = live?.title ?? transcript?.title ?? savedMeta?.title ?? (firstUser ? messageText(firstUser).split("\n")[0].slice(0, 60) : "") ?? "";
 	const cwd = live?.cwd ?? transcript?.header?.cwd ?? savedMeta?.cwd ?? "";
 	const stats = live?.stats;
-	const disabledReason = !ompFound ? "omp가 설치되어 있지 않습니다. 설정 › 일반을 확인하세요." : undefined;
+	const disabledReason = !ompFound ? t("omp가 설치되어 있지 않습니다. 설정 › 일반을 확인하세요.") : undefined;
 
 	return (
 		<ArtifactContext.Provider value={artifactCtx}>
@@ -829,11 +830,11 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 					{dragging && (
 						<div className="drop-overlay">
 							<Upload size={22} />
-							<b>여기에 놓아 첨부</b>
-							<small>사진은 그대로 보내고, 다른 파일은 경로로 전달합니다</small>
+							<b>{t("여기에 놓아 첨부")}</b>
+							<small>{t("사진은 그대로 보내고, 다른 파일은 경로로 전달합니다")}</small>
 						</div>
 					)}
-					<Header live={live} index={index} title={title || "새 세션"} cwd={cwd} env={savedMeta?.env} savedModel={transcript?.model ?? savedMeta?.model} savedLevel={transcript?.thinkingLevel} />
+					<Header live={live} index={index} title={title || t("새 세션")} cwd={cwd} env={savedMeta?.env} savedModel={transcript?.model ?? savedMeta?.model} savedLevel={transcript?.thinkingLevel} />
 					<div
 						className="transcript"
 						ref={scroller}
@@ -843,22 +844,22 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 						}}
 					>
 						<div className="transcript-inner">
-							{!live && transcript && <div className="banner">저장된 omp 세션입니다{savedMeta?.envLabel ? ` (${savedMeta.envLabel})` : ""}. 메시지를 보내면 omp가 이 세션을 이어받습니다.</div>}
-							{!useLive && transcript?.omitted ? <div className="divider">큰 세션이라 앞부분 메시지 {transcript.omitted.toLocaleString()}개는 표시하지 않았습니다</div> : null}
-							{!live && sel.path && !transcript && <div className="empty-note">세션을 불러오는 중…</div>}
+							{!live && transcript && <div className="banner">{savedMeta?.envLabel ? t("저장된 omp 세션입니다 ({env}). 메시지를 보내면 omp가 이 세션을 이어받습니다.", { env: savedMeta.envLabel }) : t("저장된 omp 세션입니다. 메시지를 보내면 omp가 이 세션을 이어받습니다.")}</div>}
+							{!useLive && transcript?.omitted ? <div className="divider">{t("큰 세션이라 앞부분 메시지 {n}개는 표시하지 않았습니다", { n: transcript.omitted.toLocaleString() })}</div> : null}
+							{!live && sel.path && !transcript && <div className="empty-note">{t("세션을 불러오는 중…")}</div>}
 							{live?.phase === "starting" && (
 								<div className="banner">
-									<Loader2 size={14} className="spin" /> omp를 시작하는 중…
+									<Loader2 size={14} className="spin" /> {t("omp를 시작하는 중…")}
 								</div>
 							)}
 							{live?.phase === "exited" && (
 								<div className={`banner ${live.error ? "banner-error" : ""}`}>
-									{live.error ? `omp가 종료되었습니다: ${live.error}` : "omp 프로세스가 종료되었습니다. 메시지를 보내면 다시 시작합니다."}
+									{live.error ? t("omp가 종료되었습니다: {error}", { error: live.error }) : t("omp 프로세스가 종료되었습니다. 메시지를 보내면 다시 시작합니다.")}
 								</div>
 							)}
 							{messages.length === 0 && live?.phase === "ready" && (
 								<div className="hero">
-									<h2>무엇을 도와드릴까요?</h2>
+									<h2>{t("무엇을 도와드릴까요?")}</h2>
 									<p className="muted mono">{cwd}</p>
 								</div>
 							)}
@@ -867,7 +868,7 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 							))}
 							{live?.busy && !Object.keys(live.streaming).length && !live.uiRequests.length && (
 								<div className="working">
-									<Loader2 size={14} className="spin" /> {live.compacting ? "컨텍스트 압축 중…" : live.retry ? `재시도 ${live.retry.attempt}/${live.retry.maxAttempts}…` : "작업 중…"}
+									<Loader2 size={14} className="spin" /> {live.compacting ? t("컨텍스트 압축 중…") : live.retry ? t("재시도 {attempt}/{max}…", { attempt: live.retry.attempt, max: live.retry.maxAttempts }) : t("작업 중…")}
 								</div>
 							)}
 							{live?.uiRequests.map(r => (
@@ -885,13 +886,13 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 						<ContextUsage live={live} messages={messages} />
 						{stats && (
 							<>
-								<span>입력 {tokens(stats.tokens?.input)}</span>
-								<span>출력 {tokens(stats.tokens?.output)}</span>
+								<span>{t("입력 {n}", { n: tokens(stats.tokens?.input) })}</span>
+								<span>{t("출력 {n}", { n: tokens(stats.tokens?.output) })}</span>
 								<span>{cost(stats.cost)}</span>
 							</>
 						)}
 						{live?.state?.tokensPerSecond ? <span>{Math.round(live.state.tokensPerSecond)} tok/s</span> : null}
-						{role === "remote" && <span>원격 접속</span>}
+						{role === "remote" && <span>{t("원격 접속")}</span>}
 					</div>
 				</div>
 				{host && createPortal(<RightPanel live={live} />, host)}

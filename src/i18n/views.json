@@ -1,0 +1,672 @@
+{
+	"언어": {
+		"en": "Language",
+		"ja": "言語",
+		"zh": "语言"
+	},
+	"화면에 쓰는 언어입니다. omp가 답하는 언어나 omp 설정 설명은 바뀌지 않습니다.": {
+		"en": "The language of this interface. It does not change the language omp replies in or the descriptions of omp settings.",
+		"ja": "画面の表示言語です。omp が応答する言語や omp 設定の説明は変わりません。",
+		"zh": "界面使用的语言。omp 回复所用的语言和 omp 设置的说明不会改变。"
+	},
+	"자동 (브라우저 언어)": {
+		"en": "Auto (browser language)",
+		"ja": "自動 (ブラウザーの言語)",
+		"zh": "自动（浏览器语言）"
+	},
+	"테마": {
+		"en": "Theme",
+		"ja": "テーマ",
+		"zh": "主题"
+	},
+	"이 기기에만 저장됩니다. PC와 휴대폰을 서로 다르게 둘 수 있습니다.": {
+		"en": "Saved on this device only, so your PC and phone can look different.",
+		"ja": "この端末にのみ保存されます。PC とスマートフォンで別々に設定できます。",
+		"zh": "仅保存在此设备上。电脑和手机可以分别设置。"
+	},
+	"모드": {
+		"en": "Mode",
+		"ja": "モード",
+		"zh": "模式"
+	},
+	"시스템": {
+		"en": "System",
+		"ja": "システム",
+		"zh": "跟随系统"
+	},
+	"라이트": {
+		"en": "Light",
+		"ja": "ライト",
+		"zh": "浅色"
+	},
+	"다크": {
+		"en": "Dark",
+		"ja": "ダーク",
+		"zh": "深色"
+	},
+	"시스템: 운영체제의 라이트/다크 설정을 따릅니다.": {
+		"en": "System: follows the light/dark setting of your operating system.",
+		"ja": "システム: OS のライト/ダーク設定に従います。",
+		"zh": "跟随系统：使用操作系统的浅色/深色设置。"
+	},
+	"강조 색": {
+		"en": "Accent color",
+		"ja": "アクセントカラー",
+		"zh": "强调色"
+	},
+	"글자 크기": {
+		"en": "Text size",
+		"ja": "文字サイズ",
+		"zh": "字体大小"
+	},
+	"작게": {
+		"en": "Small",
+		"ja": "小",
+		"zh": "小"
+	},
+	"보통": {
+		"en": "Medium",
+		"ja": "中",
+		"zh": "中"
+	},
+	"크게": {
+		"en": "Large",
+		"ja": "大",
+		"zh": "大"
+	},
+	"기본 버튼": {
+		"en": "Primary button",
+		"ja": "プライマリボタン",
+		"zh": "主要按钮"
+	},
+	"보조 버튼": {
+		"en": "Secondary button",
+		"ja": "セカンダリボタン",
+		"zh": "次要按钮"
+	},
+	"링크 색": {
+		"en": "Link color",
+		"ja": "リンクの色",
+		"zh": "链接颜色"
+	},
+	"omp 터미널 화면(TUI)의 테마는 별개입니다. omp 설정 › 화면에서 theme.dark · theme.light 로 바꿉니다.": {
+		"en": "The theme of omp's terminal interface (TUI) is separate. Change it with theme.dark · theme.light under omp settings › Display.",
+		"ja": "omp のターミナル画面 (TUI) のテーマは別です。omp 設定 › 画面の theme.dark · theme.light で変更します。",
+		"zh": "omp 终端界面 (TUI) 的主题是独立的。请在 omp 设置 › 显示中通过 theme.dark · theme.light 更改。"
+	},
+	"omp가 응답을 마쳤거나 내 확인을 기다릴 때 알려 줍니다. 그 대화를 보고 있는 동안에는 울리지 않습니다.": {
+		"en": "Notifies you when omp finishes a response or is waiting for your confirmation. Stays quiet while you are viewing that conversation.",
+		"ja": "omp が応答を終えたときや確認を待っているときに通知します。その会話を表示している間は通知しません。",
+		"zh": "在 omp 完成回复或等待你确认时通知你。正在查看该对话时不会提醒。"
+	},
+	"알림 사용": {
+		"en": "Enable notifications",
+		"ja": "通知を使用",
+		"zh": "启用通知"
+	},
+	"시스템 알림": {
+		"en": "System notifications",
+		"ja": "システム通知",
+		"zh": "系统通知"
+	},
+	"앱 알림 사용 가능": {
+		"en": "App notifications available",
+		"ja": "アプリ通知を利用できます",
+		"zh": "可使用应用通知"
+	},
+	"시스템 알림 사용 가능": {
+		"en": "System notifications available",
+		"ja": "システム通知を利用できます",
+		"zh": "可使用系统通知"
+	},
+	"아직 권한을 허용하지 않았습니다": {
+		"en": "Permission not granted yet",
+		"ja": "まだ権限が許可されていません",
+		"zh": "尚未授予权限"
+	},
+	"이 기기에서 알림이 차단되어 있습니다. 브라우저(또는 앱) 설정에서 허용으로 바꿔야 합니다.": {
+		"en": "Notifications are blocked on this device. Allow them in your browser (or app) settings.",
+		"ja": "この端末では通知がブロックされています。ブラウザー (またはアプリ) の設定で許可に変更してください。",
+		"zh": "此设备已屏蔽通知。请在浏览器（或应用）设置中改为允许。"
+	},
+	"이 브라우저 연결(HTTP)에서는 시스템 알림을 쓸 수 없습니다. 화면 안 알림과 소리는 동작하며, 휴대폰 앱을 설치하면 시스템 알림을 받을 수 있습니다.": {
+		"en": "System notifications are not available over this browser connection (HTTP). In-app notifications and sound still work, and installing the phone app gives you system notifications.",
+		"ja": "このブラウザー接続 (HTTP) ではシステム通知を利用できません。画面内の通知と音は動作し、スマートフォンアプリをインストールするとシステム通知を受け取れます。",
+		"zh": "此浏览器连接 (HTTP) 无法使用系统通知。应用内通知和声音仍可用，安装手机应用后即可收到系统通知。"
+	},
+	"권한 허용": {
+		"en": "Grant permission",
+		"ja": "権限を許可",
+		"zh": "授予权限"
+	},
+	"알릴 일": {
+		"en": "Notify me about",
+		"ja": "通知する内容",
+		"zh": "通知内容"
+	},
+	"omp가 한 차례 작업을 끝냈을 때": {
+		"en": "When omp finishes a turn",
+		"ja": "omp が一連の作業を終えたとき",
+		"zh": "omp 完成一轮工作时"
+	},
+	"도구 실행 승인이나 질문에 답해야 할 때": {
+		"en": "When a tool needs approval or a question needs your answer",
+		"ja": "ツール実行の承認や質問への回答が必要なとき",
+		"zh": "需要批准工具执行或回答问题时"
+	},
+	"모델 호출이 실패했거나 omp 프로세스가 비정상 종료했을 때": {
+		"en": "When a model call fails or the omp process exits unexpectedly",
+		"ja": "モデルの呼び出しに失敗したとき、または omp プロセスが異常終了したとき",
+		"zh": "模型调用失败或 omp 进程异常退出时"
+	},
+	"서브에이전트 완료": {
+		"en": "Subagent finished",
+		"ja": "サブエージェント完了",
+		"zh": "子代理完成"
+	},
+	"서브에이전트 하나가 끝날 때마다 (많이 울릴 수 있습니다)": {
+		"en": "Each time a subagent finishes (can be noisy)",
+		"ja": "サブエージェントが 1 つ終わるたび (通知が多くなることがあります)",
+		"zh": "每个子代理完成时（可能会很频繁）"
+	},
+	"방식": {
+		"en": "Delivery",
+		"ja": "通知方法",
+		"zh": "通知方式"
+	},
+	"소리": {
+		"en": "Sound",
+		"ja": "サウンド",
+		"zh": "声音"
+	},
+	"짧은 알림음을 함께 냅니다.": {
+		"en": "Plays a short chime as well.",
+		"ja": "短い通知音も鳴らします。",
+		"zh": "同时播放简短的提示音。"
+	},
+	"테스트": {
+		"en": "Test",
+		"ja": "テスト",
+		"zh": "测试"
+	},
+	"알림이 이렇게 표시됩니다.": {
+		"en": "This is how notifications look.",
+		"ja": "通知はこのように表示されます。",
+		"zh": "通知将像这样显示。"
+	},
+	"테스트 알림": {
+		"en": "Test notification",
+		"ja": "テスト通知",
+		"zh": "测试通知"
+	},
+	"앱을 보고 있지만 다른 화면에 있을 때는 화면 안 알림으로, 창이 가려져 있거나 다른 앱을 쓰는 중에는 시스템 알림으로 표시합니다. 읽지 않은 세션에는 목록에 점이 붙습니다.": {
+		"en": "Shown as an in-app notification when you are in the app but on another screen, and as a system notification when the window is hidden or you are using another app. Unread sessions get a dot in the list.",
+		"ja": "アプリを表示中で別の画面にいるときは画面内の通知、ウィンドウが隠れているときや他のアプリを使用中はシステム通知で表示します。未読のセッションには一覧に点が付きます。",
+		"zh": "正在使用本应用但处于其他界面时显示应用内通知；窗口被遮挡或正在使用其他应用时显示系统通知。未读会话会在列表中带有圆点。"
+	},
+	"백그라운드 연결 유지": {
+		"en": "Stay connected in the background",
+		"ja": "バックグラウンドで接続を維持",
+		"zh": "后台保持连接"
+	},
+	"앱을 화면에서 내려도 PC와의 연결을 유지해 알림을 계속 받습니다.": {
+		"en": "Keeps the connection to your PC when the app is in the background, so notifications keep arriving.",
+		"ja": "アプリをバックグラウンドにしても PC との接続を維持し、通知を受け取り続けます。",
+		"zh": "应用切到后台后仍保持与电脑的连接，以便继续接收通知。"
+	},
+	"연결 유지": {
+		"en": "Keep connection alive",
+		"ja": "接続を維持",
+		"zh": "保持连接"
+	},
+	"켜면 상단에 ‘연결됨’ 알림이 계속 표시되고 배터리를 조금 더 씁니다. 끄면 앱을 내린 뒤 얼마 지나 연결이 끊길 수 있습니다.": {
+		"en": "When on, a “Connected” notification stays in the status bar and battery use is slightly higher. When off, the connection may drop a while after you leave the app.",
+		"ja": "オンにすると上部に「接続中」の通知が常に表示され、バッテリー消費が少し増えます。オフにすると、アプリを閉じてしばらくすると接続が切れることがあります。",
+		"zh": "开启后顶部会持续显示“已连接”通知，耗电略有增加。关闭后，离开应用一段时间可能会断开连接。"
+	},
+	"omp가 터미널에서 직접 보내는 알림(completion.notify · ask.notify · error.notify · pty.notify)은 omp 설정 › 상호작용에 있습니다.": {
+		"en": "Notifications omp sends directly from the terminal (completion.notify · ask.notify · error.notify · pty.notify) are under omp settings › Interaction.",
+		"ja": "omp がターミナルから直接送る通知 (completion.notify · ask.notify · error.notify · pty.notify) は omp 設定 › インタラクションにあります。",
+		"zh": "omp 从终端直接发送的通知（completion.notify · ask.notify · error.notify · pty.notify）位于 omp 设置 › 交互。"
+	},
+	"이 기기는 PC의 OhmyPiUI에 원격으로 연결되어 있습니다.": {
+		"en": "This device is connected remotely to OhmyPiUI on your PC.",
+		"ja": "この端末は PC の OhmyPiUI にリモート接続しています。",
+		"zh": "此设备已远程连接到电脑上的 OhmyPiUI。"
+	},
+	"연결된 PC": {
+		"en": "Connected PC",
+		"ja": "接続先の PC",
+		"zh": "已连接的电脑"
+	},
+	"앱": {
+		"en": "App",
+		"ja": "アプリ",
+		"zh": "应用"
+	},
+	"Android 앱 {version}": {
+		"en": "Android app {version}",
+		"ja": "Android アプリ {version}",
+		"zh": "Android 应用 {version}"
+	},
+	"원격 기기에서는 대화 보기·메시지 전송·승인·중지를 할 수 있습니다. 계정과 omp 설정은 PC에서만 바꿀 수 있습니다.": {
+		"en": "On a remote device you can view conversations, send messages, approve requests, and stop runs. Accounts and omp settings can only be changed on the PC.",
+		"ja": "リモート端末では、会話の表示・メッセージ送信・承認・停止ができます。アカウントと omp 設定は PC でのみ変更できます。",
+		"zh": "在远程设备上可以查看对话、发送消息、批准和停止。账户和 omp 设置只能在电脑上更改。"
+	},
+	"이 기기 연결 해제": {
+		"en": "Disconnect this device",
+		"ja": "この端末の接続を解除",
+		"zh": "断开此设备"
+	},
+	"휴대폰 앱": {
+		"en": "Phone app",
+		"ja": "スマートフォンアプリ",
+		"zh": "手机应用"
+	},
+	"Android 앱을 설치하면 알림을 받고, 접는 화면을 포함한 큰 화면에서도 맞춤 레이아웃으로 쓸 수 있습니다.": {
+		"en": "Install the Android app to get notifications and a layout that adapts to large screens, including foldables.",
+		"ja": "Android アプリをインストールすると通知を受け取れ、折りたたみ端末を含む大画面でも最適化されたレイアウトで使えます。",
+		"zh": "安装 Android 应用后可接收通知，并在包括折叠屏在内的大屏幕上使用适配布局。"
+	},
+	"앱 파일": {
+		"en": "App file",
+		"ja": "アプリファイル",
+		"zh": "应用文件"
+	},
+	"준비됨 · {size} · {when} 빌드": {
+		"en": "Ready · {size} · built {when}",
+		"ja": "準備完了 · {size} · {when}にビルド",
+		"zh": "已就绪 · {size} · {when}构建"
+	},
+	"아직 빌드되지 않음 (npm run build:android)": {
+		"en": "Not built yet (npm run build:android)",
+		"ja": "未ビルド (npm run build:android)",
+		"zh": "尚未构建 (npm run build:android)"
+	},
+	"휴대폰 앱 다운로드": {
+		"en": "Download phone app",
+		"ja": "スマートフォンアプリをダウンロード",
+		"zh": "下载手机应用"
+	},
+	"먼저 위에서 ‘원격 접속 허용’을 켜세요.": {
+		"en": "Turn on “Allow remote access” above first.",
+		"ja": "先に上の「リモート接続を許可」をオンにしてください。",
+		"zh": "请先在上方开启“允许远程访问”。"
+	},
+	"남은 시간": {
+		"en": "Time left",
+		"ja": "残り時間",
+		"zh": "剩余时间"
+	},
+	"앱 파일이 아직 빌드되지 않았습니다. QR을 열면 브라우저로 접속하는 방법이 안내됩니다. 앱을 받으려면 PC에서 npm run build:android 를 먼저 실행하세요.": {
+		"en": "The app file has not been built yet. The QR code opens instructions for connecting from a browser instead. To get the app, run npm run build:android on the PC first.",
+		"ja": "アプリファイルはまだビルドされていません。QR を開くとブラウザーで接続する方法が案内されます。アプリを入手するには、先に PC で npm run build:android を実行してください。",
+		"zh": "应用文件尚未构建。打开二维码会显示通过浏览器连接的方法。要获取应用，请先在电脑上运行 npm run build:android。"
+	},
+	"휴대폰 앱 다운로드 QR 코드": {
+		"en": "QR code for downloading the phone app",
+		"ja": "スマートフォンアプリのダウンロード用 QR コード",
+		"zh": "手机应用下载二维码"
+	},
+	"휴대폰을 이 PC와 같은 Wi-Fi에 연결합니다.": {
+		"en": "Connect your phone to the same Wi-Fi as this PC.",
+		"ja": "スマートフォンをこの PC と同じ Wi-Fi に接続します。",
+		"zh": "将手机连接到与这台电脑相同的 Wi-Fi。"
+	},
+	"카메라로 QR 코드를 비춰 열린 페이지에서 APK를 내려받아 설치합니다.": {
+		"en": "Scan the QR code with your camera, then download and install the APK from the page that opens.",
+		"ja": "カメラで QR コードを読み取り、開いたページから APK をダウンロードしてインストールします。",
+		"zh": "用相机扫描二维码，在打开的页面中下载并安装 APK。"
+	},
+	"같은 페이지의 ‘앱에서 열기’를 누르고 페어링 코드를 입력합니다:": {
+		"en": "Tap “Open in app” on the same page and enter the pairing code:",
+		"ja": "同じページの「アプリで開く」をタップし、ペアリングコードを入力します:",
+		"zh": "点击同一页面上的“在应用中打开”，然后输入配对码："
+	},
+	"(설정 › 리모트)": {
+		"en": "(Settings › Remote)",
+		"ja": "(設定 › リモート)",
+		"zh": "（设置 › 远程）"
+	},
+	"파일 지문 (SHA-256)": {
+		"en": "File fingerprint (SHA-256)",
+		"ja": "ファイルのフィンガープリント (SHA-256)",
+		"zh": "文件指纹 (SHA-256)"
+	},
+	"휴대폰의 다운로드 페이지에 같은 값이 보이는지 확인하세요. 다르면 설치하지 마세요.": {
+		"en": "Check that the download page on your phone shows the same value. If it differs, do not install.",
+		"ja": "スマートフォンのダウンロードページに同じ値が表示されているか確認してください。異なる場合はインストールしないでください。",
+		"zh": "请确认手机下载页面上显示的值相同。如果不同，请勿安装。"
+	},
+	"이 QR에는 다운로드 전용 주소만 들어 있습니다. 페어링 코드나 접속 권한은 담기지 않습니다.": {
+		"en": "This QR code contains only a download address. It carries no pairing code or access rights.",
+		"ja": "この QR にはダウンロード専用のアドレスだけが含まれます。ペアリングコードや接続権限は含まれません。",
+		"zh": "此二维码仅包含下载专用地址，不含配对码或访问权限。"
+	},
+	"주소는 10분 뒤, 또는 이 창을 닫는 즉시 무효가 되고 내려받기는 5번까지만 됩니다.": {
+		"en": "The address expires after 10 minutes or as soon as you close this dialog, and allows at most 5 downloads.",
+		"ja": "アドレスは 10 分後、またはこのウィンドウを閉じた時点で無効になり、ダウンロードは 5 回までです。",
+		"zh": "地址将在 10 分钟后或关闭此窗口时立即失效，且最多只能下载 5 次。"
+	},
+	"연결은 암호화되지 않은 HTTP이므로 집·사무실처럼 믿을 수 있는 Wi-Fi에서만 사용하세요.": {
+		"en": "The connection is unencrypted HTTP, so use it only on Wi-Fi you trust, such as at home or the office.",
+		"ja": "接続は暗号化されていない HTTP のため、自宅やオフィスなど信頼できる Wi-Fi でのみ使用してください。",
+		"zh": "连接使用未加密的 HTTP，请仅在家中或办公室等可信的 Wi-Fi 下使用。"
+	},
+	"새 QR 만들기": {
+		"en": "New QR code",
+		"ja": "新しい QR を作成",
+		"zh": "生成新二维码"
+	},
+	"저장했습니다. 새로 시작하는 세션부터 적용됩니다.": {
+		"en": "Saved. Applies to sessions started from now on.",
+		"ja": "保存しました。新しく開始するセッションから適用されます。",
+		"zh": "已保存。将从新启动的会话开始生效。"
+	},
+	"서버 이름을 입력하세요.": {
+		"en": "Enter a server name.",
+		"ja": "サーバー名を入力してください。",
+		"zh": "请输入服务器名称。"
+	},
+	"MCP 서버": {
+		"en": "MCP servers",
+		"ja": "MCP サーバー",
+		"zh": "MCP 服务器"
+	},
+	"omp가 도구로 쓰는 외부 서버입니다. 사용자 전역 설정 파일에 저장됩니다.": {
+		"en": "External servers omp uses as tools. Saved in your user-level config file.",
+		"ja": "omp がツールとして使う外部サーバーです。ユーザー全体の設定ファイルに保存されます。",
+		"zh": "omp 用作工具的外部服务器。保存在用户全局配置文件中。"
+	},
+	"꺼짐": {
+		"en": "Off",
+		"ja": "オフ",
+		"zh": "已关闭"
+	},
+	"편집": {
+		"en": "Edit",
+		"ja": "編集",
+		"zh": "编辑"
+	},
+	"삭제": {
+		"en": "Delete",
+		"ja": "削除",
+		"zh": "删除"
+	},
+	"MCP 서버 ‘{name}’을(를) 삭제할까요?": {
+		"en": "Delete MCP server “{name}”?",
+		"ja": "MCP サーバー「{name}」を削除しますか?",
+		"zh": "要删除 MCP 服务器“{name}”吗？"
+	},
+	"등록된 MCP 서버가 없습니다.": {
+		"en": "No MCP servers yet.",
+		"ja": "登録された MCP サーバーはありません。",
+		"zh": "尚未添加 MCP 服务器。"
+	},
+	"새 서버": {
+		"en": "New server",
+		"ja": "新しいサーバー",
+		"zh": "新服务器"
+	},
+	"{name} 편집": {
+		"en": "Edit {name}",
+		"ja": "{name} を編集",
+		"zh": "编辑 {name}"
+	},
+	"서버 이름 (예: github)": {
+		"en": "Server name (e.g. github)",
+		"ja": "サーバー名 (例: github)",
+		"zh": "服务器名称（例如 github）"
+	},
+	"stdio 서버는 command·args·env, 원격 서버는 type(\"http\" 또는 \"sse\")과 url을 씁니다. 비밀 값은 env에 직접 쓰지 말고 omp secrets 로 관리하는 것을 권장합니다.": {
+		"en": "stdio servers use command, args, and env; remote servers use type (\"http\" or \"sse\") and url. Rather than putting secrets directly in env, manage them with omp secrets.",
+		"ja": "stdio サーバーは command·args·env、リモートサーバーは type (\"http\" または \"sse\") と url を指定します。シークレットは env に直接書かず、omp secrets で管理することをおすすめします。",
+		"zh": "stdio 服务器使用 command、args、env；远程服务器使用 type（\"http\" 或 \"sse\"）和 url。建议不要把机密值直接写在 env 中，而是用 omp secrets 管理。"
+	},
+	"프로젝트 폴더의 .omp/mcp.json, .claude, .codex 등에서 발견되는 서버는 여기 표시되지 않으며 omp가 세션을 시작할 때 함께 읽습니다.": {
+		"en": "Servers found in a project folder's .omp/mcp.json, .claude, .codex, and so on are not listed here; omp loads them when it starts a session.",
+		"ja": "プロジェクトフォルダーの .omp/mcp.json、.claude、.codex などで見つかるサーバーはここには表示されず、omp がセッション開始時に併せて読み込みます。",
+		"zh": "项目文件夹中 .omp/mcp.json、.claude、.codex 等处的服务器不会显示在这里，omp 启动会话时会一并读取。"
+	},
+	"마켓플레이스": {
+		"en": "Marketplace",
+		"ja": "マーケットプレイス",
+		"zh": "市场"
+	},
+	"플러그인": {
+		"en": "Plugins",
+		"ja": "プラグイン",
+		"zh": "插件"
+	},
+	"omp 확장 패키지입니다. 설치와 제거는 터미널에서 합니다.": {
+		"en": "Extension packages for omp. Install and remove them from the terminal.",
+		"ja": "omp の拡張パッケージです。インストールと削除はターミナルで行います。",
+		"zh": "omp 的扩展包。请在终端中安装和卸载。"
+	},
+	"설치된 플러그인이 없습니다.": {
+		"en": "No plugins installed.",
+		"ja": "インストール済みのプラグインはありません。",
+		"zh": "未安装任何插件。"
+	},
+	"설치:": {
+		"en": "Install:",
+		"ja": "インストール:",
+		"zh": "安装："
+	},
+	"제거:": {
+		"en": "Remove:",
+		"ja": "削除:",
+		"zh": "卸载："
+	},
+	"검색:": {
+		"en": "Search:",
+		"ja": "検索:",
+		"zh": "搜索："
+	},
+	"패키지": {
+		"en": "package",
+		"ja": "パッケージ",
+		"zh": "包名"
+	},
+	"이름": {
+		"en": "name",
+		"ja": "名前",
+		"zh": "名称"
+	},
+	"단어": {
+		"en": "term",
+		"ja": "キーワード",
+		"zh": "关键词"
+	},
+	"스킬 · 명령": {
+		"en": "Skills · Commands",
+		"ja": "スキル · コマンド",
+		"zh": "技能 · 命令"
+	},
+	"레지스트리에서 설치한 스킬과, 상태 폴더에 직접 둔 스킬·슬래시 명령입니다.": {
+		"en": "Skills installed from the registry, plus skills and slash commands placed directly in the state folder.",
+		"ja": "レジストリからインストールしたスキルと、状態フォルダーに直接置いたスキル・スラッシュコマンドです。",
+		"zh": "从注册表安装的技能，以及直接放在状态文件夹中的技能和斜杠命令。"
+	},
+	"레지스트리": {
+		"en": "Registry",
+		"ja": "レジストリ",
+		"zh": "注册表"
+	},
+	"로컬 스킬": {
+		"en": "Local skill",
+		"ja": "ローカルスキル",
+		"zh": "本地技能"
+	},
+	"슬래시 명령": {
+		"en": "Slash command",
+		"ja": "スラッシュコマンド",
+		"zh": "斜杠命令"
+	},
+	"설치된 스킬이 없습니다.": {
+		"en": "No skills installed.",
+		"ja": "インストール済みのスキルはありません。",
+		"zh": "未安装任何技能。"
+	},
+	"{time} 기준": {
+		"en": "As of {time}",
+		"ja": "{time} 時点",
+		"zh": "截至 {time}"
+	},
+	"이 앱에서 연 세션": {
+		"en": "Sessions opened in this app",
+		"ja": "このアプリで開いたセッション",
+		"zh": "在此应用中打开的会话"
+	},
+	"지금 실행 중인 세션 {n}개의 합계입니다.": {
+		"en": "Combined total of the sessions running now ({n}).",
+		"ja": "現在実行中のセッション {n} 件の合計です。",
+		"zh": "当前正在运行的 {n} 个会话的合计。"
+	},
+	"로그인된 계정이 없습니다. 설정 › 계정에서 로그인하세요.": {
+		"en": "No accounts signed in. Sign in under Settings › Accounts.",
+		"ja": "ログイン中のアカウントがありません。設定 › アカウントでログインしてください。",
+		"zh": "没有已登录的账户。请在设置 › 账户中登录。"
+	},
+	"{n}% 남음": {
+		"en": "{n}% left",
+		"ja": "残り {n}%",
+		"zh": "剩余 {n}%"
+	},
+	"사용량을 알 수 없는 계정": {
+		"en": "Accounts with unknown usage",
+		"ja": "使用量が不明なアカウント",
+		"zh": "用量未知的账户"
+	},
+	"API 키처럼 제공자가 남은 양을 알려 주지 않는 계정입니다.": {
+		"en": "Accounts, such as API keys, whose provider does not report what is left.",
+		"ja": "API キーのように、プロバイダーが残量を通知しないアカウントです。",
+		"zh": "例如 API 密钥这类提供商不告知剩余额度的账户。"
+	},
+	"계정 추가, 우선순위와 예약 비율 변경:": {
+		"en": "Add accounts or change priority and reserve ratio:",
+		"ja": "アカウントの追加、優先順位と予約比率の変更:",
+		"zh": "添加账户、更改优先级和保留比例："
+	},
+	"설정 › 계정": {
+		"en": "Settings › Accounts",
+		"ja": "設定 › アカウント",
+		"zh": "设置 › 账户"
+	},
+	"프로젝트 폴더를 고르면 그 폴더에서 omp 세션을 시작합니다.": {
+		"en": "Pick a project folder to start an omp session there.",
+		"ja": "プロジェクトフォルダーを選ぶと、そのフォルダーで omp セッションを開始します。",
+		"zh": "选择一个项目文件夹，即可在其中启动 omp 会话。"
+	},
+	"PowerShell에서 다음 명령으로 설치하세요:": {
+		"en": "Install it from PowerShell with:",
+		"ja": "PowerShell で次のコマンドを実行してインストールしてください:",
+		"zh": "请在 PowerShell 中用以下命令安装："
+	},
+	"또는 설정 › 일반에서 경로를 지정하세요. 설치 없이 화면만 보려면 데모 모드를 켤 수 있습니다.": {
+		"en": "Or set its path under Settings › General. To look around without installing, turn on demo mode.",
+		"ja": "または、設定 › 一般でパスを指定してください。インストールせずに画面だけ見るには、デモモードをオンにできます。",
+		"zh": "或在设置 › 常规中指定路径。若想不安装先看看界面，可以开启演示模式。"
+	},
+	"설정 열기": {
+		"en": "Open Settings",
+		"ja": "設定を開く",
+		"zh": "打开设置"
+	},
+	"데모 모드 켜기": {
+		"en": "Turn on demo mode",
+		"ja": "デモモードをオンにする",
+		"zh": "开启演示模式"
+	},
+	"데모 모드입니다. 응답은 내장 모의 omp가 만들며 실제 모델은 호출되지 않습니다.": {
+		"en": "Demo mode. Responses come from a built-in mock omp; no real model is called.",
+		"ja": "デモモードです。応答は内蔵の模擬 omp が生成し、実際のモデルは呼び出されません。",
+		"zh": "当前为演示模式。回复由内置的模拟 omp 生成，不会调用真实模型。"
+	},
+	"폴더 선택…": {
+		"en": "Choose folder…",
+		"ja": "フォルダーを選択…",
+		"zh": "选择文件夹…"
+	},
+	"최근 프로젝트": {
+		"en": "Recent projects",
+		"ja": "最近のプロジェクト",
+		"zh": "最近的项目"
+	},
+	"기본": {
+		"en": "default",
+		"ja": "デフォルト",
+		"zh": "默认"
+	},
+	"응답 대기 중": {
+		"en": "Waiting for your reply",
+		"ja": "応答待ち",
+		"zh": "等待你的回应"
+	},
+	"응답 생성": {
+		"en": "Generating response",
+		"ja": "応答を生成中",
+		"zh": "正在生成回复"
+	},
+	"끝난 서브에이전트 표시": {
+		"en": "Show finished subagents",
+		"ja": "完了したサブエージェントを表示",
+		"zh": "显示已完成的子代理"
+	},
+	"실행 중 서브에이전트": {
+		"en": "Running subagents",
+		"ja": "実行中のサブエージェント",
+		"zh": "运行中的子代理"
+	},
+	"전체 {n}개": {
+		"en": "{n} total",
+		"ja": "全 {n} 件",
+		"zh": "共 {n} 个"
+	},
+	"작업 중인 세션": {
+		"en": "Busy sessions",
+		"ja": "作業中のセッション",
+		"zh": "工作中的会话"
+	},
+	"열린 세션 {n}개": {
+		"en": "Open sessions: {n}",
+		"ja": "開いているセッション {n} 件",
+		"zh": "已打开 {n} 个会话"
+	},
+	"서브에이전트 토큰": {
+		"en": "Subagent tokens",
+		"ja": "サブエージェントのトークン",
+		"zh": "子代理令牌"
+	},
+	"실행 중 모델 · effort 분포": {
+		"en": "Running models · effort breakdown",
+		"ja": "実行中のモデル · effort の内訳",
+		"zh": "运行中的模型 · effort 分布"
+	},
+	"실행 중인 서브에이전트가 없습니다.": {
+		"en": "No subagents running.",
+		"ja": "実行中のサブエージェントはありません。",
+		"zh": "没有运行中的子代理。"
+	},
+	"열린 세션이 없습니다. 세션을 시작하면 메인 에이전트와 서브에이전트가 여기에 표시됩니다.": {
+		"en": "No open sessions. Start a session and its main agent and subagents will appear here.",
+		"ja": "開いているセッションはありません。セッションを開始すると、メインエージェントとサブエージェントがここに表示されます。",
+		"zh": "没有打开的会话。启动会话后，主代理和子代理会显示在这里。"
+	},
+	"현재 작업": {
+		"en": "Current activity",
+		"ja": "現在の作業",
+		"zh": "当前任务"
+	},
+	"토큰": {
+		"en": "Tokens",
+		"ja": "トークン",
+		"zh": "令牌"
+	},
+	"시간": {
+		"en": "Time",
+		"ja": "時間",
+		"zh": "时间"
+	}
+}

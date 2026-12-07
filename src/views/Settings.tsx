@@ -4,6 +4,7 @@ import { MODEL_ROLES, type AgentDef, type RemoteStatus } from "../../shared/type
 import { UiRequestCard } from "../components/Chat";
 import { EffortChip, EffortSelect, Meter, ModelChip, ModelPicker, StatusDot } from "../components/common";
 import { ago, joinSelector, parseSelector, shortPath, until } from "../lib/format";
+import { t } from "../lib/i18n";
 import { call, loadModels, run, setState, toast, useApp } from "../store";
 import { Appearance, Device, Extensions, Notifications, PhoneApp, Section } from "./SettingsExtra";
 
@@ -28,7 +29,7 @@ function useConfig() {
 			try {
 				await call("config.set", { key, value });
 				setCfg(c => (c ? { ...c, [key]: { ...c[key], value, modified: true } } : c));
-				toast("저장했습니다.");
+				toast(t("저장했습니다."));
 				return true;
 			} catch (err: any) {
 				toast(`${key}: ${err.message}`, "error");
@@ -55,7 +56,7 @@ function useModels() {
 }
 
 function Loading({ error }: { error?: string }) {
-	return error ? <div className="banner banner-error">{error}</div> : <div className="empty-note">불러오는 중…</div>;
+	return error ? <div className="banner banner-error">{error}</div> : <div className="empty-note">{t("불러오는 중…")}</div>;
 }
 
 // ── 일반 ───────────────────────────────────────────────────────────────────
@@ -67,7 +68,7 @@ function General() {
 		setUpdate("checking");
 		setUpdate(await run<{ text: string; upToDate: boolean }>("omp.updateCheck"));
 	};
-	const save = (patch: Record<string, unknown>) => void run("app.config.set", { patch }).then(r => r && toast("저장했습니다."));
+	const save = (patch: Record<string, unknown>) => void run("app.config.set", { patch }).then(r => r && toast(t("저장했습니다.")));
 	const omp = hello.omp;
 	const mode = hello.config.ompSource ?? "auto";
 	const bundled = omp.bundled;
@@ -83,27 +84,27 @@ function General() {
 	};
 	return (
 		<>
-			<Section title="omp 연결" hint="OhmyPiUI는 omp를 자식 프로세스(RPC 모드)로 실행합니다.">
+			<Section title={t("omp 연결")} hint={t("OhmyPiUI는 omp를 자식 프로세스(RPC 모드)로 실행합니다.")}>
 				<div className="kv">
-					<span>상태</span>
+					<span>{t("상태")}</span>
 					<span className="status-cell">
 						<StatusDot status={omp.found ? "ready" : "error"} />
-						{omp.found ? (omp.demo ? "데모 모드 (모의 omp)" : "연결됨") : "실행 파일을 찾지 못함"}
+						{omp.found ? (omp.demo ? t("데모 모드 (모의 omp)") : t("연결됨")) : t("실행 파일을 찾지 못함")}
 					</span>
-					<span>실행 파일</span>
+					<span>{t("실행 파일")}</span>
 					<span className="mono">{omp.path ?? "–"}</span>
-					<span>종류</span>
-					<span>{omp.origin === "bundled" ? "내장 (서브모듈)" : omp.origin === "installed" ? "이 PC에 설치된 omp" : omp.origin === "demo" ? "데모" : "–"}</span>
-					<span>버전</span>
+					<span>{t("종류")}</span>
+					<span>{omp.origin === "bundled" ? t("내장 (서브모듈)") : omp.origin === "installed" ? t("이 PC에 설치된 omp") : omp.origin === "demo" ? t("데모") : "–"}</span>
+					<span>{t("버전")}</span>
 					<span>
 						<span className="mono">{omp.version ?? "–"}</span>
 						{omp.found && (
 							<button type="button" className="btn btn-sm" disabled={update === "checking"} onClick={() => void checkUpdate()}>
-								<RefreshCw size={12} className={update === "checking" ? "spin" : ""} /> 업데이트 확인
+								<RefreshCw size={12} className={update === "checking" ? "spin" : ""} /> {t("업데이트 확인")}
 							</button>
 						)}
 					</span>
-					<span>상태 폴더</span>
+					<span>{t("상태 폴더")}</span>
 					<span className="mono">{shortPath(omp.agentDir, hello.home)}</span>
 				</div>
 				{update && update !== "checking" && (
@@ -111,24 +112,24 @@ function General() {
 						<span style={{ whiteSpace: "pre-wrap" }}>{update.text}</span>
 						{!update.upToDate && (
 							<span>
-								터미널에서 <code>omp update</code> 를 실행하면 설치됩니다.
+								{t("설치하려면 터미널에서 다음을 실행하세요:")} <code>omp update</code>
 							</span>
 						)}
 					</div>
 				)}
 				<div className="setting">
 					<div>
-						<b>omp 실행 방식</b>
+						<b>{t("omp 실행 방식")}</b>
 						<small className="muted" style={{ display: "block" }}>
-							자동: 설치된 omp가 있으면 그것을, 없으면 OhmyPiUI에 서브모듈로 들어 있는 내장 omp를 씁니다.
+							{t("자동: 설치된 omp가 있으면 그것을, 없으면 OhmyPiUI에 서브모듈로 들어 있는 내장 omp를 씁니다.")}
 						</small>
 					</div>
 					<div className="seg">
 						{(
 							[
-								["auto", "자동"],
-								["installed", "설치된 omp"],
-								["bundled", "내장 omp"],
+								["auto", t("자동")],
+								["installed", t("설치된 omp")],
+								["bundled", t("내장 omp")],
 							] as const
 						).map(([id, label]) => (
 							<button type="button" key={id} className={mode === id ? "on" : ""} onClick={() => save({ ompSource: id })}>
@@ -140,38 +141,38 @@ function General() {
 				{bundled && (
 					<div className={`banner col ${bundled.ready ? "" : "banner-warn"}`}>
 						<span>
-							<b>내장 omp{bundled.version ? ` ${bundled.version}` : ""}</b> — {bundled.ready ? "준비됨. omp를 따로 설치하지 않아도 사용할 수 있습니다." : bundled.present ? "소스는 있지만 아직 준비되지 않았습니다." : "서브모듈을 아직 받지 않았습니다."}
+							<b>{t("내장 omp")}{bundled.version ? ` ${bundled.version}` : ""}</b> — {bundled.ready ? t("준비됨. omp를 따로 설치하지 않아도 사용할 수 있습니다.") : bundled.present ? t("소스는 있지만 아직 준비되지 않았습니다.") : t("서브모듈을 아직 받지 않았습니다.")}
 						</span>
 						{!bundled.ready && (
 							<span>
-								OhmyPiUI 폴더에서 <code>npm run omp:setup</code> 을 한 번 실행하면 런타임(Bun)과 의존성을 받아 준비합니다.
+								{t("런타임(Bun)과 의존성을 받아 준비하려면 OhmyPiUI 폴더에서 다음을 한 번 실행하세요:")} <code>npm run omp:setup</code>
 							</span>
 						)}
 					</div>
 				)}
 				<div className="field">
-					<label htmlFor="omp-path">omp 경로 직접 지정</label>
+					<label htmlFor="omp-path">{t("omp 경로 직접 지정")}</label>
 					<div className="row">
-						<input id="omp-path" className="input mono grow" value={path} onChange={e => setPath(e.target.value)} placeholder="비워 두면 자동 탐지 (%LOCALAPPDATA%\omp\omp.exe, PATH, ~/.bun/bin)" />
+						<input id="omp-path" className="input mono grow" value={path} onChange={e => setPath(e.target.value)} placeholder={t("비워 두면 자동 탐지 (%LOCALAPPDATA%\\omp\\omp.exe, PATH, ~/.bun/bin)")} />
 						<button type="button" className="btn" onClick={() => save({ ompPath: path.trim() || undefined })}>
-							적용
+							{t("적용")}
 						</button>
 					</div>
 				</div>
 				<label className="switch-row">
 					<span>
-						<b>데모 모드</b>
-						<small>내장 모의 omp를 사용합니다. 실제 모델은 호출되지 않고, 상태는 ~/.ompui/demo에만 저장됩니다.</small>
+						<b>{t("데모 모드")}</b>
+						<small>{t("내장 모의 omp를 사용합니다. 실제 모델은 호출되지 않고, 상태는 ~/.ompui/demo에만 저장됩니다.")}</small>
 					</span>
-					<input type="checkbox" className="switch" checked={omp.demo} disabled={omp.demo && !hello.config.demo} title={omp.demo && !hello.config.demo ? "--demo 옵션으로 실행 중입니다." : undefined} onChange={e => save({ demo: e.target.checked })} />
+					<input type="checkbox" className="switch" checked={omp.demo} disabled={omp.demo && !hello.config.demo} title={omp.demo && !hello.config.demo ? t("--demo 옵션으로 실행 중입니다.") : undefined} onChange={e => save({ demo: e.target.checked })} />
 				</label>
 			</Section>
 			<Section
-				title="세션 소스"
-				hint="이 PC 외에 WSL 배포판, 다른 omp 프로필, 직접 추가한 폴더의 omp 세션도 목록에 불러옵니다. 세션은 그 세션이 있던 환경의 omp로 이어집니다."
+				title={t("세션 소스")}
+				hint={t("이 PC 외에 WSL 배포판, 다른 omp 프로필, 직접 추가한 폴더의 omp 세션도 목록에 불러옵니다. 세션은 그 세션이 있던 환경의 omp로 이어집니다.")}
 				actions={
 					<button type="button" className="btn btn-sm" disabled={scanning} onClick={() => void rescan()}>
-						<RefreshCw size={12} className={scanning ? "spin" : ""} /> 다시 찾기
+						<RefreshCw size={12} className={scanning ? "spin" : ""} /> {t("다시 찾기")}
 					</button>
 				}
 			>
@@ -186,22 +187,22 @@ function General() {
 						</div>
 						{src.kind === "dir" && (
 							<button type="button" className="btn btn-sm" onClick={() => save({ extraAgentDirs: extra.filter(d => `dir:${d}` !== src.id) })}>
-								제거
+								{t("제거")}
 							</button>
 						)}
 					</div>
 				))}
 				<label className="switch-row">
 					<span>
-						<b>WSL 배포판 검색</b>
-						<small>앱을 켤 때 WSL 배포판에서 omp 세션을 찾습니다. 꺼져 있던 배포판은 이때 시작됩니다 (Docker Desktop용 배포판은 건너뜀).</small>
+						<b>{t("WSL 배포판 검색")}</b>
+						<small>{t("앱을 켤 때 WSL 배포판에서 omp 세션을 찾습니다. 꺼져 있던 배포판은 이때 시작됩니다 (Docker Desktop용 배포판은 건너뜀).")}</small>
 					</span>
 					<input type="checkbox" className="switch" checked={hello.config.scanWsl !== false} onChange={e => save({ scanWsl: e.target.checked })} />
 				</label>
 				<div className="field">
-					<label htmlFor="extra-dir">omp 폴더 추가</label>
+					<label htmlFor="extra-dir">{t("omp 폴더 추가")}</label>
 					<div className="row">
-						<input id="extra-dir" className="input mono grow" value={dir} onChange={e => setDir(e.target.value)} placeholder="다른 .omp 폴더 또는 그 안의 agent 폴더 경로 (네트워크 드라이브, 다른 사용자 등)" />
+						<input id="extra-dir" className="input mono grow" value={dir} onChange={e => setDir(e.target.value)} placeholder={t("다른 .omp 폴더 또는 그 안의 agent 폴더 경로 (네트워크 드라이브, 다른 사용자 등)")} />
 						<button
 							type="button"
 							className="btn"
@@ -211,22 +212,22 @@ function General() {
 								setDir("");
 							}}
 						>
-							추가
+							{t("추가")}
 						</button>
 					</div>
 				</div>
 			</Section>
-			<Section title="새 세션 기본값">
+			<Section title={t("새 세션 기본값")}>
 				<div className="field">
-					<label htmlFor="approval">도구 승인 방식</label>
+					<label htmlFor="approval">{t("도구 승인 방식")}</label>
 					<select id="approval" className="input" value={hello.config.approvalMode ?? ""} onChange={e => save({ approvalMode: e.target.value })}>
-						<option value="">omp 설정 따름 (tools.approvalMode)</option>
-						<option value="always-ask">항상 묻기</option>
-						<option value="always-ask-cached">항상 묻기 (승인 기억)</option>
-						<option value="write">쓰기 작업만 묻기</option>
-						<option value="yolo">묻지 않음 (yolo)</option>
+						<option value="">{t("omp 설정 따름 (tools.approvalMode)")}</option>
+						<option value="always-ask">{t("항상 묻기")}</option>
+						<option value="always-ask-cached">{t("항상 묻기 (승인 기억)")}</option>
+						<option value="write">{t("쓰기 작업만 묻기")}</option>
+						<option value="yolo">{t("묻지 않음 (yolo)")}</option>
 					</select>
-					<small className="muted">새로 시작하는 세션부터 적용됩니다. 승인 요청은 대화 화면에 카드로 나타납니다.</small>
+					<small className="muted">{t("새로 시작하는 세션부터 적용됩니다. 승인 요청은 대화 화면에 카드로 나타납니다.")}</small>
 				</div>
 			</Section>
 		</>
@@ -239,7 +240,7 @@ function SelectorEditor({ value, onChange, models, allowClear = true }: { value?
 	const info = models.find(m => `${m.provider}/${m.id}` === model);
 	return (
 		<div className="row selector">
-			<ModelPicker models={models} value={model || undefined} allowClear={allowClear} placeholder="지정 안 함" onPick={k => onChange(joinSelector(k, k ? level : ""))} />
+			<ModelPicker models={models} value={model || undefined} allowClear={allowClear} placeholder={t("지정 안 함")} onPick={k => onChange(joinSelector(k, k ? level : ""))} />
 			<EffortSelect value={level || undefined} allowInherit levels={info?.thinking?.efforts?.length ? ["off", ...info.thinking.efforts] : undefined} onChange={l => model && onChange(joinSelector(model, l))} />
 		</div>
 	);
@@ -259,13 +260,13 @@ function Roles() {
 	};
 	const rows = [...MODEL_ROLES, ...custom.map(id => ({ id, label: id, hint: "사용자 정의 역할", kind: false }))];
 	return (
-		<Section title="모델 역할" hint="omp는 작업 종류마다 역할(role)을 쓰고, 역할마다 모델과 effort를 따로 둘 수 있습니다. 에이전트는 @smol 같은 별칭으로 역할을 참조합니다.">
+		<Section title={t("모델 역할")} hint={t("omp는 작업 종류마다 역할(role)을 쓰고, 역할마다 모델과 effort를 따로 둘 수 있습니다. 에이전트는 @smol 같은 별칭으로 역할을 참조합니다.")}>
 			<table className="table table-form">
 				<thead>
 					<tr>
-						<th>역할</th>
-						<th>쓰이는 곳</th>
-						<th>모델 · effort</th>
+						<th>{t("역할")}</th>
+						<th>{t("쓰이는 곳")}</th>
+						<th>{t("모델 · effort")}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -274,7 +275,7 @@ function Roles() {
 							<td>
 								<b>{r.label}</b> <span className="mono muted">@{r.id}</span>
 							</td>
-							<td className="muted">{r.hint}</td>
+							<td className="muted">{t(r.hint)}</td>
 							<td>
 								<SelectorEditor models={models} value={roles[r.id]} onChange={v => update(r.id, v)} />
 							</td>
@@ -283,7 +284,7 @@ function Roles() {
 				</tbody>
 			</table>
 			<p className="muted foot">
-				저장 위치: <span className="mono">modelRoles</span> ({cfg.modelRoleStorage?.value === "project" ? "프로젝트" : "전역"} config.yml). 비워 둔 역할은 omp 기본 규칙에 따라 다른 역할로 대체됩니다.
+				{t("저장 위치:")} <span className="mono">modelRoles</span> ({cfg.modelRoleStorage?.value === "project" ? t("프로젝트 config.yml") : t("전역 config.yml")}). {t("비워 둔 역할은 omp 기본 규칙에 따라 다른 역할로 대체됩니다.")}
 			</p>
 		</Section>
 	);
@@ -311,15 +312,15 @@ function Agents() {
 		if (model.startsWith("@")) {
 			const target = roles[model.slice(1)];
 			if (!target) return undefined;
-			const t = parseSelector(target);
-			return joinSelector(t.model, level || t.level);
+			const tgt = parseSelector(target);
+			return joinSelector(tgt.model, level || tgt.level);
 		}
 		return sel;
 	};
 
 	return (
 		<>
-			<Section title="에이전트별 모델" hint="서브에이전트마다 모델과 effort를 재정의합니다. 재정의가 없으면 에이전트 정의의 기본값(대개 역할 별칭)을 따릅니다.">
+			<Section title={t("에이전트별 모델")} hint={t("서브에이전트마다 모델과 effort를 재정의합니다. 재정의가 없으면 에이전트 정의의 기본값(대개 역할 별칭)을 따릅니다.")}>
 				<div className="agent-grid">
 					{agents.map(a => {
 						const off = disabled.includes(a.name);
@@ -330,24 +331,24 @@ function Agents() {
 								<div className="agent-def-head">
 									<Bot size={16} />
 									<b>{a.name}</b>
-									<span className={`tag tag-${a.source}`}>{a.source === "bundled" ? "기본 제공" : a.source === "user" ? "사용자" : "프로젝트"}</span>
+									<span className={`tag tag-${a.source}`}>{a.source === "bundled" ? t("기본 제공") : a.source === "user" ? t("사용자") : t("프로젝트")}</span>
 									<span className="grow" />
 									<input
 										type="checkbox"
 										className="switch"
 										checked={!off}
-										title={off ? "사용 안 함" : "사용 중"}
+										title={off ? t("사용 안 함") : t("사용 중")}
 										onChange={e => void set("task.disabledAgents", e.target.checked ? disabled.filter(n => n !== a.name) : [...disabled, a.name])}
 									/>
 								</div>
 								<p className="muted">{a.description}</p>
 								<div className="kv kv-tight">
-									<span>기본값</span>
+									<span>{t("기본값")}</span>
 									<span>
-										{a.model ? <span className="mono">{a.model}</span> : <span className="muted">세션 모델 상속</span>}
+										{a.model ? <span className="mono">{a.model}</span> : <span className="muted">{t("세션 모델 상속")}</span>}
 										{a.thinking ? <EffortChip level={a.thinking} /> : null}
 									</span>
-									<span>재정의</span>
+									<span>{t("재정의")}</span>
 									<SelectorEditor
 										models={models}
 										value={one(overrides[a.name])}
@@ -358,14 +359,14 @@ function Agents() {
 											void set("task.agentModelOverrides", next);
 										}}
 									/>
-									<span>실제 실행</span>
+									<span>{t("실제 실행")}</span>
 									<span>
 										{eff ? (
 											<>
 												<ModelChip model={effParsed.model} /> <EffortChip level={effParsed.level || a.thinking} />
 											</>
 										) : (
-											<span className="muted">세션 모델 상속</span>
+											<span className="muted">{t("세션 모델 상속")}</span>
 										)}
 									</span>
 								</div>
@@ -374,16 +375,16 @@ function Agents() {
 					})}
 				</div>
 				<p className="muted foot">
-					저장 위치: <span className="mono">task.agentModelOverrides</span>, <span className="mono">task.disabledAgents</span>. 커스텀 에이전트는 <span className="mono">~/.omp/agent/agents/*.md</span> 또는 프로젝트의 <span className="mono">.omp/agents/*.md</span>에 둡니다.
+					{t("저장 위치:")} <span className="mono">task.agentModelOverrides</span>, <span className="mono">task.disabledAgents</span>. {t("커스텀 에이전트 파일 위치:")} <span className="mono">~/.omp/agent/agents/*.md</span> {t("또는 프로젝트의")} <span className="mono">.omp/agents/*.md</span>
 				</p>
 			</Section>
-			<Section title="서브에이전트 실행 한도">
+			<Section title={t("서브에이전트 실행 한도")}>
 				<div className="form-grid">
 					{(["task.maxConcurrency", "task.maxRecursionDepth"] as const).map(k => (
 						<NumberField key={k} label={cfg[k]?.description ?? k} value={cfg[k]?.value} onSave={v => set(k, v)} />
 					))}
 					<div className="field">
-						<label>{cfg["task.maxEffort"]?.description ?? "서브에이전트 effort 상한"}</label>
+						<label>{cfg["task.maxEffort"]?.description ?? t("서브에이전트 effort 상한")}</label>
 						<EffortSelect value={cfg["task.maxEffort"]?.value} levels={["minimal", "low", "medium", "high", "xhigh", "max"]} onChange={l => void set("task.maxEffort", l)} />
 					</div>
 				</div>
@@ -444,7 +445,7 @@ function Accounts() {
 		for (const r of usage?.reports ?? []) {
 			const email = r.email ?? r.metadata?.email;
 			const accountId = r.accountId ?? r.limits?.[0]?.scope?.accountId;
-			const acc: Account = { provider: r.provider, label: email ?? accountId ?? "계정", match: email ? { email } : { accountId }, plan: r.metadata?.subscriptionPlan, limits: r.limits ?? [], policy: r.policy };
+			const acc: Account = { provider: r.provider, label: email ?? accountId ?? t("계정"), match: email ? { email } : { accountId }, plan: r.metadata?.subscriptionPlan, limits: r.limits ?? [], policy: r.policy };
 			out.set(r.provider, [...(out.get(r.provider) ?? []), acc]);
 		}
 		for (const list of out.values()) list.sort((a, b) => (b.policy?.priority ?? 0) - (a.policy?.priority ?? 0));
@@ -475,7 +476,7 @@ function Accounts() {
 		const r = await run("util.rpc", { cmd: { type: "login", providerId: pick } });
 		setBusy(false);
 		if (r) {
-			toast("로그인이 완료되었습니다.");
+			toast(t("로그인이 완료되었습니다."));
 			await reload();
 		}
 	};
@@ -483,39 +484,39 @@ function Accounts() {
 	return (
 		<>
 			<Section
-				title="계정과 사용량"
-				hint="같은 제공자에 여러 계정을 등록하면 omp가 사용량을 보고 계정을 고릅니다. 위에 있는 계정일수록 먼저 쓰이고, 예약 비율 아래로 남으면 다음 계정으로 넘어갑니다."
+				title={t("계정과 사용량")}
+				hint={t("같은 제공자에 여러 계정을 등록하면 omp가 사용량을 보고 계정을 고릅니다. 위에 있는 계정일수록 먼저 쓰이고, 예약 비율 아래로 남으면 다음 계정으로 넘어갑니다.")}
 				actions={
 					<button type="button" className="btn" onClick={() => void reload()}>
-						<RefreshCw size={14} /> 새로 고침
+						<RefreshCw size={14} /> {t("새로 고침")}
 					</button>
 				}
 			>
 				{usageError && <div className="banner banner-error">{usageError}</div>}
-				{!usage && !usageError && <div className="empty-note">사용량을 불러오는 중…</div>}
+				{!usage && !usageError && <div className="empty-note">{t("사용량을 불러오는 중…")}</div>}
 				{byProvider.map(([provider, list]) => (
 					<div key={provider} className="provider">
 						<div className="provider-head">
 							<KeyRound size={15} />
 							<b>{providers.find(p => p.id === provider)?.name ?? provider}</b>
-							<span className="muted">계정 {list.length}개</span>
+							<span className="muted">{t("계정 {n}개", { n: list.length })}</span>
 							<span className="grow" />
 							<button
 								type="button"
 								className="btn btn-sm"
 								onClick={() => void run<{ accounts: any[] }>("util.rpc", { cmd: { type: "get_logout_accounts", providerId: provider } }).then(r => r && setManage({ provider, accounts: r.accounts }))}
 							>
-								<LogOut size={13} /> 로그아웃…
+								<LogOut size={13} /> {t("로그아웃…")}
 							</button>
 						</div>
 						{list.map((a, i) => (
 							<div key={a.label} className="account">
 								<div className="account-order">
 									<span className="rank num">{i + 1}</span>
-									<button type="button" className="icon-btn" disabled={i === 0} title="우선순위 올리기" onClick={() => void writePolicies(provider, [...list.slice(0, i - 1), a, list[i - 1], ...list.slice(i + 1)])}>
+									<button type="button" className="icon-btn" disabled={i === 0} title={t("우선순위 올리기")} onClick={() => void writePolicies(provider, [...list.slice(0, i - 1), a, list[i - 1], ...list.slice(i + 1)])}>
 										<ArrowUp size={13} />
 									</button>
-									<button type="button" className="icon-btn" disabled={i === list.length - 1} title="우선순위 내리기" onClick={() => void writePolicies(provider, [...list.slice(0, i), list[i + 1], a, ...list.slice(i + 2)])}>
+									<button type="button" className="icon-btn" disabled={i === list.length - 1} title={t("우선순위 내리기")} onClick={() => void writePolicies(provider, [...list.slice(0, i), list[i + 1], a, ...list.slice(i + 2)])}>
 										<ArrowDown size={13} />
 									</button>
 								</div>
@@ -523,7 +524,7 @@ function Accounts() {
 									<div className="account-title">
 										<b>{a.label}</b>
 										{a.plan && <span className="tag">{a.plan}</span>}
-										{a.policy?.state && <span className={`tag tag-state-${a.policy.state}`}>{STATE_LABEL[a.policy.state] ?? a.policy.state}</span>}
+										{a.policy?.state && <span className={`tag tag-state-${a.policy.state}`}>{STATE_LABEL[a.policy.state] ? t(STATE_LABEL[a.policy.state]) : a.policy.state}</span>}
 									</div>
 									<div className="limits">
 										{a.limits.map((l: any) => {
@@ -537,11 +538,11 @@ function Accounts() {
 												</div>
 											);
 										})}
-										{!a.limits.length && <small className="muted">사용량 정보를 제공하지 않는 계정입니다.</small>}
+										{!a.limits.length && <small className="muted">{t("사용량 정보를 제공하지 않는 계정입니다.")}</small>}
 									</div>
 								</div>
 								<div className="account-reserve">
-									<label htmlFor={`rsv-${provider}-${i}`}>예약 %</label>
+									<label htmlFor={`rsv-${provider}-${i}`}>{t("예약 %")}</label>
 									<input
 										id={`rsv-${provider}-${i}`}
 										className="input input-sm num"
@@ -564,37 +565,37 @@ function Accounts() {
 				{(usage?.accountsWithoutUsage ?? []).length > 0 && (
 					<div className="provider">
 						<div className="provider-head">
-							<b>사용량 정보가 없는 계정</b>
+							<b>{t("사용량 정보가 없는 계정")}</b>
 						</div>
 						<div className="fchips">
 							{usage.accountsWithoutUsage.map((a: any, i: number) => (
 								<span key={i} className="chip">
-									{a.provider} · {a.email ?? (a.type === "api_key" ? "API 키" : a.type)}
+									{a.provider} · {a.email ?? (a.type === "api_key" ? t("API 키") : a.type)}
 								</span>
 							))}
 						</div>
 					</div>
 				)}
 				<p className="muted foot">
-					저장 위치: <span className="mono">auth.accountPolicies</span> (priority · reservePct). 자격 증명은 omp가 관리하며 이 앱은 저장소를 직접 읽지 않습니다.
+					{t("저장 위치:")} <span className="mono">auth.accountPolicies</span> (priority · reservePct). {t("자격 증명은 omp가 관리하며 이 앱은 저장소를 직접 읽지 않습니다.")}
 				</p>
 			</Section>
 
-			<Section title="계정 추가" hint="로그인은 omp가 진행합니다. 브라우저 창이 열리면 인증을 마치세요.">
+			<Section title={t("계정 추가")} hint={t("로그인은 omp가 진행합니다. 브라우저 창이 열리면 인증을 마치세요.")}>
 				<div className="row">
-					<select className="input grow" value={pick} onChange={e => setPick(e.target.value)} aria-label="제공자">
-						<option value="">제공자 선택</option>
+					<select className="input grow" value={pick} onChange={e => setPick(e.target.value)} aria-label={t("제공자")}>
+						<option value="">{t("제공자 선택")}</option>
 						{providers
 							.filter(p => p.available !== false)
 							.map(p => (
 								<option key={p.id} value={p.id}>
 									{p.name}
-									{p.authenticated ? " (로그인됨 — 계정 추가)" : ""}
+									{p.authenticated ? ` (${t("로그인됨 — 계정 추가")})` : ""}
 								</option>
 							))}
 					</select>
 					<button type="button" className="btn btn-primary" disabled={!pick || busy} onClick={() => void login()}>
-						{busy ? "진행 중…" : "로그인"}
+						{busy ? t("진행 중…") : t("로그인")}
 					</button>
 				</div>
 				{util?.uiRequests.map(r => (
@@ -602,9 +603,9 @@ function Accounts() {
 				))}
 			</Section>
 
-			<Section title="계정 선택 정책">
+			<Section title={t("계정 선택 정책")}>
 				<div className="form-grid">
-					<NumberField label={cfg["retry.usageReservePct"]?.description ?? "기본 예약 비율 (%)"} value={cfg["retry.usageReservePct"]?.value} onSave={v => set("retry.usageReservePct", v)} />
+					<NumberField label={cfg["retry.usageReservePct"]?.description ?? t("기본 예약 비율 (%)")} value={cfg["retry.usageReservePct"]?.value} onSave={v => set("retry.usageReservePct", v)} />
 					<EnumField cfg={cfg} k="retry.usageReservePolicy" set={set} />
 					<EnumField cfg={cfg} k="usage.refreshInterval" set={set} />
 					<BoolField cfg={cfg} k="retry.usageAwareFallback" set={set} />
@@ -613,8 +614,8 @@ function Accounts() {
 
 			{manage && (
 				<div className="modal-backdrop">
-					<div className="modal" role="dialog" aria-label="로그아웃">
-						<h3>{manage.provider} 계정 로그아웃</h3>
+					<div className="modal" role="dialog" aria-label={t("로그아웃")}>
+						<h3>{t("{provider} 계정 로그아웃", { provider: manage.provider })}</h3>
 						{manage.accounts.map(a => (
 							<div key={a.credentialId} className="row between">
 								<span>
@@ -626,20 +627,20 @@ function Accounts() {
 									onClick={() =>
 										void run("util.rpc", { cmd: { type: "logout", providerId: manage.provider, credentialId: a.credentialId } }).then(async r => {
 											if (!r) return;
-											toast(`${a.label} 로그아웃했습니다.`);
+											toast(t("{label} 로그아웃했습니다.", { label: a.label }));
 											setManage(undefined);
 											await reload();
 										})
 									}
 								>
-									로그아웃
+									{t("로그아웃")}
 								</button>
 							</div>
 						))}
-						{!manage.accounts.length && <div className="empty-note">로그인된 계정이 없습니다.</div>}
+						{!manage.accounts.length && <div className="empty-note">{t("로그인된 계정이 없습니다.")}</div>}
 						<div className="row end">
 							<button type="button" className="btn" onClick={() => setManage(undefined)}>
-								닫기
+								{t("닫기")}
 							</button>
 						</div>
 					</div>
@@ -689,7 +690,7 @@ function SettingControl({ k, entry, set }: { k: string; entry: Cfg[string]; set:
 		setDraft(type === "array" || type === "record" ? JSON.stringify(entry.value ?? (type === "array" ? [] : {}), null, 2) : String(entry.value ?? ""));
 	}, [entry.value, type]);
 
-	if (entry.redacted) return <span className="muted">숨겨진 값 (omp CLI에서 변경)</span>;
+	if (entry.redacted) return <span className="muted">{t("숨겨진 값 (omp CLI에서 변경)")}</span>;
 	if (type === "boolean") return <input type="checkbox" className="switch" checked={!!entry.value} onChange={e => void set(k, e.target.checked)} />;
 	if (values)
 		return (
@@ -713,11 +714,11 @@ function SettingControl({ k, entry, set }: { k: string; entry: Cfg[string]; set:
 							try {
 								void set(k, JSON.parse(draft));
 							} catch {
-								toast("JSON 형식이 올바르지 않습니다.", "error");
+								toast(t("JSON 형식이 올바르지 않습니다."), "error");
 							}
 						}}
 					>
-						저장
+						{t("저장")}
 					</button>
 				)}
 			</div>
@@ -770,14 +771,14 @@ function OmpSettings() {
 			<div className="settings-search">
 				<label className="search">
 					<Search size={14} />
-					<input value={q} onChange={e => setQ(e.target.value)} placeholder={`omp 설정 ${total}개에서 검색 (이름 · 설명 · 값)`} />
+					<input value={q} onChange={e => setQ(e.target.value)} placeholder={t("omp 설정 {n}개에서 검색 (이름 · 설명 · 값)", { n: total })} />
 				</label>
 				<div className="chips">
 					<button type="button" className={`fchip ${onlyModified ? "" : "on"}`} onClick={() => setOnlyModified(false)}>
-						전체 {total}
+						{t("전체 {n}", { n: total })}
 					</button>
 					<button type="button" className={`fchip ${onlyModified ? "on" : ""}`} onClick={() => setOnlyModified(true)}>
-						내가 바꾼 설정 {modified}
+						{t("내가 바꾼 설정 {n}", { n: modified })}
 					</button>
 				</div>
 			</div>
@@ -787,8 +788,8 @@ function OmpSettings() {
 					<section className="card" key={g}>
 						<button type="button" className="sect-toggle" aria-expanded={shown} onClick={() => setOpen(o => ({ ...o, [g]: !o[g] }))}>
 							{shown ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
-							<h3>{SECTION_LABEL[g] ?? g}</h3>
-							<small>{keys.length}개</small>
+							<h3>{SECTION_LABEL[g] != null ? t(SECTION_LABEL[g]) : g}</h3>
+							<small>{t("{n}개", { n: keys.length })}</small>
 						</button>
 						{shown &&
 							keys.map(k => (
@@ -796,13 +797,13 @@ function OmpSettings() {
 									<div className="setting-text">
 										<b>
 											{cfg[k].description || k}
-											{cfg[k].modified && <span className="mod-dot" title="기본값에서 바꾼 설정" />}
+											{cfg[k].modified && <span className="mod-dot" title={t("기본값에서 바꾼 설정")} />}
 										</b>
 										<small className="mono">{k}</small>
 									</div>
 									<div className="setting-control">
 										<SettingControl k={k} entry={cfg[k]} set={set} />
-										<button type="button" className="icon-btn" title="기본값으로 되돌리기" onClick={() => void reset(k)}>
+										<button type="button" className="icon-btn" title={t("기본값으로 되돌리기")} onClick={() => void reset(k)}>
 											<RotateCcw size={13} />
 										</button>
 									</div>
@@ -811,7 +812,7 @@ function OmpSettings() {
 					</section>
 				);
 			})}
-			{!groups.length && <div className="empty-note">일치하는 설정이 없습니다.</div>}
+			{!groups.length && <div className="empty-note">{t("일치하는 설정이 없습니다.")}</div>}
 		</>
 	);
 }
@@ -828,80 +829,80 @@ function Remote() {
 	}, [loadHosts]);
 	return (
 		<>
-			<Section title="Remote Control" hint="같은 네트워크의 다른 기기(휴대폰·노트북) 브라우저에서 이 PC의 세션을 보고 제어합니다.">
+			<Section title="Remote Control" hint={t("같은 네트워크의 다른 기기(휴대폰·노트북) 브라우저에서 이 PC의 세션을 보고 제어합니다.")}>
 				<label className="switch-row">
 					<span>
-						<b>원격 접속 허용</b>
-						<small>켜면 이 PC가 로컬 네트워크에 포트를 엽니다. 꺼져 있을 때는 이 PC에서만 접속할 수 있습니다.</small>
+						<b>{t("원격 접속 허용")}</b>
+						<small>{t("켜면 이 PC가 로컬 네트워크에 포트를 엽니다. 꺼져 있을 때는 이 PC에서만 접속할 수 있습니다.")}</small>
 					</span>
 					<input type="checkbox" className="switch" checked={!!remote?.enabled} onChange={e => apply(e.target.checked ? "remote.enable" : "remote.disable")} />
 				</label>
 				{remote?.enabled && (
 					<>
-						<div className="banner banner-warn">암호화되지 않은 HTTP 연결입니다. 신뢰하는 네트워크나 VPN(Tailscale 등)에서만 사용하세요.</div>
+						<div className="banner banner-warn">{t("암호화되지 않은 HTTP 연결입니다. 신뢰하는 네트워크나 VPN(Tailscale 등)에서만 사용하세요.")}</div>
 						<div className="remote-box">
-							{remote.qr && <img src={remote.qr} alt="접속 주소 QR 코드" width={160} height={160} />}
+							{remote.qr && <img src={remote.qr} alt={t("접속 주소 QR 코드")} width={160} height={160} />}
 							<div className="col grow">
 								<div className="field">
-									<label>접속 주소</label>
+									<label>{t("접속 주소")}</label>
 									{remote.urls.map(u => (
 										<code key={u} className="url">
 											{u}
 										</code>
 									))}
-									{!remote.urls.length && <span className="muted">네트워크 주소를 찾지 못했습니다.</span>}
+									{!remote.urls.length && <span className="muted">{t("네트워크 주소를 찾지 못했습니다.")}</span>}
 								</div>
 								<div className="field">
-									<label>페어링 코드</label>
+									<label>{t("페어링 코드")}</label>
 									<div className="row">
 										<span className="pair-code num">{remote.code}</span>
 										<button type="button" className="btn btn-sm" onClick={() => apply("remote.newCode")}>
-											<RefreshCw size={13} /> 새 코드
+											<RefreshCw size={13} /> {t("새 코드")}
 										</button>
 									</div>
-									<small className="muted">코드는 한 번 쓰면 바뀌고, 5번 틀리면 자동으로 교체됩니다.</small>
+									<small className="muted">{t("코드는 한 번 쓰면 바뀌고, 5번 틀리면 자동으로 교체됩니다.")}</small>
 								</div>
 							</div>
 						</div>
 					</>
 				)}
-				<h4>연결된 기기</h4>
+				<h4>{t("연결된 기기")}</h4>
 				{(remote?.devices ?? []).map(d => (
 					<div key={d.id} className="row between device">
 						<span className="status-cell">
 							<StatusDot status={d.online ? "running" : "exited"} />
 							<b>{d.name}</b>
 							<small className="muted">
-								{d.online ? "접속 중" : `마지막 접속 ${ago(d.lastSeen)}`} · 등록 {ago(d.pairedAt)}
+								{d.online ? t("접속 중") : t("마지막 접속 {when}", { when: ago(d.lastSeen) })} · {t("등록 {when}", { when: ago(d.pairedAt) })}
 							</small>
 						</span>
 						<button type="button" className="btn btn-sm btn-danger" onClick={() => apply("remote.revoke", { deviceId: d.id })}>
-							연결 해제
+							{t("연결 해제")}
 						</button>
 					</div>
 				))}
-				{!remote?.devices.length && <div className="empty-note">등록된 기기가 없습니다.</div>}
-				<p className="muted foot">원격 기기는 대화 보기·메시지 전송·승인·중지만 할 수 있습니다. 설정 변경, 계정 관리, 폴더 탐색은 이 PC에서만 가능합니다.</p>
+				{!remote?.devices.length && <div className="empty-note">{t("등록된 기기가 없습니다.")}</div>}
+				<p className="muted foot">{t("원격 기기는 대화 보기·메시지 전송·승인·중지만 할 수 있습니다. 설정 변경, 계정 관리, 폴더 탐색은 이 PC에서만 가능합니다.")}</p>
 			</Section>
 
 			<PhoneApp remoteEnabled={!!remote?.enabled} code={remote?.code} />
 
 			<Section
-				title="터미널에서 실행 중인 omp"
-				hint="omp TUI에서 /collab 을 실행했거나 collab.autoStart가 켜진 세션입니다. 링크를 열면 omp의 웹 클라이언트로 접속합니다."
+				title={t("터미널에서 실행 중인 omp")}
+				hint={t("omp TUI에서 /collab 을 실행했거나 collab.autoStart가 켜진 세션입니다. 링크를 열면 omp의 웹 클라이언트로 접속합니다.")}
 				actions={
 					<button type="button" className="btn" onClick={loadHosts}>
-						<RefreshCw size={14} /> 새로 고침
+						<RefreshCw size={14} /> {t("새로 고침")}
 					</button>
 				}
 			>
-				{hosts?.error && <div className="banner banner-warn">목록을 가져오지 못했습니다: {hosts.error}</div>}
+				{hosts?.error && <div className="banner banner-warn">{t("목록을 가져오지 못했습니다: {error}", { error: hosts.error })}</div>}
 				{(hosts?.hosts ?? []).map(h => (
 					<div key={h.instanceId} className="row between device">
 						<span className="col">
 							<span className="status-cell">
 								<StatusDot status={h.busy ? "running" : "ready"} />
-								<b>{h.sessionName ?? "이름 없는 세션"}</b>
+								<b>{h.sessionName ?? t("이름 없는 세션")}</b>
 								{h.model && <ModelChip model={`${h.model.provider}/${h.model.id}`} />}
 							</span>
 							<small className="mono muted">
@@ -913,11 +914,11 @@ function Remote() {
 							className="btn btn-sm"
 							onClick={() => void run<{ url: string }>("collab.link", { hostId: h.instanceId }).then(r => r?.url && window.open(r.url, "_blank", "noopener"))}
 						>
-							<ExternalLink size={13} /> 접속 링크 열기
+							<ExternalLink size={13} /> {t("접속 링크 열기")}
 						</button>
 					</div>
 				))}
-				{hosts && !hosts.hosts.length && !hosts.error && <div className="empty-note">Collab을 호스팅 중인 omp가 없습니다.</div>}
+				{hosts && !hosts.hosts.length && !hosts.error && <div className="empty-note">{t("Collab을 호스팅 중인 omp가 없습니다.")}</div>}
 			</Section>
 		</>
 	);
@@ -941,22 +942,22 @@ const TABS = [
 export function Settings({ tab }: { tab: string }) {
 	const found = useApp(s => s.hello?.omp.found);
 	const role = useApp(s => s.hello?.role);
-	const tabs = TABS.filter(t => (role === "local" ? t.scope !== "remote" : t.scope === "device" || t.scope === "remote"));
-	const current = tabs.find(t => t.id === tab) ?? tabs[0];
+	const tabs = TABS.filter(x => (role === "local" ? x.scope !== "remote" : x.scope === "device" || x.scope === "remote"));
+	const current = tabs.find(x => x.id === tab) ?? tabs[0];
 	const needsOmp = current.scope === "omp";
 	return (
 		<div className="settings">
 			<nav className="settings-nav">
-				<h2>설정</h2>
-				{tabs.map(t => (
-					<button type="button" key={t.id} className={`nav-item ${t.id === current.id ? "active" : ""}`} onClick={() => setState({ view: { kind: "settings", tab: t.id } })}>
-						<t.icon size={15} /> {t.label}
+				<h2>{t("설정")}</h2>
+				{tabs.map(x => (
+					<button type="button" key={x.id} className={`nav-item ${x.id === current.id ? "active" : ""}`} onClick={() => setState({ view: { kind: "settings", tab: x.id } })}>
+						<x.icon size={15} /> {t(x.label)}
 					</button>
 				))}
 			</nav>
 			<div className="settings-body">
 				<div className="settings-inner">
-					{needsOmp && !found ? <div className="banner banner-warn">omp가 연결되어 있지 않아 이 화면을 표시할 수 없습니다. 일반 탭에서 경로를 지정하거나 데모 모드를 켜세요.</div> : <current.view key={current.id} />}
+					{needsOmp && !found ? <div className="banner banner-warn">{t("omp가 연결되어 있지 않아 이 화면을 표시할 수 없습니다. 일반 탭에서 경로를 지정하거나 데모 모드를 켜세요.")}</div> : <current.view key={current.id} />}
 				</div>
 			</div>
 		</div>

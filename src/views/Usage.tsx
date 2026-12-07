@@ -3,16 +3,19 @@ import { Gauge, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Meter } from "../components/common";
 import { cost, tokens, until } from "../lib/format";
+import { locale, t } from "../lib/i18n";
 import { call, setState, useApp } from "../store";
 
 interface Row {
 	provider: string;
-	label: string;
+	/** Undefined when the provider gave nothing to tell the account by. */
+	label?: string;
 	plan?: string;
 	state?: string;
 	limits: any[];
 }
 
+// Korean source text; rendered through t().
 const STATE_LABEL: Record<string, string> = { eligible: "사용 가능", "inside-reserve": "예약분 진입", exhausted: "소진", unknown: "알 수 없음" };
 
 function amountText(a: any): string {
@@ -51,7 +54,7 @@ export function Usage() {
 	const groups = useMemo(() => {
 		const out = new Map<string, Row[]>();
 		for (const r of usage?.reports ?? []) {
-			const label = r.email ?? r.metadata?.email ?? r.accountId ?? r.limits?.[0]?.scope?.accountId ?? "계정";
+			const label: string | undefined = r.email ?? r.metadata?.email ?? r.accountId ?? r.limits?.[0]?.scope?.accountId;
 			out.set(r.provider, [...(out.get(r.provider) ?? []), { provider: r.provider, label, plan: r.metadata?.subscriptionPlan, state: r.policy?.state, limits: r.limits ?? [] }]);
 		}
 		return [...out.entries()];
@@ -73,12 +76,12 @@ export function Usage() {
 		<div className="page">
 			<div className="page-head">
 				<h2>
-					<Gauge size={18} /> 사용량
+					<Gauge size={18} /> {t("사용량")}
 				</h2>
 				<span className="grow" />
-				{at && <small className="muted">{new Date(at).toLocaleTimeString()} 기준</small>}
+				{at && <small className="muted">{t("{time} 기준", { time: new Date(at).toLocaleTimeString(locale()) })}</small>}
 				<button type="button" className="btn btn-sm" disabled={loading} onClick={() => void reload()}>
-					<RefreshCw size={13} className={loading ? "spin" : ""} /> 새로 고침
+					<RefreshCw size={13} className={loading ? "spin" : ""} /> {t("새로 고침")}
 				</button>
 			</div>
 
@@ -86,21 +89,21 @@ export function Usage() {
 				<section className="card">
 					<div className="card-head">
 						<div>
-							<h3>이 앱에서 연 세션</h3>
-							<p className="muted">지금 실행 중인 세션 {session.count}개의 합계입니다.</p>
+							<h3>{t("이 앱에서 연 세션")}</h3>
+							<p className="muted">{t("지금 실행 중인 세션 {n}개의 합계입니다.", { n: session.count })}</p>
 						</div>
 					</div>
 					<div className="stat-grid num">
 						<div>
-							<small>입력 토큰</small>
+							<small>{t("입력 토큰")}</small>
 							<b>{tokens(session.input)}</b>
 						</div>
 						<div>
-							<small>출력 토큰</small>
+							<small>{t("출력 토큰")}</small>
 							<b>{tokens(session.output)}</b>
 						</div>
 						<div>
-							<small>비용</small>
+							<small>{t("비용")}</small>
 							<b>{cost(session.cost)}</b>
 						</div>
 					</div>
@@ -108,23 +111,23 @@ export function Usage() {
 			)}
 
 			{error && <div className="banner banner-error">{error}</div>}
-			{!usage && !error && <div className="empty-note">사용량을 불러오는 중…</div>}
-			{usage && !groups.length && !without.length && <div className="empty-note">로그인된 계정이 없습니다. 설정 › 계정에서 로그인하세요.</div>}
+			{!usage && !error && <div className="empty-note">{t("사용량을 불러오는 중…")}</div>}
+			{usage && !groups.length && !without.length && <div className="empty-note">{t("로그인된 계정이 없습니다. 설정 › 계정에서 로그인하세요.")}</div>}
 
 			{groups.map(([provider, rows]) => (
 				<section key={provider} className="card">
 					<div className="card-head">
 						<div>
 							<h3>{provider}</h3>
-							<p className="muted">계정 {rows.length}개</p>
+							<p className="muted">{t("계정 {n}개", { n: rows.length })}</p>
 						</div>
 					</div>
 					{rows.map(a => (
-						<div key={a.label} className="usage-account">
+						<div key={a.label ?? ""} className="usage-account">
 							<div className="account-title">
-								<b>{a.label}</b>
+								<b>{a.label ?? t("계정")}</b>
 								{a.plan && <span className="tag">{a.plan}</span>}
-								{a.state && <span className={`tag tag-state-${a.state}`}>{STATE_LABEL[a.state] ?? a.state}</span>}
+								{a.state && <span className={`tag tag-state-${a.state}`}>{STATE_LABEL[a.state] ? t(STATE_LABEL[a.state]) : a.state}</span>}
 							</div>
 							{a.limits.map((l: any) => {
 								const used = Math.min(1, Math.max(0, l.amount?.usedFraction ?? (l.amount?.limit ? l.amount.used / l.amount.limit : 0)));
@@ -133,14 +136,14 @@ export function Usage() {
 									<div key={l.id} className="usage-limit">
 										<span className="usage-name">{l.window?.label ?? l.label}</span>
 										<Meter value={used * 100} />
-										<b className={`num usage-left ${left <= 10 ? "bad" : left <= 30 ? "warn" : ""}`}>{left}% 남음</b>
+										<b className={`num usage-left ${left <= 10 ? "bad" : left <= 30 ? "warn" : ""}`}>{t("{n}% 남음", { n: left })}</b>
 										<small className="muted num">
 											{[amountText(l.amount), until(l.window?.resetsAt)].filter(Boolean).join(" · ")}
 										</small>
 									</div>
 								);
 							})}
-							{!a.limits.length && <small className="muted">사용량 정보를 제공하지 않는 계정입니다.</small>}
+							{!a.limits.length && <small className="muted">{t("사용량 정보를 제공하지 않는 계정입니다.")}</small>}
 						</div>
 					))}
 				</section>
@@ -150,8 +153,8 @@ export function Usage() {
 				<section className="card">
 					<div className="card-head">
 						<div>
-							<h3>사용량을 알 수 없는 계정</h3>
-							<p className="muted">API 키처럼 제공자가 남은 양을 알려 주지 않는 계정입니다.</p>
+							<h3>{t("사용량을 알 수 없는 계정")}</h3>
+							<p className="muted">{t("API 키처럼 제공자가 남은 양을 알려 주지 않는 계정입니다.")}</p>
 						</div>
 					</div>
 					<div className="row" style={{ flexWrap: "wrap" }}>
@@ -167,11 +170,10 @@ export function Usage() {
 
 			{local && (
 				<p className="muted">
-					계정 추가, 우선순위와 예약 비율은{" "}
+					{t("계정 추가, 우선순위와 예약 비율 변경:")}{" "}
 					<button type="button" className="link" onClick={() => setState({ view: { kind: "settings", tab: "accounts" } })}>
-						설정 › 계정
+						{t("설정 › 계정")}
 					</button>
-					에서 바꿉니다.
 				</p>
 			)}
 		</div>

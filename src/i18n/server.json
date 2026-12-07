@@ -1,0 +1,257 @@
+{
+	"이 PC": {
+		"en": "This PC",
+		"ja": "この PC",
+		"zh": "此电脑"
+	},
+	"omp 실행 파일을 찾지 못했습니다. 설정 › 일반에서 경로를 지정하거나 데모 모드를 켜세요.": {
+		"en": "Couldn't find the omp executable. Set its path under Settings › General, or turn on demo mode.",
+		"ja": "omp の実行ファイルが見つかりません。「設定 › 一般」でパスを指定するか、デモモードをオンにしてください。",
+		"zh": "找不到 omp 可执行文件。请在“设置 › 常规”中指定路径，或开启演示模式。"
+	},
+	"omp 실행 파일을 찾지 못했습니다.": {
+		"en": "Couldn't find the omp executable.",
+		"ja": "omp の実行ファイルが見つかりません。",
+		"zh": "找不到 omp 可执行文件。"
+	},
+	"세션을 찾을 수 없습니다.": {
+		"en": "Session not found.",
+		"ja": "セッションが見つかりません。",
+		"zh": "找不到会话。"
+	},
+	"프로젝트 폴더 밖의 파일입니다.": {
+		"en": "That file is outside the project folder.",
+		"ja": "プロジェクトフォルダの外にあるファイルです。",
+		"zh": "该文件位于项目文件夹之外。"
+	},
+	"인증이 필요합니다.": {
+		"en": "Authentication required.",
+		"ja": "認証が必要です。",
+		"zh": "需要身份验证。"
+	},
+	"파일이 아닙니다.": {
+		"en": "Not a file.",
+		"ja": "ファイルではありません。",
+		"zh": "不是文件。"
+	},
+	"파일이 없습니다.": {
+		"en": "File not found.",
+		"ja": "ファイルがありません。",
+		"zh": "文件不存在。"
+	},
+	"파일이 너무 큽니다 (100MB 초과).": {
+		"en": "The file is too large (over 100 MB).",
+		"ja": "ファイルが大きすぎます（100MB 超）。",
+		"zh": "文件过大（超过 100MB）。"
+	},
+	"파일이 너무 큽니다 (2MB 초과).": {
+		"en": "The file is too large (over 2 MB).",
+		"ja": "ファイルが大きすぎます（2MB 超）。",
+		"zh": "文件过大（超过 2MB）。"
+	},
+	"파일을 저장하지 못했습니다.": {
+		"en": "Couldn't save the file.",
+		"ja": "ファイルを保存できませんでした。",
+		"zh": "无法保存文件。"
+	},
+	"알 수 없는 요청입니다.": {
+		"en": "Unknown request.",
+		"ja": "不明なリクエストです。",
+		"zh": "未知请求。"
+	},
+	"페어링 코드가 올바르지 않습니다.": {
+		"en": "Incorrect pairing code.",
+		"ja": "ペアリングコードが正しくありません。",
+		"zh": "配对码不正确。"
+	},
+	"링크가 만료되었거나 올바르지 않습니다. PC의 설정 › 리모트에서 QR 코드를 다시 만드세요.": {
+		"en": "This link has expired or is invalid. Create a new QR code under Settings › Remote on the PC.",
+		"ja": "リンクの有効期限が切れているか、正しくありません。PC の「設定 › リモート」で QR コードを作り直してください。",
+		"zh": "链接已过期或无效。请在电脑的“设置 › 远程”中重新生成二维码。"
+	},
+	"이 링크의 내려받기 횟수를 모두 썼습니다. QR 코드를 다시 만드세요.": {
+		"en": "This link has no downloads left. Create a new QR code.",
+		"ja": "このリンクのダウンロード回数を使い切りました。QR コードを作り直してください。",
+		"zh": "此链接的下载次数已用完。请重新生成二维码。"
+	},
+	"앱 파일이 없습니다.": {
+		"en": "The app file is missing.",
+		"ja": "アプリのファイルがありません。",
+		"zh": "没有应用文件。"
+	},
+	"UI가 빌드되지 않았습니다. npm run build 를 실행하세요.": {
+		"en": "The UI has not been built. Run npm run build.",
+		"ja": "UI がビルドされていません。npm run build を実行してください。",
+		"zh": "UI 尚未构建。请运行 npm run build。"
+	},
+	"원격 기기에서는 사용할 수 없는 기능입니다.": {
+		"en": "This feature isn't available on remote devices.",
+		"ja": "リモートデバイスでは使用できない機能です。",
+		"zh": "此功能无法在远程设备上使用。"
+	},
+	"원격 기기에서는 사용할 수 없는 명령입니다.": {
+		"en": "This command isn't available on remote devices.",
+		"ja": "リモートデバイスでは使用できないコマンドです。",
+		"zh": "此命令无法在远程设备上使用。"
+	},
+	"세션 폴더 밖의 파일은 열 수 없습니다.": {
+		"en": "Files outside the sessions folder can't be opened.",
+		"ja": "セッションフォルダの外にあるファイルは開けません。",
+		"zh": "无法打开会话文件夹之外的文件。"
+	},
+	"세션 소스를 찾을 수 없습니다.": {
+		"en": "Session source not found.",
+		"ja": "セッションソースが見つかりません。",
+		"zh": "找不到会话来源。"
+	},
+	"원격 기기에서는 최근 프로젝트에서만 새 세션을 시작할 수 있습니다.": {
+		"en": "Remote devices can only start new sessions in recent projects.",
+		"ja": "リモートデバイスでは、最近のプロジェクトでのみ新しいセッションを開始できます。",
+		"zh": "远程设备只能在最近的项目中开始新会话。"
+	},
+	"먼저 ‘원격 접속 허용’을 켜세요. 휴대폰이 이 PC에 닿을 수 있어야 내려받을 수 있습니다.": {
+		"en": "Turn on “Allow remote access” first. The phone has to be able to reach this PC to download.",
+		"ja": "先に「リモート接続を許可」をオンにしてください。スマートフォンがこの PC に到達できないとダウンロードできません。",
+		"zh": "请先开启“允许远程访问”。手机必须能访问此电脑才能下载。"
+	},
+	"omp를 시작하지 못했습니다.": {
+		"en": "Couldn't start omp.",
+		"ja": "omp を起動できませんでした。",
+		"zh": "无法启动 omp。"
+	},
+	"omp 시작 시간 초과": {
+		"en": "omp took too long to start",
+		"ja": "omp の起動がタイムアウトしました",
+		"zh": "omp 启动超时"
+	},
+	"omp 프로세스가 종료되었습니다.": {
+		"en": "The omp process has exited.",
+		"ja": "omp プロセスが終了しました。",
+		"zh": "omp 进程已退出。"
+	},
+	"omp 오류": {
+		"en": "omp error",
+		"ja": "omp エラー",
+		"zh": "omp 错误"
+	},
+	"omp 프로세스가 실행 중이 아닙니다.": {
+		"en": "The omp process isn't running.",
+		"ja": "omp プロセスが実行されていません。",
+		"zh": "omp 进程未在运行。"
+	},
+	"mcpServers 형식이 올바르지 않습니다.": {
+		"en": "mcpServers has an invalid format.",
+		"ja": "mcpServers の形式が正しくありません。",
+		"zh": "mcpServers 格式不正确。"
+	},
+	"위임된 다단계 작업을 처리하는 범용 서브에이전트": {
+		"en": "General-purpose subagent for delegated multi-step tasks",
+		"ja": "委任された複数ステップの作業をこなす汎用サブエージェント",
+		"zh": "处理委派的多步骤任务的通用子代理"
+	},
+	"코드베이스를 빠르게 탐색해 압축된 컨텍스트를 돌려주는 읽기 전용 에이전트": {
+		"en": "Read-only agent that quickly explores the codebase and returns condensed context",
+		"ja": "コードベースをすばやく調べ、要約したコンテキストを返す読み取り専用エージェント",
+		"zh": "快速探索代码库并返回精简上下文的只读代理"
+	},
+	"품질·보안 관점의 코드 리뷰 전문 에이전트": {
+		"en": "Code review agent focused on quality and security",
+		"ja": "品質とセキュリティの観点でコードレビューを行う専門エージェント",
+		"zh": "从质量与安全角度进行代码审查的专门代理"
+	},
+	"근거 기반 취약점 탐색을 하는 읽기 전용 보안 에이전트": {
+		"en": "Read-only security agent for evidence-based vulnerability hunting",
+		"ja": "根拠に基づいて脆弱性を探す読み取り専用のセキュリティエージェント",
+		"zh": "基于证据查找漏洞的只读安全代理"
+	},
+	"기계적인 수정·데이터 수집 전용 저추론 에이전트": {
+		"en": "Low-reasoning agent for mechanical edits and data gathering",
+		"ja": "機械的な修正やデータ収集に特化した低推論エージェント",
+		"zh": "专用于机械性修改和数据收集的低推理代理"
+	},
+	"mock-omp (데모)": {
+		"en": "mock-omp (demo)",
+		"ja": "mock-omp（デモ）",
+		"zh": "mock-omp（演示）"
+	},
+	"이 배포판에서 omp를 찾지 못해 세션을 읽기만 할 수 있습니다.": {
+		"en": "omp wasn't found in this distro, so its sessions are read-only.",
+		"ja": "このディストリビューションに omp が見つからないため、セッションは閲覧のみ可能です。",
+		"zh": "在此发行版中找不到 omp，因此会话只能查看。"
+	},
+	"sessions 폴더가 없습니다.": {
+		"en": "There is no sessions folder.",
+		"ja": "sessions フォルダがありません。",
+		"zh": "没有 sessions 文件夹。"
+	},
+	"메인 세션 모델": {
+		"en": "Main session model",
+		"ja": "メインセッションのモデル",
+		"zh": "主会话模型"
+	},
+	"가볍고 빠른 작업, scout·sonic 에이전트": {
+		"en": "Light, fast tasks; scout and sonic agents",
+		"ja": "軽くて速い作業、scout・sonic エージェント",
+		"zh": "轻量快速的任务，scout、sonic 代理"
+	},
+	"깊은 추론, reviewer 에이전트": {
+		"en": "Deep reasoning; reviewer agent",
+		"ja": "深い推論、reviewer エージェント",
+		"zh": "深度推理，reviewer 代理"
+	},
+	"플랜 모드": {
+		"en": "Plan mode",
+		"ja": "プランモード",
+		"zh": "计划模式"
+	},
+	"task 서브에이전트 (비우면 세션 모델 상속)": {
+		"en": "task subagent (inherits the session model if empty)",
+		"ja": "task サブエージェント（空欄ならセッションのモデルを継承）",
+		"zh": "task 子代理（留空则继承会话模型）"
+	},
+	"커밋 메시지 작성": {
+		"en": "Writing commit messages",
+		"ja": "コミットメッセージの作成",
+		"zh": "编写提交信息"
+	},
+	"이미지 분석": {
+		"en": "Image analysis",
+		"ja": "画像の分析",
+		"zh": "图像分析"
+	},
+	"어드바이저 리뷰": {
+		"en": "Advisor review",
+		"ja": "アドバイザーレビュー",
+		"zh": "顾问审查"
+	},
+	"제목 생성 등 백그라운드 작업": {
+		"en": "Background tasks such as generating titles",
+		"ja": "タイトル生成などのバックグラウンド作業",
+		"zh": "生成标题等后台任务"
+	},
+	"메모리 정리": {
+		"en": "Memory consolidation",
+		"ja": "メモリの整理",
+		"zh": "记忆整理"
+	},
+	"백그라운드 작업 위젯": {
+		"en": "Background job widgets",
+		"ja": "バックグラウンドジョブのウィジェット",
+		"zh": "后台任务小组件"
+	},
+	"이미지 생성": {
+		"en": "Image generation",
+		"ja": "画像生成",
+		"zh": "图像生成"
+	},
+	"검색 기반 답변": {
+		"en": "Search-grounded answers",
+		"ja": "検索に基づく回答",
+		"zh": "基于搜索的回答"
+	},
+	"판정": {
+		"en": "Judging",
+		"ja": "判定",
+		"zh": "判定"
+	}
+}

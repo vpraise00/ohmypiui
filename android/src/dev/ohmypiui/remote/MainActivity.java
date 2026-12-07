@@ -2,6 +2,7 @@ package dev.ohmypiui.remote;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.app.DownloadManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -15,11 +16,13 @@ import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.webkit.JavascriptInterface;
+import android.webkit.MimeTypeMap;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -29,6 +32,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 
 import org.json.JSONObject;
 
@@ -215,6 +219,43 @@ public class MainActivity extends Activity {
 				request.deny();
 			}
 		});
+
+		// A file the PC sends as an attachment (a file the agent made): saved to Downloads.
+		web.setDownloadListener((url, userAgent, disposition, mime, length) -> download(url));
+	}
+
+	/**
+	 * Only files of the connected PC. The device token travels in a header rather than in the
+	 * address the system download list keeps.
+	 */
+	private void download(String url) {
+		Uri uri = Uri.parse(url);
+		if (server == null || !server.equals(originOf(uri))) return;
+		String name = uri.getQueryParameter("path");
+		if (name == null || name.isEmpty()) name = uri.getLastPathSegment();
+		if (name == null) name = "file";
+		name = name.substring(Math.max(name.lastIndexOf('/'), name.lastIndexOf('\\')) + 1).replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_");
+		if (name.isEmpty() || name.startsWith(".")) name = "file" + name;
+		try {
+			Uri.Builder clean = uri.buildUpon().clearQuery();
+			String token = null;
+			for (String key : uri.getQueryParameterNames()) {
+				if ("token".equals(key)) token = uri.getQueryParameter(key);
+				else clean.appendQueryParameter(key, uri.getQueryParameter(key));
+			}
+			DownloadManager.Request request = new DownloadManager.Request(clean.build());
+			if (token != null) request.addRequestHeader("x-ompui-token", token);
+			int dot = name.lastIndexOf('.');
+			String type = dot < 0 ? null : MimeTypeMap.getSingleton().getMimeTypeFromExtension(name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT));
+			if (type != null) request.setMimeType(type);
+			request.setTitle(name);
+			request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+			request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name);
+			getSystemService(DownloadManager.class).enqueue(request);
+			Toast.makeText(this, getString(R.string.download_started, name), Toast.LENGTH_SHORT).show();
+		} catch (RuntimeException e) {
+			Toast.makeText(this, R.string.download_failed, Toast.LENGTH_LONG).show();
+		}
 	}
 
 	/** Hands the bridge key to the top-level page. Sandboxed child frames cannot read it. */

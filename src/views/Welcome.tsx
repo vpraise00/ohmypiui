@@ -2,6 +2,7 @@ import { Folder, FolderOpen } from "lucide-react";
 import { useMemo, useState } from "react";
 import { BrandMark, FolderPicker } from "../components/common";
 import { baseName, shortPath } from "../lib/format";
+import { t } from "../lib/i18n";
 import { run, setState, startSession, useApp } from "../store";
 
 export function Welcome() {
@@ -31,39 +32,39 @@ export function Welcome() {
 		<div className="welcome">
 			<div className="welcome-inner">
 				<h1>
-					<BrandMark big /> 새 세션
+					<BrandMark big /> {t("새 세션")}
 				</h1>
-				<p className="muted">프로젝트 폴더를 고르면 그 폴더에서 omp 세션을 시작합니다.</p>
+				<p className="muted">{t("프로젝트 폴더를 고르면 그 폴더에서 omp 세션을 시작합니다.")}</p>
 
 				{omp && !omp.found && (
 					<div className="banner banner-warn col">
-						<b>omp 실행 파일을 찾지 못했습니다.</b>
+						<b>{t("omp 실행 파일을 찾지 못했습니다.")}</b>
 						<span>
-							PowerShell에서 <code>irm https://omp.sh/install.ps1 | iex</code> 로 설치하거나, 설정 › 일반에서 경로를 지정하세요. 설치 없이 화면만 보려면 데모 모드를 켤 수 있습니다.
+							{t("PowerShell에서 다음 명령으로 설치하세요:")} <code>irm https://omp.sh/install.ps1 | iex</code> {t("또는 설정 › 일반에서 경로를 지정하세요. 설치 없이 화면만 보려면 데모 모드를 켤 수 있습니다.")}
 						</span>
 						{!remote && (
 							<div className="row">
 								<button type="button" className="btn" onClick={() => setState({ view: { kind: "settings", tab: "general" } })}>
-									설정 열기
+									{t("설정 열기")}
 								</button>
 								<button type="button" className="btn btn-primary" onClick={() => void run("app.config.set", { patch: { demo: true } })}>
-									데모 모드 켜기
+									{t("데모 모드 켜기")}
 								</button>
 							</div>
 						)}
 					</div>
 				)}
-				{omp?.demo && <div className="banner">데모 모드입니다. 응답은 내장 모의 omp가 만들며 실제 모델은 호출되지 않습니다.</div>}
+				{omp?.demo && <div className="banner">{t("데모 모드입니다. 응답은 내장 모의 omp가 만들며 실제 모델은 호출되지 않습니다.")}</div>}
 
 				{!remote && (
 					<button type="button" className="btn btn-primary btn-lg" disabled={!omp?.found} onClick={() => void pick()}>
-						<FolderOpen size={17} /> 폴더 선택…
+						<FolderOpen size={17} /> {t("폴더 선택…")}
 					</button>
 				)}
 
 				{projects.length > 0 && (
 					<>
-						<h4>최근 프로젝트</h4>
+						<h4>{t("최근 프로젝트")}</h4>
 						<div className="project-grid">
 							{projects.map(p => (
 								<button type="button" key={`${p.env ?? ""}|${p.cwd}`} className="project-card" disabled={!omp?.found && !p.env} onClick={() => void startSession(p.cwd, p.env)} title={p.cwd}>

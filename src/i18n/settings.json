@@ -1,0 +1,777 @@
+{
+	"저장했습니다.": {
+		"en": "Saved.",
+		"ja": "保存しました。",
+		"zh": "已保存。"
+	},
+	"불러오는 중…": {
+		"en": "Loading…",
+		"ja": "読み込み中…",
+		"zh": "正在加载…"
+	},
+	"omp 연결": {
+		"en": "omp connection",
+		"ja": "omp 接続",
+		"zh": "omp 连接"
+	},
+	"OhmyPiUI는 omp를 자식 프로세스(RPC 모드)로 실행합니다.": {
+		"en": "OhmyPiUI runs omp as a child process (RPC mode).",
+		"ja": "OhmyPiUI は omp を子プロセス(RPC モード)として実行します。",
+		"zh": "OhmyPiUI 以子进程(RPC 模式)运行 omp。"
+	},
+	"상태": {
+		"en": "Status",
+		"ja": "状態",
+		"zh": "状态"
+	},
+	"데모 모드 (모의 omp)": {
+		"en": "Demo mode (mock omp)",
+		"ja": "デモモード(モック omp)",
+		"zh": "演示模式(模拟 omp)"
+	},
+	"연결됨": {
+		"en": "Connected",
+		"ja": "接続済み",
+		"zh": "已连接"
+	},
+	"실행 파일을 찾지 못함": {
+		"en": "Executable not found",
+		"ja": "実行ファイルが見つかりません",
+		"zh": "未找到可执行文件"
+	},
+	"실행 파일": {
+		"en": "Executable",
+		"ja": "実行ファイル",
+		"zh": "可执行文件"
+	},
+	"종류": {
+		"en": "Type",
+		"ja": "種類",
+		"zh": "类型"
+	},
+	"내장 (서브모듈)": {
+		"en": "Bundled (submodule)",
+		"ja": "内蔵(サブモジュール)",
+		"zh": "内置(子模块)"
+	},
+	"이 PC에 설치된 omp": {
+		"en": "omp installed on this PC",
+		"ja": "この PC にインストールされた omp",
+		"zh": "此电脑上安装的 omp"
+	},
+	"데모": {
+		"en": "Demo",
+		"ja": "デモ",
+		"zh": "演示"
+	},
+	"업데이트 확인": {
+		"en": "Check for updates",
+		"ja": "アップデートを確認",
+		"zh": "检查更新"
+	},
+	"상태 폴더": {
+		"en": "State folder",
+		"ja": "状態フォルダー",
+		"zh": "状态文件夹"
+	},
+	"설치하려면 터미널에서 다음을 실행하세요:": {
+		"en": "To install it, run this in a terminal:",
+		"ja": "インストールするには、ターミナルで次を実行してください:",
+		"zh": "要安装,请在终端中运行:"
+	},
+	"omp 실행 방식": {
+		"en": "Which omp to run",
+		"ja": "omp の実行方法",
+		"zh": "omp 运行方式"
+	},
+	"자동: 설치된 omp가 있으면 그것을, 없으면 OhmyPiUI에 서브모듈로 들어 있는 내장 omp를 씁니다.": {
+		"en": "Auto: uses the installed omp if there is one, otherwise the omp bundled with OhmyPiUI as a submodule.",
+		"ja": "自動: インストール済みの omp があればそれを、なければ OhmyPiUI にサブモジュールとして含まれる内蔵 omp を使います。",
+		"zh": "自动:如果已安装 omp 则使用它,否则使用 OhmyPiUI 以子模块形式内置的 omp。"
+	},
+	"자동": {
+		"en": "Auto",
+		"ja": "自動",
+		"zh": "自动"
+	},
+	"설치된 omp": {
+		"en": "Installed omp",
+		"ja": "インストール済みの omp",
+		"zh": "已安装的 omp"
+	},
+	"내장 omp": {
+		"en": "Bundled omp",
+		"ja": "内蔵 omp",
+		"zh": "内置 omp"
+	},
+	"준비됨. omp를 따로 설치하지 않아도 사용할 수 있습니다.": {
+		"en": "Ready. You can use it without installing omp separately.",
+		"ja": "準備完了。omp を別途インストールしなくても使えます。",
+		"zh": "已就绪。无需另外安装 omp 即可使用。"
+	},
+	"소스는 있지만 아직 준비되지 않았습니다.": {
+		"en": "The source is present but not set up yet.",
+		"ja": "ソースはありますが、まだ準備できていません。",
+		"zh": "源码已存在,但尚未准备好。"
+	},
+	"서브모듈을 아직 받지 않았습니다.": {
+		"en": "The submodule has not been fetched yet.",
+		"ja": "サブモジュールをまだ取得していません。",
+		"zh": "尚未获取子模块。"
+	},
+	"런타임(Bun)과 의존성을 받아 준비하려면 OhmyPiUI 폴더에서 다음을 한 번 실행하세요:": {
+		"en": "To download the runtime (Bun) and dependencies, run this once in the OhmyPiUI folder:",
+		"ja": "ランタイム(Bun)と依存関係を取得して準備するには、OhmyPiUI フォルダーで次を一度実行してください:",
+		"zh": "要下载运行时(Bun)和依赖并完成准备,请在 OhmyPiUI 文件夹中运行一次:"
+	},
+	"omp 경로 직접 지정": {
+		"en": "Custom omp path",
+		"ja": "omp のパスを直接指定",
+		"zh": "手动指定 omp 路径"
+	},
+	"비워 두면 자동 탐지 (%LOCALAPPDATA%\\omp\\omp.exe, PATH, ~/.bun/bin)": {
+		"en": "Leave empty to auto-detect (%LOCALAPPDATA%\\omp\\omp.exe, PATH, ~/.bun/bin)",
+		"ja": "空欄なら自動検出 (%LOCALAPPDATA%\\omp\\omp.exe, PATH, ~/.bun/bin)",
+		"zh": "留空则自动检测 (%LOCALAPPDATA%\\omp\\omp.exe, PATH, ~/.bun/bin)"
+	},
+	"적용": {
+		"en": "Apply",
+		"ja": "適用",
+		"zh": "应用"
+	},
+	"내장 모의 omp를 사용합니다. 실제 모델은 호출되지 않고, 상태는 ~/.ompui/demo에만 저장됩니다.": {
+		"en": "Uses the built-in mock omp. No real model is called, and state is saved only in ~/.ompui/demo.",
+		"ja": "内蔵のモック omp を使います。実際のモデルは呼び出されず、状態は ~/.ompui/demo にのみ保存されます。",
+		"zh": "使用内置的模拟 omp。不会调用真实模型,状态仅保存在 ~/.ompui/demo。"
+	},
+	"--demo 옵션으로 실행 중입니다.": {
+		"en": "Running with the --demo option.",
+		"ja": "--demo オプションで実行中です。",
+		"zh": "正在以 --demo 选项运行。"
+	},
+	"세션 소스": {
+		"en": "Session sources",
+		"ja": "セッションソース",
+		"zh": "会话来源"
+	},
+	"이 PC 외에 WSL 배포판, 다른 omp 프로필, 직접 추가한 폴더의 omp 세션도 목록에 불러옵니다. 세션은 그 세션이 있던 환경의 omp로 이어집니다.": {
+		"en": "Besides this PC, omp sessions from WSL distros, other omp profiles, and folders you add are also listed. A session resumes with the omp of the environment it came from.",
+		"ja": "この PC に加えて、WSL ディストリビューション、他の omp プロファイル、追加したフォルダーの omp セッションも一覧に読み込みます。セッションは元の環境の omp で再開されます。",
+		"zh": "除此电脑外,还会列出 WSL 发行版、其他 omp 配置文件以及你添加的文件夹中的 omp 会话。会话将使用其所在环境的 omp 继续。"
+	},
+	"다시 찾기": {
+		"en": "Rescan",
+		"ja": "再検索",
+		"zh": "重新扫描"
+	},
+	"제거": {
+		"en": "Remove",
+		"ja": "削除",
+		"zh": "移除"
+	},
+	"WSL 배포판 검색": {
+		"en": "Scan WSL distros",
+		"ja": "WSL ディストリビューションを検索",
+		"zh": "扫描 WSL 发行版"
+	},
+	"앱을 켤 때 WSL 배포판에서 omp 세션을 찾습니다. 꺼져 있던 배포판은 이때 시작됩니다 (Docker Desktop용 배포판은 건너뜀).": {
+		"en": "Looks for omp sessions in WSL distros when the app starts. Stopped distros are started at that point (Docker Desktop distros are skipped).",
+		"ja": "アプリ起動時に WSL ディストリビューションから omp セッションを探します。停止中のディストリビューションはこのとき起動されます(Docker Desktop 用は除く)。",
+		"zh": "应用启动时在 WSL 发行版中查找 omp 会话。已停止的发行版会在此时启动(跳过 Docker Desktop 的发行版)。"
+	},
+	"omp 폴더 추가": {
+		"en": "Add an omp folder",
+		"ja": "omp フォルダーを追加",
+		"zh": "添加 omp 文件夹"
+	},
+	"다른 .omp 폴더 또는 그 안의 agent 폴더 경로 (네트워크 드라이브, 다른 사용자 등)": {
+		"en": "Path to another .omp folder or the agent folder inside it (network drive, another user, etc.)",
+		"ja": "別の .omp フォルダーまたはその中の agent フォルダーのパス(ネットワークドライブ、他のユーザーなど)",
+		"zh": "其他 .omp 文件夹或其中 agent 文件夹的路径(网络驱动器、其他用户等)"
+	},
+	"추가": {
+		"en": "Add",
+		"ja": "追加",
+		"zh": "添加"
+	},
+	"새 세션 기본값": {
+		"en": "New session defaults",
+		"ja": "新規セッションの既定値",
+		"zh": "新会话默认值"
+	},
+	"도구 승인 방식": {
+		"en": "Tool approval",
+		"ja": "ツールの承認方法",
+		"zh": "工具审批方式"
+	},
+	"omp 설정 따름 (tools.approvalMode)": {
+		"en": "Follow omp settings (tools.approvalMode)",
+		"ja": "omp の設定に従う (tools.approvalMode)",
+		"zh": "遵循 omp 设置 (tools.approvalMode)"
+	},
+	"항상 묻기": {
+		"en": "Always ask",
+		"ja": "常に確認",
+		"zh": "始终询问"
+	},
+	"항상 묻기 (승인 기억)": {
+		"en": "Always ask (remember approvals)",
+		"ja": "常に確認(承認を記憶)",
+		"zh": "始终询问(记住批准)"
+	},
+	"쓰기 작업만 묻기": {
+		"en": "Ask for writes only",
+		"ja": "書き込み操作のみ確認",
+		"zh": "仅写入操作时询问"
+	},
+	"묻지 않음 (yolo)": {
+		"en": "Never ask (yolo)",
+		"ja": "確認しない (yolo)",
+		"zh": "不询问 (yolo)"
+	},
+	"새로 시작하는 세션부터 적용됩니다. 승인 요청은 대화 화면에 카드로 나타납니다.": {
+		"en": "Applies to sessions started from now on. Approval requests appear as cards in the chat.",
+		"ja": "これから開始するセッションに適用されます。承認リクエストは会話画面にカードとして表示されます。",
+		"zh": "从新启动的会话开始生效。审批请求会以卡片形式显示在对话界面中。"
+	},
+	"사용자 정의 역할": {
+		"en": "Custom role",
+		"ja": "カスタムロール",
+		"zh": "自定义角色"
+	},
+	"모델 역할": {
+		"en": "Model roles",
+		"ja": "モデルロール",
+		"zh": "模型角色"
+	},
+	"omp는 작업 종류마다 역할(role)을 쓰고, 역할마다 모델과 effort를 따로 둘 수 있습니다. 에이전트는 @smol 같은 별칭으로 역할을 참조합니다.": {
+		"en": "omp uses a role for each kind of work, and each role can have its own model and effort. Agents refer to roles by aliases such as @smol.",
+		"ja": "omp は作業の種類ごとにロールを使い、ロールごとにモデルと effort を設定できます。エージェントは @smol のようなエイリアスでロールを参照します。",
+		"zh": "omp 为每类工作使用一个角色(role),每个角色可单独设置模型和 effort。agent 通过 @smol 这样的别名引用角色。"
+	},
+	"역할": {
+		"en": "Role",
+		"ja": "ロール",
+		"zh": "角色"
+	},
+	"쓰이는 곳": {
+		"en": "Used for",
+		"ja": "用途",
+		"zh": "用途"
+	},
+	"모델 · effort": {
+		"en": "Model · effort",
+		"ja": "モデル · effort",
+		"zh": "模型 · effort"
+	},
+	"저장 위치:": {
+		"en": "Stored in:",
+		"ja": "保存先:",
+		"zh": "保存位置:"
+	},
+	"프로젝트 config.yml": {
+		"en": "project config.yml",
+		"ja": "プロジェクトの config.yml",
+		"zh": "项目 config.yml"
+	},
+	"전역 config.yml": {
+		"en": "global config.yml",
+		"ja": "グローバルの config.yml",
+		"zh": "全局 config.yml"
+	},
+	"비워 둔 역할은 omp 기본 규칙에 따라 다른 역할로 대체됩니다.": {
+		"en": "Roles left empty fall back to other roles by omp's default rules.",
+		"ja": "空欄のロールは omp の既定ルールに従って他のロールで代替されます。",
+		"zh": "留空的角色会按 omp 的默认规则回退到其他角色。"
+	},
+	"에이전트별 모델": {
+		"en": "Models per agent",
+		"ja": "エージェントごとのモデル",
+		"zh": "各 agent 的模型"
+	},
+	"서브에이전트마다 모델과 effort를 재정의합니다. 재정의가 없으면 에이전트 정의의 기본값(대개 역할 별칭)을 따릅니다.": {
+		"en": "Override the model and effort for each subagent. Without an override, the default from the agent definition (usually a role alias) applies.",
+		"ja": "サブエージェントごとにモデルと effort を上書きします。上書きがなければ、エージェント定義の既定値(通常はロールのエイリアス)に従います。",
+		"zh": "为每个子 agent 覆盖模型和 effort。未覆盖时使用 agent 定义中的默认值(通常是角色别名)。"
+	},
+	"기본 제공": {
+		"en": "Built-in",
+		"ja": "標準",
+		"zh": "内置"
+	},
+	"사용자": {
+		"en": "User",
+		"ja": "ユーザー",
+		"zh": "用户"
+	},
+	"프로젝트": {
+		"en": "Project",
+		"ja": "プロジェクト",
+		"zh": "项目"
+	},
+	"사용 안 함": {
+		"en": "Disabled",
+		"ja": "無効",
+		"zh": "已停用"
+	},
+	"사용 중": {
+		"en": "Enabled",
+		"ja": "有効",
+		"zh": "已启用"
+	},
+	"기본값": {
+		"en": "Default",
+		"ja": "既定値",
+		"zh": "默认值"
+	},
+	"세션 모델 상속": {
+		"en": "Inherits the session model",
+		"ja": "セッションのモデルを継承",
+		"zh": "继承会话模型"
+	},
+	"재정의": {
+		"en": "Override",
+		"ja": "上書き",
+		"zh": "覆盖"
+	},
+	"실제 실행": {
+		"en": "Runs on",
+		"ja": "実際の実行",
+		"zh": "实际运行"
+	},
+	"커스텀 에이전트 파일 위치:": {
+		"en": "Custom agents go in:",
+		"ja": "カスタムエージェントの置き場所:",
+		"zh": "自定义 agent 文件位置:"
+	},
+	"또는 프로젝트의": {
+		"en": "or, for a project,",
+		"ja": "またはプロジェクトの",
+		"zh": "或项目中的"
+	},
+	"서브에이전트 실행 한도": {
+		"en": "Subagent limits",
+		"ja": "サブエージェントの実行上限",
+		"zh": "子 agent 运行限制"
+	},
+	"서브에이전트 effort 상한": {
+		"en": "Maximum subagent effort",
+		"ja": "サブエージェントの effort 上限",
+		"zh": "子 agent effort 上限"
+	},
+	"사용 가능": {
+		"en": "Available",
+		"ja": "利用可能",
+		"zh": "可用"
+	},
+	"예약분 진입": {
+		"en": "In reserve",
+		"ja": "予約分に到達",
+		"zh": "已进入预留"
+	},
+	"소진": {
+		"en": "Exhausted",
+		"ja": "使い切り",
+		"zh": "已用尽"
+	},
+	"알 수 없음": {
+		"en": "Unknown",
+		"ja": "不明",
+		"zh": "未知"
+	},
+	"계정": {
+		"en": "Accounts",
+		"ja": "アカウント",
+		"zh": "账户"
+	},
+	"로그인이 완료되었습니다.": {
+		"en": "Signed in.",
+		"ja": "ログインが完了しました。",
+		"zh": "登录完成。"
+	},
+	"계정과 사용량": {
+		"en": "Accounts and usage",
+		"ja": "アカウントと使用量",
+		"zh": "账户与用量"
+	},
+	"같은 제공자에 여러 계정을 등록하면 omp가 사용량을 보고 계정을 고릅니다. 위에 있는 계정일수록 먼저 쓰이고, 예약 비율 아래로 남으면 다음 계정으로 넘어갑니다.": {
+		"en": "With several accounts for one provider, omp picks an account based on usage. Accounts higher in the list are used first; when the remaining quota drops below the reserve percentage, omp moves on to the next one.",
+		"ja": "同じプロバイダーに複数のアカウントを登録すると、omp が使用量を見てアカウントを選びます。上にあるアカウントほど先に使われ、残りが予約割合を下回ると次のアカウントに移ります。",
+		"zh": "同一提供商登录多个账户时,omp 会根据用量选择账户。列表中靠上的账户优先使用,剩余额度低于预留比例时切换到下一个账户。"
+	},
+	"새로 고침": {
+		"en": "Refresh",
+		"ja": "更新",
+		"zh": "刷新"
+	},
+	"사용량을 불러오는 중…": {
+		"en": "Loading usage…",
+		"ja": "使用量を読み込み中…",
+		"zh": "正在加载用量…"
+	},
+	"계정 {n}개": {
+		"en": "Accounts: {n}",
+		"ja": "アカウント {n} 件",
+		"zh": "{n} 个账户"
+	},
+	"로그아웃…": {
+		"en": "Sign out…",
+		"ja": "ログアウト…",
+		"zh": "退出登录…"
+	},
+	"우선순위 올리기": {
+		"en": "Raise priority",
+		"ja": "優先度を上げる",
+		"zh": "提高优先级"
+	},
+	"우선순위 내리기": {
+		"en": "Lower priority",
+		"ja": "優先度を下げる",
+		"zh": "降低优先级"
+	},
+	"사용량 정보를 제공하지 않는 계정입니다.": {
+		"en": "This account does not report usage.",
+		"ja": "使用量情報を提供しないアカウントです。",
+		"zh": "此账户不提供用量信息。"
+	},
+	"예약 %": {
+		"en": "Reserve %",
+		"ja": "予約 %",
+		"zh": "预留 %"
+	},
+	"사용량 정보가 없는 계정": {
+		"en": "Accounts without usage data",
+		"ja": "使用量情報のないアカウント",
+		"zh": "没有用量信息的账户"
+	},
+	"API 키": {
+		"en": "API key",
+		"ja": "API キー",
+		"zh": "API 密钥"
+	},
+	"자격 증명은 omp가 관리하며 이 앱은 저장소를 직접 읽지 않습니다.": {
+		"en": "Credentials are managed by omp; this app never reads the credential store directly.",
+		"ja": "認証情報は omp が管理し、このアプリはストアを直接読みません。",
+		"zh": "凭据由 omp 管理,本应用不会直接读取凭据存储。"
+	},
+	"계정 추가": {
+		"en": "Add account",
+		"ja": "アカウントを追加",
+		"zh": "添加账户"
+	},
+	"로그인은 omp가 진행합니다. 브라우저 창이 열리면 인증을 마치세요.": {
+		"en": "omp handles the sign-in. When a browser window opens, finish authenticating there.",
+		"ja": "ログインは omp が行います。ブラウザーのウィンドウが開いたら認証を完了してください。",
+		"zh": "登录由 omp 处理。浏览器窗口打开后,请完成认证。"
+	},
+	"제공자": {
+		"en": "Provider",
+		"ja": "プロバイダー",
+		"zh": "提供商"
+	},
+	"제공자 선택": {
+		"en": "Select a provider",
+		"ja": "プロバイダーを選択",
+		"zh": "选择提供商"
+	},
+	"로그인됨 — 계정 추가": {
+		"en": "signed in — add another account",
+		"ja": "ログイン済み — アカウントを追加",
+		"zh": "已登录 — 添加账户"
+	},
+	"진행 중…": {
+		"en": "Working…",
+		"ja": "処理中…",
+		"zh": "进行中…"
+	},
+	"로그인": {
+		"en": "Sign in",
+		"ja": "ログイン",
+		"zh": "登录"
+	},
+	"계정 선택 정책": {
+		"en": "Account selection policy",
+		"ja": "アカウント選択ポリシー",
+		"zh": "账户选择策略"
+	},
+	"기본 예약 비율 (%)": {
+		"en": "Default reserve (%)",
+		"ja": "既定の予約割合 (%)",
+		"zh": "默认预留比例 (%)"
+	},
+	"로그아웃": {
+		"en": "Sign out",
+		"ja": "ログアウト",
+		"zh": "退出登录"
+	},
+	"{provider} 계정 로그아웃": {
+		"en": "Sign out of {provider} accounts",
+		"ja": "{provider} アカウントのログアウト",
+		"zh": "退出 {provider} 账户"
+	},
+	"{label} 로그아웃했습니다.": {
+		"en": "Signed out of {label}.",
+		"ja": "{label} からログアウトしました。",
+		"zh": "已退出 {label}。"
+	},
+	"로그인된 계정이 없습니다.": {
+		"en": "No signed-in accounts.",
+		"ja": "ログイン中のアカウントはありません。",
+		"zh": "没有已登录的账户。"
+	},
+	"숨겨진 값 (omp CLI에서 변경)": {
+		"en": "Hidden value (change it with the omp CLI)",
+		"ja": "非表示の値(omp CLI で変更)",
+		"zh": "隐藏的值(请在 omp CLI 中修改)"
+	},
+	"JSON 형식이 올바르지 않습니다.": {
+		"en": "Invalid JSON.",
+		"ja": "JSON の形式が正しくありません。",
+		"zh": "JSON 格式不正确。"
+	},
+	"저장": {
+		"en": "Save",
+		"ja": "保存",
+		"zh": "保存"
+	},
+	"화면": {
+		"en": "Appearance",
+		"ja": "表示",
+		"zh": "外观"
+	},
+	"모델": {
+		"en": "Model",
+		"ja": "モデル",
+		"zh": "模型"
+	},
+	"상호작용 · 알림": {
+		"en": "Interaction · notifications",
+		"ja": "操作 · 通知",
+		"zh": "交互 · 通知"
+	},
+	"컨텍스트": {
+		"en": "Context",
+		"ja": "コンテキスト",
+		"zh": "上下文"
+	},
+	"메모리": {
+		"en": "Memory",
+		"ja": "メモリ",
+		"zh": "记忆"
+	},
+	"파일 · 편집": {
+		"en": "Files · editing",
+		"ja": "ファイル · 編集",
+		"zh": "文件 · 编辑"
+	},
+	"셸": {
+		"en": "Shell",
+		"ja": "シェル",
+		"zh": "Shell"
+	},
+	"도구": {
+		"en": "Tools",
+		"ja": "ツール",
+		"zh": "工具"
+	},
+	"서브에이전트 · 작업": {
+		"en": "Subagents · tasks",
+		"ja": "サブエージェント · タスク",
+		"zh": "子 agent · 任务"
+	},
+	"제공자 · 계정": {
+		"en": "Providers · accounts",
+		"ja": "プロバイダー · アカウント",
+		"zh": "提供商 · 账户"
+	},
+	"내부": {
+		"en": "Internal",
+		"ja": "内部",
+		"zh": "内部"
+	},
+	"기타": {
+		"en": "Other",
+		"ja": "その他",
+		"zh": "其他"
+	},
+	"omp 설정 {n}개에서 검색 (이름 · 설명 · 값)": {
+		"en": "Search {n} omp settings (name · description · value)",
+		"ja": "omp の設定 {n} 件から検索(名前 · 説明 · 値)",
+		"zh": "在 {n} 项 omp 设置中搜索(名称 · 说明 · 值)"
+	},
+	"전체 {n}": {
+		"en": "All {n}",
+		"ja": "すべて {n}",
+		"zh": "全部 {n}"
+	},
+	"내가 바꾼 설정 {n}": {
+		"en": "Changed by me {n}",
+		"ja": "変更した設定 {n}",
+		"zh": "我修改的设置 {n}"
+	},
+	"{n}개": {
+		"en": "{n}",
+		"ja": "{n} 件",
+		"zh": "{n} 项"
+	},
+	"기본값에서 바꾼 설정": {
+		"en": "Changed from the default",
+		"ja": "既定値から変更した設定",
+		"zh": "已偏离默认值的设置"
+	},
+	"기본값으로 되돌리기": {
+		"en": "Reset to default",
+		"ja": "既定値に戻す",
+		"zh": "恢复默认值"
+	},
+	"일치하는 설정이 없습니다.": {
+		"en": "No matching settings.",
+		"ja": "一致する設定がありません。",
+		"zh": "没有匹配的设置。"
+	},
+	"같은 네트워크의 다른 기기(휴대폰·노트북) 브라우저에서 이 PC의 세션을 보고 제어합니다.": {
+		"en": "View and control this PC's sessions from a browser on another device (phone, laptop) on the same network.",
+		"ja": "同じネットワーク上の別のデバイス(スマートフォン・ノート PC)のブラウザーから、この PC のセッションを表示・操作します。",
+		"zh": "在同一网络中其他设备(手机、笔记本)的浏览器上查看并控制此电脑的会话。"
+	},
+	"원격 접속 허용": {
+		"en": "Allow remote access",
+		"ja": "リモート接続を許可",
+		"zh": "允许远程访问"
+	},
+	"켜면 이 PC가 로컬 네트워크에 포트를 엽니다. 꺼져 있을 때는 이 PC에서만 접속할 수 있습니다.": {
+		"en": "When on, this PC opens a port on the local network. When off, only this PC can connect.",
+		"ja": "オンにすると、この PC がローカルネットワークにポートを開きます。オフのときはこの PC からのみ接続できます。",
+		"zh": "开启后,此电脑会在本地网络上开放端口。关闭时只能从此电脑访问。"
+	},
+	"암호화되지 않은 HTTP 연결입니다. 신뢰하는 네트워크나 VPN(Tailscale 등)에서만 사용하세요.": {
+		"en": "This is an unencrypted HTTP connection. Use it only on a network you trust or over a VPN (Tailscale, etc.).",
+		"ja": "暗号化されていない HTTP 接続です。信頼できるネットワークや VPN(Tailscale など)でのみ使用してください。",
+		"zh": "这是未加密的 HTTP 连接。请仅在受信任的网络或 VPN(如 Tailscale)中使用。"
+	},
+	"접속 주소 QR 코드": {
+		"en": "QR code for the address",
+		"ja": "接続アドレスの QR コード",
+		"zh": "访问地址二维码"
+	},
+	"접속 주소": {
+		"en": "Address",
+		"ja": "接続アドレス",
+		"zh": "访问地址"
+	},
+	"네트워크 주소를 찾지 못했습니다.": {
+		"en": "No network address found.",
+		"ja": "ネットワークアドレスが見つかりません。",
+		"zh": "未找到网络地址。"
+	},
+	"새 코드": {
+		"en": "New code",
+		"ja": "新しいコード",
+		"zh": "新配对码"
+	},
+	"코드는 한 번 쓰면 바뀌고, 5번 틀리면 자동으로 교체됩니다.": {
+		"en": "The code changes after each use and is replaced automatically after 5 wrong attempts.",
+		"ja": "コードは一度使うと変わり、5 回間違えると自動的に置き換えられます。",
+		"zh": "配对码使用一次后即更换,输错 5 次会自动替换。"
+	},
+	"연결된 기기": {
+		"en": "Paired devices",
+		"ja": "接続済みのデバイス",
+		"zh": "已连接的设备"
+	},
+	"접속 중": {
+		"en": "Online",
+		"ja": "接続中",
+		"zh": "在线"
+	},
+	"마지막 접속 {when}": {
+		"en": "Last seen {when}",
+		"ja": "最終接続 {when}",
+		"zh": "上次在线 {when}"
+	},
+	"등록 {when}": {
+		"en": "paired {when}",
+		"ja": "登録 {when}",
+		"zh": "配对于 {when}"
+	},
+	"연결 해제": {
+		"en": "Unpair",
+		"ja": "接続を解除",
+		"zh": "取消配对"
+	},
+	"등록된 기기가 없습니다.": {
+		"en": "No paired devices.",
+		"ja": "登録されたデバイスはありません。",
+		"zh": "没有已配对的设备。"
+	},
+	"원격 기기는 대화 보기·메시지 전송·승인·중지만 할 수 있습니다. 설정 변경, 계정 관리, 폴더 탐색은 이 PC에서만 가능합니다.": {
+		"en": "Remote devices can only view chats, send messages, approve, and stop. Changing settings, managing accounts, and browsing folders are possible only on this PC.",
+		"ja": "リモートデバイスでできるのは、会話の表示・メッセージ送信・承認・停止のみです。設定の変更、アカウント管理、フォルダーの参照はこの PC でのみ可能です。",
+		"zh": "远程设备只能查看对话、发送消息、批准和停止。更改设置、管理账户和浏览文件夹只能在此电脑上进行。"
+	},
+	"터미널에서 실행 중인 omp": {
+		"en": "omp running in a terminal",
+		"ja": "ターミナルで実行中の omp",
+		"zh": "在终端中运行的 omp"
+	},
+	"omp TUI에서 /collab 을 실행했거나 collab.autoStart가 켜진 세션입니다. 링크를 열면 omp의 웹 클라이언트로 접속합니다.": {
+		"en": "Sessions where /collab was run in the omp TUI or collab.autoStart is on. Opening the link connects through omp's web client.",
+		"ja": "omp TUI で /collab を実行したか、collab.autoStart がオンのセッションです。リンクを開くと omp の Web クライアントで接続します。",
+		"zh": "在 omp TUI 中运行了 /collab 或已开启 collab.autoStart 的会话。打开链接即可通过 omp 的 Web 客户端访问。"
+	},
+	"목록을 가져오지 못했습니다: {error}": {
+		"en": "Could not load the list: {error}",
+		"ja": "一覧を取得できませんでした: {error}",
+		"zh": "无法获取列表:{error}"
+	},
+	"이름 없는 세션": {
+		"en": "Untitled session",
+		"ja": "名前のないセッション",
+		"zh": "未命名会话"
+	},
+	"접속 링크 열기": {
+		"en": "Open link",
+		"ja": "接続リンクを開く",
+		"zh": "打开访问链接"
+	},
+	"Collab을 호스팅 중인 omp가 없습니다.": {
+		"en": "No omp is hosting Collab.",
+		"ja": "Collab をホスト中の omp はありません。",
+		"zh": "没有正在托管 Collab 的 omp。"
+	},
+	"일반": {
+		"en": "General",
+		"ja": "一般",
+		"zh": "常规"
+	},
+	"알림": {
+		"en": "Notifications",
+		"ja": "通知",
+		"zh": "通知"
+	},
+	"확장": {
+		"en": "Extensions",
+		"ja": "拡張機能",
+		"zh": "扩展"
+	},
+	"omp 설정": {
+		"en": "omp settings",
+		"ja": "omp の設定",
+		"zh": "omp 设置"
+	},
+	"리모트": {
+		"en": "Remote",
+		"ja": "リモート",
+		"zh": "Remote"
+	},
+	"이 기기": {
+		"en": "This device",
+		"ja": "このデバイス",
+		"zh": "此设备"
+	},
+	"omp가 연결되어 있지 않아 이 화면을 표시할 수 없습니다. 일반 탭에서 경로를 지정하거나 데모 모드를 켜세요.": {
+		"en": "omp is not connected, so this screen cannot be shown. Set the path in the General tab or turn on demo mode.",
+		"ja": "omp が接続されていないため、この画面を表示できません。「一般」タブでパスを指定するか、デモモードをオンにしてください。",
+		"zh": "omp 未连接,无法显示此页面。请在“常规”选项卡中指定路径,或开启演示模式。"
+	}
+}

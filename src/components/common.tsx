@@ -7,6 +7,7 @@ import { THINKING_LEVELS } from "../../shared/types";
 import { type Artifact, isArtifactBlock, kindLabel, segments } from "../lib/artifacts";
 import { fileUrl } from "../lib/files";
 import { modelKey, parseSelector, tokens as fmtTokens } from "../lib/format";
+import { t } from "../lib/i18n";
 import { run, setState, useApp } from "../store";
 
 // ── artifacts context ──────────────────────────────────────────────────────
@@ -35,7 +36,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
 		<button
 			type="button"
 			className="icon-btn"
-			title="복사"
+			title={t("복사")}
 			onClick={() => {
 				void navigator.clipboard.writeText(text).then(() => {
 					setDone(true);
@@ -44,7 +45,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
 			}}
 		>
 			{done ? <Check size={14} /> : <Copy size={14} />}
-			{label && <span>{done ? "복사됨" : label}</span>}
+			{label && <span>{done ? t("복사됨") : label}</span>}
 		</button>
 	);
 }
@@ -75,12 +76,12 @@ export function ArtifactCard({ artifact, version, streaming }: { artifact: Artif
 				<b>{artifact.title}</b>
 				<small>
 					{kindLabel(artifact.kind)}
-					{v?.content ? ` · ${v.content.split("\n").length}줄` : ""}
-					{artifact.versions.length > 1 ? ` · 버전 ${version + 1}/${artifact.versions.length}` : ""}
-					{streaming ? " · 작성 중…" : ""}
+					{v?.content ? ` · ${t("{n}줄", { n: v.content.split("\n").length })}` : ""}
+					{artifact.versions.length > 1 ? ` · ${t("버전 {v}/{total}", { v: version + 1, total: artifact.versions.length })}` : ""}
+					{streaming ? ` · ${t("작성 중…")}` : ""}
 				</small>
 			</span>
-			<span className="artifact-open">열기</span>
+			<span className="artifact-open">{t("열기")}</span>
 		</button>
 	);
 }
@@ -112,7 +113,7 @@ export const Markdown = memo(function Markdown({ text, refPrefix }: { text: stri
 
 // ── chips & meters ─────────────────────────────────────────────────────────
 export function ModelChip({ model }: { model?: string }) {
-	if (!model) return <span className="chip chip-muted">상속</span>;
+	if (!model) return <span className="chip chip-muted">{t("상속")}</span>;
 	const { model: id } = parseSelector(model);
 	const slash = id.indexOf("/");
 	return (
@@ -129,16 +130,16 @@ export function EffortChip({ level }: { level?: string }) {
 	if (!level) return null;
 	return (
 		<span className={`chip chip-effort effort-${level}`} title={`effort: ${level}`}>
-			{EFFORT_LABEL[level] ?? level}
+			{level in EFFORT_LABEL ? t(EFFORT_LABEL[level]) : level}
 		</span>
 	);
 }
 
 export function Meter({ value, tone, label }: { value: number; tone?: "ok" | "warn" | "bad"; label?: string }) {
 	const pct = Math.max(0, Math.min(100, value));
-	const t = tone ?? (pct >= 100 ? "bad" : pct >= 85 ? "warn" : "ok");
+	const level = tone ?? (pct >= 100 ? "bad" : pct >= 85 ? "warn" : "ok");
 	return (
-		<span className={`meter meter-${t}`} title={label ?? `${pct.toFixed(0)}%`} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+		<span className={`meter meter-${level}`} title={label ?? `${pct.toFixed(0)}%`} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
 			<span style={{ width: `${pct}%` }} />
 		</span>
 	);
@@ -148,7 +149,7 @@ const STATUS_LABEL: Record<string, string> = {
 	running: "실행 중", pending: "대기", completed: "완료", failed: "실패", aborted: "중단", complete: "완료", error: "오류",
 	interrupted: "중단됨", unknown: "", starting: "시작 중", ready: "대기 중", exited: "종료됨", busy: "작업 중",
 };
-export const statusLabel = (s: string) => STATUS_LABEL[s] ?? s;
+export const statusLabel = (s: string) => (s in STATUS_LABEL ? t(STATUS_LABEL[s]) : s);
 
 export function StatusDot({ status }: { status: string }) {
 	return <span className={`dot dot-${status}`} title={statusLabel(status)} />;
@@ -185,7 +186,7 @@ export function Popover({ trigger, children, align = "left", width }: { trigger:
 }
 
 /** Searchable model list. `value` and `onPick` use "provider/id". */
-export function ModelPicker({ value, onPick, models, placeholder = "모델 선택", allowClear, compact }: { value?: string; onPick: (key: string, model?: any) => void; models: any[]; placeholder?: string; allowClear?: boolean; compact?: boolean }) {
+export function ModelPicker({ value, onPick, models, placeholder = t("모델 선택"), allowClear, compact }: { value?: string; onPick: (key: string, model?: any) => void; models: any[]; placeholder?: string; allowClear?: boolean; compact?: boolean }) {
 	const [q, setQ] = useState("");
 	const current = models.find(m => modelKey(m) === value);
 	const groups = useMemo(() => {
@@ -212,18 +213,18 @@ export function ModelPicker({ value, onPick, models, placeholder = "모델 선�
 					<div className="picker-search">
 						<Search size={14} />
 						{/* biome-ignore lint/a11y/noAutofocus: the popover exists to type into */}
-						<input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="모델 검색" />
+						<input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder={t("모델 검색")} />
 					</div>
 					<div className="picker-list">
 						{allowClear && (
 							<button type="button" className="picker-item" onClick={() => (onPick(""), close())}>
-								<span className="muted">지정 안 함 (상속)</span>
+								<span className="muted">{t("지정 안 함 (상속)")}</span>
 							</button>
 						)}
 						{q.trim() && (q.includes("/") || q.startsWith("@")) && !models.some(m => modelKey(m) === q.trim()) && (
 							<button type="button" className="picker-item" onClick={() => (onPick(q.trim()), close())}>
 								<span>
-									직접 입력: <span className="mono">{q.trim()}</span>
+									{t("직접 입력:")} <span className="mono">{q.trim()}</span>
 								</span>
 							</button>
 						)}
@@ -241,7 +242,7 @@ export function ModelPicker({ value, onPick, models, placeholder = "모델 선�
 								))}
 							</div>
 						))}
-						{!groups.length && <div className="picker-empty">{models.length ? "일치하는 모델이 없습니다." : "모델 목록을 불러오는 중…"}</div>}
+						{!groups.length && <div className="picker-empty">{models.length ? t("일치하는 모델이 없습니다.") : t("모델 목록을 불러오는 중…")}</div>}
 					</div>
 				</div>
 			)}
@@ -265,7 +266,7 @@ export function EffortSelect({ value, onChange, levels, allowInherit, compact }:
 				<div className="picker-list">
 					{allowInherit && (
 						<button type="button" className="picker-item" onClick={() => (onChange(""), close())}>
-							<span className="muted">지정 안 함</span>
+							<span className="muted">{t("지정 안 함")}</span>
 						</button>
 					)}
 					{list.map(l => (
@@ -299,8 +300,8 @@ export function FolderPicker({ onPick, onCancel }: { onPick: (path: string) => v
 	const sep = home.includes("\\") ? "\\" : "/";
 	return (
 		<div className="modal-backdrop">
-			<div className="modal" role="dialog" aria-label="프로젝트 폴더 선택">
-				<h3>프로젝트 폴더 선택</h3>
+			<div className="modal" role="dialog" aria-label={t("프로젝트 폴더 선택")}>
+				<h3>{t("프로젝트 폴더 선택")}</h3>
 				<form
 					className="row"
 					onSubmit={e => {
@@ -310,13 +311,13 @@ export function FolderPicker({ onPick, onCancel }: { onPick: (path: string) => v
 				>
 					<input className="input mono grow" value={typed} onChange={e => setTyped(e.target.value)} />
 					<button type="submit" className="btn">
-						이동
+						{t("이동")}
 					</button>
 				</form>
 				<div className="folder-list">
 					{dir?.parent && (
 						<button type="button" className="folder-item" onClick={() => void load(dir.parent!)}>
-							<FolderUp size={15} /> 상위 폴더
+							<FolderUp size={15} /> {t("상위 폴더")}
 						</button>
 					)}
 					{dir?.entries.map(e => (
@@ -324,14 +325,14 @@ export function FolderPicker({ onPick, onCancel }: { onPick: (path: string) => v
 							<Folder size={15} /> {e}
 						</button>
 					))}
-					{dir && !dir.entries.length && <div className="picker-empty">하위 폴더가 없습니다.</div>}
+					{dir && !dir.entries.length && <div className="picker-empty">{t("하위 폴더가 없습니다.")}</div>}
 				</div>
 				<div className="row end">
 					<button type="button" className="btn" onClick={onCancel}>
-						취소
+						{t("취소")}
 					</button>
 					<button type="button" className="btn btn-primary" disabled={!dir} onClick={() => dir && onPick(dir.path)}>
-						이 폴더 선택
+						{t("이 폴더 선택")}
 					</button>
 				</div>
 			</div>
@@ -349,7 +350,7 @@ export function Resizer({ className, label, onDrag, onEnd, onReset, onNudge }: {
 			aria-orientation="vertical"
 			aria-label={label}
 			tabIndex={0}
-			title="드래그해서 크기 조절 · 더블클릭하면 기본 크기"
+			title={t("드래그해서 크기 조절 · 더블클릭하면 기본 크기")}
 			className={`resizer ${className} ${active ? "dragging" : ""}`}
 			onPointerDown={e => {
 				if (e.button !== 0) return;
@@ -399,7 +400,7 @@ export function BrandMark({ big }: { big?: boolean }) {
 export function NavButton() {
 	const unread = useApp(s => Object.keys(s.unread).length);
 	return (
-		<button type="button" className="icon-btn only-narrow" aria-label="세션 목록" onClick={() => setState({ nav: true })}>
+		<button type="button" className="icon-btn only-narrow" aria-label={t("세션 목록")} onClick={() => setState({ nav: true })}>
 			<Menu size={19} />
 			{unread > 0 && <span className="unread" />}
 		</button>

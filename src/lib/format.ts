@@ -1,3 +1,5 @@
+import { locale, t } from "./i18n";
+
 export function tokens(n: number | undefined): string {
 	if (n == null) return "–";
 	if (n < 1000) return String(n);
@@ -14,28 +16,28 @@ export function cost(n: number | undefined): string {
 export function duration(ms: number | undefined): string {
 	if (ms == null) return "–";
 	const s = Math.round(ms / 1000);
-	if (s < 60) return `${s}초`;
+	if (s < 60) return t("{s}초", { s });
 	const m = Math.floor(s / 60);
-	if (m < 60) return `${m}분 ${s % 60}초`;
-	return `${Math.floor(m / 60)}시간 ${m % 60}분`;
+	if (m < 60) return t("{m}분 {s}초", { m, s: s % 60 });
+	return t("{h}시간 {m}분", { h: Math.floor(m / 60), m: m % 60 });
 }
 
-export function ago(t: number): string {
-	const s = Math.max(0, (Date.now() - t) / 1000);
-	if (s < 60) return "방금";
-	if (s < 3600) return `${Math.floor(s / 60)}분 전`;
-	if (s < 86400) return `${Math.floor(s / 3600)}시간 전`;
-	if (s < 7 * 86400) return `${Math.floor(s / 86400)}일 전`;
-	return new Date(t).toLocaleDateString("ko-KR", { month: "short", day: "numeric" });
+export function ago(at: number): string {
+	const s = Math.max(0, (Date.now() - at) / 1000);
+	if (s < 60) return t("방금");
+	if (s < 3600) return t("{n}분 전", { n: Math.floor(s / 60) });
+	if (s < 86400) return t("{n}시간 전", { n: Math.floor(s / 3600) });
+	if (s < 7 * 86400) return t("{n}일 전", { n: Math.floor(s / 86400) });
+	return new Date(at).toLocaleDateString(locale(), { month: "short", day: "numeric" });
 }
 
-export function until(t: number | undefined): string {
-	if (!t) return "";
-	const s = (t - Date.now()) / 1000;
-	if (s <= 0) return "곧 초기화";
-	if (s < 3600) return `${Math.ceil(s / 60)}분 후 초기화`;
-	if (s < 86400) return `${Math.floor(s / 3600)}시간 ${Math.floor((s % 3600) / 60)}분 후 초기화`;
-	return `${Math.floor(s / 86400)}일 ${Math.floor((s % 86400) / 3600)}시간 후 초기화`;
+export function until(at: number | undefined): string {
+	if (!at) return "";
+	const s = (at - Date.now()) / 1000;
+	if (s <= 0) return t("곧 초기화");
+	if (s < 3600) return t("{n}분 후 초기화", { n: Math.ceil(s / 60) });
+	if (s < 86400) return t("{h}시간 {m}분 후 초기화", { h: Math.floor(s / 3600), m: Math.floor((s % 3600) / 60) });
+	return t("{d}일 {h}시간 후 초기화", { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600) });
 }
 
 export function baseName(p: string): string {

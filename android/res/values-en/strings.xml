@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="connect">Connect</string>
+	<string name="connect_title">Connect to this PC?</string>
+	<string name="connect_message">%1$s
+
+Check that it matches the address shown in OhmyPiUI Settings › Remote on your PC.</string>
+	<string name="bad_address">This address cannot be used. Only a PC on the same network (for example 192.168.0.10:4318) is allowed.</string>
+	<string name="channel_events">Session notifications</string>
+	<string name="channel_link">Keep connected</string>
+	<string name="link_title">Connected to PC</string>
+	<string name="link_text">Keeping the connection open to deliver session notifications.</string>
+	<string name="download_started">Download started: %1$s</string>
+	<string name="download_failed">Could not download the file.</string>
+</resources>

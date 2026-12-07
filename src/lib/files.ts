@@ -1,5 +1,6 @@
 // Files going into a conversation (attachments) and coming out of it (downloads, inline images).
 import type { LiveState } from "../../shared/types";
+import { t } from "./i18n";
 
 const token = (): string => sessionStorage.getItem("ompui.token") ?? localStorage.getItem("ompui.deviceToken") ?? "";
 
@@ -44,7 +45,7 @@ export async function attachFile(file: File): Promise<AttachedFile> {
 	if (local) return { name: file.name, size: file.size, path: local };
 	const res = await fetch(`/api/upload?name=${encodeURIComponent(file.name)}`, { method: "POST", headers: { "x-ompui-token": token(), "content-type": "application/octet-stream" }, body: file });
 	const body = await res.json().catch(() => ({}));
-	if (!res.ok) throw new Error(body.error ?? "파일을 올리지 못했습니다.");
+	if (!res.ok) throw new Error(body.error ? t(String(body.error)) : t("파일을 올리지 못했습니다."));
 	return { name: body.name ?? file.name, size: file.size, path: body.path };
 }
 

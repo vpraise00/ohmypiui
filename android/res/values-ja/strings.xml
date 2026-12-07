@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+	<string name="connect">接続</string>
+	<string name="connect_title">このPCに接続しますか？</string>
+	<string name="connect_message">%1$s
+
+PCのOhmyPiUI 設定 › リモートに表示されたアドレスと同じか確認してください。</string>
+	<string name="bad_address">接続できないアドレスです。同じネットワーク上のPCのアドレス（例: 192.168.0.10:4318）のみ使用できます。</string>
+	<string name="channel_events">セッション通知</string>
+	<string name="channel_link">接続を維持</string>
+	<string name="link_title">PCに接続中</string>
+	<string name="link_text">セッション通知を受け取るために接続を維持しています。</string>
+	<string name="download_started">ダウンロードを開始しました: %1$s</string>
+	<string name="download_failed">ファイルをダウンロードできませんでした。</string>
+</resources>
