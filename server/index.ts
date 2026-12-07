@@ -12,7 +12,7 @@ import type { AppConfig, Hello, MobileLink, MobileStatus, OmpInfo, Push, RemoteS
 import { APP_DIR, loadConfig, rememberProject, saveConfig } from "./appconfig";
 import * as cli from "./cli";
 import { SessionHub } from "./hub";
-import { ARTIFACT_GUIDE, ArtifactLibrary } from "./artifacts";
+import { ARTIFACT_GUIDE, ArtifactLibrary, RESET_GUIDE } from "./artifacts";
 import { describeOmp, MOCK_HOME, type OmpCommand } from "./locate";
 import { discoverSources, fromOmpPath, type Source, sourceCommand, toOmpPath } from "./sources";
 import { isSessionPath, listSessions, readSessionSafe, sessionCwd } from "./store";
@@ -503,6 +503,29 @@ ${install}
 
 	const visibleLives = (c: Client) => hub.list().filter(l => l.kind !== "util" || c.role === "local");
 
+	// ── usage-limit policy ──────────────────────────────────────────────────
+	// omp spends a saved reset on its own when the matching setting is "yes" and asks first when it
+	// is "unset"; "no" never spends. With confirmation required, any "yes" is turned back into
+	// "unset", so every spend goes through the approval card. Waiting for a usage reset is omp's
+	// retry.waitForUsageReset. Both are read by a session when it starts.
+	const RESET_KEYS = ["codexResets.autoRedeem5h", "codexResets.autoRedeemWeekly", "claudeResets.autoRedeem5h", "claudeResets.autoRedeemWeekly", "claudeResets.autoRedeemFable"];
+	const policyChecked = new Map<string, number>();
+	const applyUsagePolicy = async (o: OmpCommand | null, force = false): Promise<void> => {
+		if (!o || opts.demo || config.demo) return;
+		const id = JSON.stringify(o);
+		if (!force && Date.now() - (policyChecked.get(id) ?? 0) < 10 * 60_000) return;
+		policyChecked.set(id, Date.now());
+		try {
+			const values = await cli.configValues(o);
+			if (config.resetConfirm !== false) for (const key of RESET_KEYS) if (values[key]?.value === "yes") await cli.configSet(o, key, "unset");
+			const wait = config.autoContinue !== false;
+			if (values["retry.waitForUsageReset"] && values["retry.waitForUsageReset"].value !== wait) await cli.configSet(o, "retry.waitForUsageReset", String(wait));
+		} catch {
+			policyChecked.delete(id);
+		}
+	};
+	const sessionGuide = (): string | undefined => [config.artifactGuide === false ? "" : ARTIFACT_GUIDE, config.resetConfirm === false ? "" : RESET_GUIDE].filter(Boolean).join("\n\n") || undefined;
+
 	const handle = async (client: Client, m: any): Promise<any> => {
 		switch (m.op) {
 			case "hello":
@@ -515,6 +538,7 @@ ${install}
 				broadcast(c => ({ ev: "hello.changed", hello: hello(c.role) }));
 				broadcast({ ev: "sessions.changed" });
 				void refreshSources();
+				if (m.patch && ("resetConfirm" in m.patch || "autoContinue" in m.patch)) await applyUsagePolicy(omp, true);
 				return hello(client.role);
 			}
 			// ── artifact library ──────────────────────────────────────────
@@ -575,11 +599,13 @@ ${install}
 				if (client.role === "remote" && !m.sessionPath && !known) throw new Error("원격 기기에서는 최근 프로젝트에서만 새 세션을 시작할 수 있습니다.");
 				if (!foreign || foreign.kind !== "wsl") rememberProject(config, cwd);
 				const wslSrc = foreign?.kind === "wsl" ? foreign : undefined;
+				// Settled before the session reads its settings; a slow or failing check does not block it for long.
+				await Promise.race([applyUsagePolicy(o), new Promise(r => setTimeout(r, 8000))]);
 				const live = hub.start(o, {
 					cwd,
 					sessionPath: m.sessionPath,
 					approvalMode: config.approvalMode || undefined,
-					guide: config.artifactGuide === false ? undefined : ARTIFACT_GUIDE,
+					guide: sessionGuide(),
 					env: foreign?.id,
 					envLabel: foreign?.label,
 					paths: wslSrc ? { toOmp: p => toOmpPath(wslSrc, p), fromOmp: p => fromOmpPath(wslSrc, p) } : undefined,
@@ -618,6 +644,13 @@ ${install}
 				return cli.usage(needOmp());
 			case "agents.list":
 				return { agents: cli.listAgents(ompInfo.agentDir, config.recentProjects) };
+			case "agents.read":
+				return cli.readAgent(ompInfo.agentDir, config.recentProjects, m.path);
+			case "agents.save":
+				return { path: cli.saveAgent(ompInfo.agentDir, config.recentProjects, m.agent ?? {}) };
+			case "agents.delete":
+				cli.deleteAgent(ompInfo.agentDir, config.recentProjects, m.path);
+				return {};
 			case "collab.list":
 				return cli.collabList(needOmp()).catch(err => ({ hosts: [], error: String(err.message) }));
 			case "collab.link":
@@ -738,6 +771,7 @@ ${install}
 	};
 
 	void refreshSources();
+	void applyUsagePolicy(omp);
 
 	// ── listen (loopback) ───────────────────────────────────────────────────
 	const server = http.createServer(handleHttp);

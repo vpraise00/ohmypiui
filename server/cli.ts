@@ -62,6 +62,9 @@ export function configSet(omp: OmpCommand, key: string, value: unknown): Promise
 	return json(omp, ["config", "set", key, text, "--json"]);
 }
 
+/** Raw setting values in one call (no categories, no enum options). */
+export const configValues = (omp: OmpCommand): Promise<Record<string, { value: unknown }>> => json(omp, ["config", "list", "--json"]);
+
 export const configReset = (omp: OmpCommand, key: string) => json(omp, ["config", "reset", key, "--json"]);
 export const usage = (omp: OmpCommand) => json(omp, ["usage", "--json"], 60_000);
 export const collabList = (omp: OmpCommand) => json(omp, ["collab", "list", "--json"], 15_000);
@@ -195,6 +198,73 @@ function scanAgentDir(dir: string, source: "user" | "project"): AgentDef[] {
 		}
 	}
 	return out;
+}
+
+// ── custom agents ──
+// An agent is one Markdown file: YAML frontmatter (name, description, model, thinking-level, …)
+// followed by the agent's instructions. The GUI writes user-level agents only.
+const AGENT_NAME = /^[a-z0-9][a-z0-9_-]{0,47}$/;
+const AGENT_FILE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/;
+
+/** Folders an agent file may live in: the user's own, and each known project's. */
+function agentRoots(agentDir: string, projects: string[]): string[] {
+	return [path.join(agentDir, "agents"), ...projects.map(p => path.join(p, ".omp", "agents"))].map(d => path.resolve(d));
+}
+
+function agentFile(agentDir: string, projects: string[], file: unknown): string {
+	if (typeof file !== "string" || !file.endsWith(".md")) throw new Error("에이전트 파일이 아닙니다.");
+	const full = path.resolve(file);
+	if (!agentRoots(agentDir, projects).some(r => path.dirname(full) === r)) throw new Error("에이전트 폴더 밖의 파일입니다.");
+	return full;
+}
+
+export function readAgent(agentDir: string, projects: string[], file: unknown): { path: string; prompt: string } {
+	const full = agentFile(agentDir, projects, file);
+	const text = fs.readFileSync(full, "utf8");
+	return { path: full, prompt: (AGENT_FILE.exec(text)?.[2] ?? text).trim() };
+}
+
+export interface AgentInput {
+	/** Existing file being edited; omitted for a new agent. */
+	path?: string;
+	name: string;
+	description: string;
+	model?: string;
+	thinking?: string;
+	prompt: string;
+}
+
+/** Creates a user-level agent, or rewrites an existing one keeping the fields this form does not show. */
+export function saveAgent(agentDir: string, projects: string[], input: AgentInput): string {
+	const name = String(input.name ?? "").trim();
+	if (!AGENT_NAME.test(name)) throw new Error("이름은 영문 소문자·숫자·-·_ 만 쓸 수 있고, 영문자나 숫자로 시작해야 합니다.");
+	const description = String(input.description ?? "").trim();
+	if (!description) throw new Error("설명을 입력하세요. omp는 설명을 보고 어떤 일에 이 에이전트를 쓸지 정합니다.");
+	if (BUNDLED.some(a => a.name === name)) throw new Error("기본 제공 에이전트와 같은 이름은 쓸 수 없습니다.");
+	const dir = path.join(agentDir, "agents");
+	const existing = input.path ? agentFile(agentDir, projects, input.path) : undefined;
+	const target = existing ?? path.join(dir, `${name}.md`);
+	if (!existing && fs.existsSync(target)) throw new Error("같은 이름의 에이전트가 이미 있습니다.");
+	let fm: Record<string, any> = {};
+	if (existing) {
+		const m = AGENT_FILE.exec(fs.readFileSync(existing, "utf8"));
+		fm = (m && YAML.parse(m[1])) || {};
+	}
+	const next: Record<string, any> = { ...fm, name, description };
+	for (const k of ["thinkingLevel", "thinking"]) delete next[k];
+	const model = String(input.model ?? "").trim();
+	if (model) next.model = model;
+	else delete next.model;
+	const thinking = String(input.thinking ?? "").trim();
+	if (thinking) next["thinking-level"] = thinking;
+	else delete next["thinking-level"];
+	fs.mkdirSync(path.dirname(target), { recursive: true });
+	fs.writeFileSync(target, `---\n${YAML.stringify(next).trimEnd()}\n---\n\n${String(input.prompt ?? "").trim()}\n`, "utf8");
+	return target;
+}
+
+export function deleteAgent(agentDir: string, projects: string[], file: unknown): void {
+	fs.rmSync(agentFile(agentDir, projects, file));
 }
 
 /** project > user > bundled; the first definition of a name wins, as in omp. */

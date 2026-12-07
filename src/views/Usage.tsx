@@ -3,7 +3,7 @@ import { Gauge, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Meter } from "../components/common";
 import { cost, tokens, until } from "../lib/format";
-import { locale, t } from "../lib/i18n";
+import { locale, t, windowLabel } from "../lib/i18n";
 import { call, setState, useApp } from "../store";
 
 interface Row {
@@ -134,7 +134,7 @@ export function Usage() {
 								const left = Math.round((1 - used) * 100);
 								return (
 									<div key={l.id} className="usage-limit">
-										<span className="usage-name">{l.window?.label ?? l.label}</span>
+										<span className="usage-name">{windowLabel(l.window?.label ?? l.label)}</span>
 										<Meter value={used * 100} />
 										<b className={`num usage-left ${left <= 10 ? "bad" : left <= 30 ? "warn" : ""}`}>{t("{n}% 남음", { n: left })}</b>
 										<small className="muted num">

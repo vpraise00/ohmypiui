@@ -140,7 +140,8 @@ export interface LiveState {
 	commands: Json[];
 	busy: boolean;
 	compacting: boolean;
-	retry?: { attempt: number; maxAttempts: number; errorMessage: string } | null;
+	/** `until` is when omp will try again; a usage-limit wait can be hours away. */
+	retry?: { attempt: number; maxAttempts: number; errorMessage: string; until?: number } | null;
 	startedAt: number;
 	lastActivity: number;
 }
@@ -201,6 +202,10 @@ export interface AppConfig {
 	extraAgentDirs?: string[];
 	/** Tell the model how to write artifacts this app can show and keep (default on). */
 	artifactGuide?: boolean;
+	/** Saved rate-limit resets are spent only after the user approves each one (default on). */
+	resetConfirm?: boolean;
+	/** When every account is at its usage limit, wait for the reset and carry on (default on). */
+	autoContinue?: boolean;
 }
 
 /** One entry of the artifact library (content is fetched separately). */

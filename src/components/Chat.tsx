@@ -1,13 +1,13 @@
-import { AlertTriangle, ArrowUp, Bot, Brain, Check, ChevronRight, Columns2, CornerDownRight, Download, ExternalLink, FileText, ListPlus, Loader2, MoreHorizontal, PanelRight, Paperclip, ShieldQuestion, Square, Terminal, Upload, Wrench, X } from "lucide-react";
+import { AlertTriangle, ArrowUp, Bot, Brain, Check, ChevronRight, Columns2, CornerDownRight, Download, ExternalLink, FileText, Hourglass, ListPlus, Loader2, MoreHorizontal, PanelRight, Paperclip, ShieldQuestion, Square, Terminal, Upload, Wrench, X } from "lucide-react";
 import { Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { indexToolResults, messageText } from "../../shared/reduce";
 import type { ContentBlock, LiveState, Message, ToolRun, UiRequest } from "../../shared/types";
 import { type Artifact, extractArtifacts } from "../lib/artifacts";
 import { type AttachedFile, attachFile, downloadFile, fileSize, fileUrl, isImagePath, sessionPath } from "../lib/files";
-import { t } from "../lib/i18n";
+import { locale, t } from "../lib/i18n";
 import { ago, baseName, cost, duration, modelKey, shortPath, tokens } from "../lib/format";
-import { call, closePane, ensureLive, focusPane, getState, loadLibrary, loadModels, MAX_PANES, openLive, openSaved, paneLive, runRpc, type Sel, setPrefs, setState, splitPane, startSession, toast, useApp } from "../store";
+import { call, closePane, ensureLive, focusPane, getState, loadLibrary, loadModels, MAX_PANES, openLive, openSaved, paneLive, rpc, run, runRpc, type Sel, setPrefs, setState, splitPane, startSession, toast, useApp } from "../store";
 import { ArtifactCard, ArtifactContext, CodeBlock, EffortChip, EffortSelect, Markdown, Meter, ModelChip, ModelPicker, NavButton, Popover, Resizer, StatusDot } from "./common";
 import { ModelBar } from "./ModelBar";
 import { RightPanel } from "./RightPanel";
@@ -197,6 +197,95 @@ const MessageView = memo(function MessageView({ m, index, results, tools, stream
 });
 
 // ── host-answered requests (approvals, questions, login links) ─────────────
+const USAGE_LIMIT = /usage[ _-]?limit|rate[ _-]?limit|quota|limit (?:reached|exceeded)|too many requests|\b429\b|한도/i;
+const clock = (at: number) => new Date(at).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" });
+
+/** omp is waiting out a usage limit and will carry on by itself when it resets. */
+function LimitWait({ liveId, until, message }: { liveId: string; until: number; message: string }) {
+	const [, tick] = useState(0);
+	useEffect(() => {
+		const id = setInterval(() => tick(n => n + 1), 30_000);
+		return () => clearInterval(id);
+	}, []);
+	const left = Math.max(0, until - Date.now());
+	const h = Math.floor(left / 3_600_000);
+	const m = Math.ceil((left % 3_600_000) / 60_000);
+	return (
+		<div className="limit-card">
+			<div className="limit-card-title">
+				<Hourglass size={15} /> {t("사용량 한도에 도달함")}
+			</div>
+			<p>
+				<b>{t("{time}에 자동으로 이어서 진행합니다", { time: clock(until) })}</b> <span className="muted">· {h > 0 ? t("{h}시간 {m}분 남음", { h, m }) : t("{m}분 남음", { m })}</span>
+			</p>
+			<p className="muted limit-card-detail">{message}</p>
+			<div className="row end">
+				<button type="button" className="btn" onClick={() => void rpc(liveId, { type: "abort_retry" })}>
+					{t("기다리지 않고 중지")}
+				</button>
+			</div>
+		</div>
+	);
+}
+
+/** The turn stopped on a usage limit. Offers to carry on, by hand or when the limit resets. */
+function LimitEnded({ liveId, provider }: { liveId: string; provider?: string }) {
+	const auto = useApp(s => s.hello?.config.autoContinue !== false);
+	const local = useApp(s => s.hello?.role === "local");
+	const [at, setAt] = useState<number>();
+	const [gone, setGone] = useState(false);
+	useEffect(() => {
+		let alive = true;
+		void call<any>("usage.get")
+			.then(u => {
+				// Each account frees up when its last exhausted window resets; the session can go on
+				// as soon as the first account does. An account with room left means the limit was
+				// something else, and nothing is scheduled.
+				const times: number[] = [];
+				for (const r of (u?.reports ?? []).filter((x: any) => !provider || x.provider === provider)) {
+					const full = (r.limits ?? []).filter((l: any) => (l.amount?.usedFraction ?? (l.amount?.limit ? l.amount.used / l.amount.limit : 0)) >= 0.995);
+					const ends = full.map((l: any) => new Date(l.window?.resetsAt ?? 0).getTime()).filter((n: number) => n > Date.now());
+					if (!full.length) return;
+					if (ends.length) times.push(Math.max(...ends));
+				}
+				if (alive && times.length) setAt(Math.min(...times));
+			})
+			.catch(() => {});
+		return () => {
+			alive = false;
+		};
+	}, [provider]);
+	const resume = useCallback(() => {
+		setGone(true);
+		void rpc(liveId, { type: "resume" });
+	}, [liveId]);
+	useEffect(() => {
+		if (!auto || !at) return;
+		const ms = at - Date.now() + 45_000;
+		if (ms > 2 ** 31 - 1) return;
+		const id = setTimeout(resume, Math.max(ms, 5_000));
+		return () => clearTimeout(id);
+	}, [auto, at, resume]);
+	if (gone) return null;
+	return (
+		<div className="limit-card">
+			<div className="limit-card-title">
+				<Hourglass size={15} /> {t("사용량 한도에 도달함")}
+			</div>
+			<p>{at ? (auto ? <b>{t("{time}에 자동으로 이어서 진행합니다", { time: clock(at) })}</b> : t("{time}에 한도가 초기화됩니다", { time: clock(at) })) : t("한도가 초기화되면 다시 시도할 수 있습니다.")}</p>
+			<div className="row between">
+				<label className="check">
+					<input type="checkbox" checked={auto} disabled={!local} onChange={e => void run("app.config.set", { patch: { autoContinue: e.target.checked } })} /> {t("한도 초기화 시 자동 계속")}
+				</label>
+				<button type="button" className="btn btn-primary" onClick={resume}>
+					{t("다시 시도")}
+				</button>
+			</div>
+			{auto && at && <small className="muted">{t("이 대화를 화면에 열어 둔 동안에만 예약이 유지됩니다.")}</small>}
+		</div>
+	);
+}
+
 export function UiRequestCard({ liveId, req }: { liveId: string; req: UiRequest }) {
 	const [text, setText] = useState(req.prefill ?? "");
 	const [picked, setPicked] = useState<Record<string, string[]>>({});
@@ -204,6 +293,39 @@ export function UiRequestCard({ liveId, req }: { liveId: string; req: UiRequest 
 	const answer = (response: Record<string, any>) => void call("live.ui", { liveId, response: { id: req.id, ...response } });
 	const lines = (req.title ?? "").split("\n");
 	const approval = lines[0]?.startsWith("Allow tool: ");
+	const mustConfirm = useApp(s => s.hello?.config.resetConfirm !== false);
+
+	// omp asks before spending a saved rate-limit reset. Only the user may say yes, and only for
+	// this one time: "always" is offered only when confirmation has been switched off in Settings.
+	const reset = req.method === "select" && /^Spend (?:a|\d+) saved (\w+) rate-limit resets?\?/.exec(lines[0] ?? "");
+	if (reset)
+		return (
+			<div className="ui-req ui-req-approval">
+				<div className="ui-req-title">
+					<ShieldQuestion size={15} /> {t("저장된 초기화권 사용 승인 · {provider}", { provider: reset[1] })}
+				</div>
+				<p>{t("사용량 한도에 걸린 계정을 저장된 초기화권으로 되살리려고 합니다. 초기화권은 한 번 쓰면 사라지며, 승인하지 않으면 사용되지 않습니다.")}</p>
+				{lines.length > 1 && <pre className="ui-req-detail">{lines.slice(1).join("\n").trim()}</pre>}
+				<div className="ui-req-options">
+					<button type="button" className="btn btn-primary" onClick={() => answer({ value: "Redeem once" })}>
+						{t("이번 한 번 사용")}
+					</button>
+					<button type="button" className="btn" onClick={() => answer({ value: "Not now" })}>
+						{t("사용 안 함")}
+					</button>
+					{!mustConfirm && (req.options ?? []).includes("Always redeem") && (
+						<button type="button" className="btn" onClick={() => answer({ value: "Always redeem" })}>
+							{t("앞으로 묻지 않고 사용")}
+						</button>
+					)}
+					{(req.options ?? []).includes("Never redeem") && (
+						<button type="button" className="btn btn-ghost" onClick={() => answer({ value: "Never redeem" })}>
+							{t("앞으로도 사용 안 함")}
+						</button>
+					)}
+				</div>
+			</div>
+		);
 
 	if (req.method === "open_url")
 		return (
@@ -723,6 +845,9 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 	}, [useLive, live, transcript]);
 	const streamingFrom = useLive && live ? live.messages.length : messages.length;
 	const results = useMemo(() => indexToolResults(messages), [messages]);
+	// The conversation ended on a usage-limit error (omp did not, or could not, wait it out).
+	const last = messages[messages.length - 1];
+	const lastLimit = useLive && last?.role === "assistant" && last.stopReason === "error" && USAGE_LIMIT.test(last.errorMessage ?? "");
 	const liveId = live && live.phase !== "exited" ? live.liveId : undefined;
 	const extracted = useMemo(() => extractArtifacts(messages), [messages]);
 	// The library is keyed by the session file, so a conversation that has none yet is not collected.
@@ -852,7 +977,9 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 							{messages.map((m, i) => (
 								<MessageView key={i} m={m} index={i} results={results} tools={live?.tools ?? {}} streaming={i >= streamingFrom} />
 							))}
-							{live?.busy && !Object.keys(live.streaming).length && !live.uiRequests.length && (
+							{live?.busy && live.retry?.until && live.retry.until - Date.now() > 90_000 && <LimitWait liveId={live.liveId} until={live.retry.until} message={live.retry.errorMessage} />}
+							{live && !live.busy && live.phase === "ready" && lastLimit && <LimitEnded key={messages.length} liveId={live.liveId} provider={live.state?.model?.provider} />}
+							{live?.busy && !(live.retry?.until && live.retry.until - Date.now() > 90_000) && !Object.keys(live.streaming).length && !live.uiRequests.length && (
 								<div className="working">
 									<Loader2 size={14} className="spin" /> {live.compacting ? t("컨텍스트 압축 중…") : live.retry ? t("재시도 {attempt}/{max}…", { attempt: live.retry.attempt, max: live.retry.maxAttempts }) : t("작업 중…")}
 								</div>

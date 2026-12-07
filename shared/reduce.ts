@@ -223,7 +223,7 @@ export function applyFrame(s: LiveState, f: any): LiveState {
 			s.compacting = false;
 			break;
 		case "auto_retry_start":
-			s.retry = { attempt: f.attempt, maxAttempts: f.maxAttempts, errorMessage: f.errorMessage };
+			s.retry = { attempt: f.attempt, maxAttempts: f.maxAttempts, errorMessage: f.errorMessage, until: typeof f.delayMs === "number" ? Date.now() + f.delayMs : undefined };
 			break;
 		case "auto_retry_end":
 			s.retry = null;

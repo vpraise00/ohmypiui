@@ -282,6 +282,7 @@ function rpc() {
 	let aborted = false;
 	let msgSeq = 0;
 	let uiSeq = 0;
+	let retryWait = null;
 	let totals = { input: 0, output: 0, cost: 0, tools: 0 };
 	const queue = { steering: [], followUp: [] };
 	const uiWaiters = new Map();
@@ -488,6 +489,28 @@ function rpc() {
 	async function script(text) {
 		const t = text.toLowerCase();
 		const has = (...w) => w.some(x => t.includes(x));
+		// Usage-limit situations, to exercise the GUI's cards.
+		if (has("초기화권", "reset credit")) {
+			const r = await ask({ method: "select", title: "Spend a saved Claude rate-limit reset?\nwork@example.com: saved reset covers 5h with about 2h 11m left.", options: ["Not now", "Redeem once", "Always redeem", "Never redeem"] });
+			await assistant([{ text: `초기화권 응답: ${r?.value ?? "취소"}` }]);
+			return;
+		}
+		if (has("한도 대기")) {
+			send({ type: "auto_retry_start", attempt: 1, maxAttempts: 10, delayMs: 2 * 3600_000 + 11 * 60_000, errorMessage: "You have hit your usage limit (usage_limit_reached). Resets in 2h 11m." });
+			retryWait = Promise.withResolvers();
+			await Promise.race([retryWait.promise, new Promise(r => setTimeout(r, 60_000))]);
+			send({ type: "auto_retry_end", success: false, attempt: 1, finalError: "aborted" });
+			await assistant([{ text: "한도 대기를 끝냈습니다." }]);
+			return;
+		}
+		if (has("한도 오류")) {
+			const failed = { role: "assistant", content: [], api: "mock", provider: "anthropic", model: current.id, usage: usageOf(10, 0), stopReason: "error", errorMessage: "You have hit your usage limit (usage_limit_reached)." };
+			const failedId = `msg-${++msgSeq}`;
+			send({ type: "message_start", message: failed, messageId: failedId });
+			send({ type: "message_end", message: failed, messageId: failedId });
+			session.append(failed);
+			return;
+		}
 		if (has("서브", "subagent", "에이전트", "병렬", "agent")) {
 			const m = await assistant([
 				{ thinking: "작업을 나눌 수 있다. 탐색은 가벼운 모델(scout)에, 보안 리뷰는 깊은 추론 모델(reviewer)에, 수정은 task 에이전트에 맡긴다." },
@@ -642,7 +665,14 @@ function rpc() {
 				queue[c.type === "steer" ? "steering" : "followUp"].push(c.message);
 				send({ type: "queue_update", steering: queue.steering, followUp: queue.followUp });
 				return ok();
+			case "abort_retry":
+				retryWait?.resolve();
+				return ok();
+			case "resume":
+				void assistant([{ text: "이어서 진행합니다." }]);
+				return ok();
 			case "abort":
+				retryWait?.resolve();
 				aborted = true;
 				for (const [id, w] of uiWaiters) {
 					send({ type: "extension_ui_request", id: `c-${id}`, method: "cancel", targetId: id });

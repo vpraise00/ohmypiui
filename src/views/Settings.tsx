@@ -1,10 +1,10 @@
-import { ArrowDown, ArrowUp, Bell, Bot, ChevronDown, ChevronRight, ExternalLink, KeyRound, Layers, LogOut, Palette, Puzzle, Radio, RefreshCw, RotateCcw, Search, SlidersHorizontal, Smartphone, Wrench } from "lucide-react";
+import { ArrowDown, ArrowUp, Bell, Bot, ChevronDown, ChevronRight, ExternalLink, KeyRound, Layers, LogOut, Palette, Pencil, Plus, Puzzle, Radio, RefreshCw, RotateCcw, Search, SlidersHorizontal, Smartphone, Trash2, Wrench } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MODEL_ROLES, type AgentDef, type RemoteStatus } from "../../shared/types";
 import { UiRequestCard } from "../components/Chat";
 import { EffortChip, EffortSelect, Meter, ModelChip, ModelPicker, StatusDot } from "../components/common";
 import { ago, joinSelector, parseSelector, shortPath, until } from "../lib/format";
-import { t } from "../lib/i18n";
+import { loadOmpText, ompText, t, windowLabel } from "../lib/i18n";
 import { call, loadModels, run, setState, toast, useApp } from "../store";
 import { Appearance, Device, Extensions, Notifications, PhoneApp, Section } from "./SettingsExtra";
 
@@ -296,14 +296,96 @@ function Roles() {
 }
 
 // ── 에이전트 ───────────────────────────────────────────────────────────────
+/** Form for a custom agent: what it is for, which model and effort it runs on, and its instructions. */
+function AgentEditor({ agent, models, taken, onClose, onSaved }: { agent?: AgentDef; models: any[]; taken: string[]; onClose: () => void; onSaved: () => void }) {
+	const first = (agent?.model ?? "").split(",")[0].trim();
+	const [name, setName] = useState(agent?.name ?? "");
+	const [description, setDescription] = useState(agent?.description ?? "");
+	const [model, setModel] = useState(parseSelector(first).model);
+	const [thinking, setThinking] = useState(agent?.thinking || parseSelector(first).level);
+	const [prompt, setPrompt] = useState("");
+	const [busy, setBusy] = useState(false);
+	const [ready, setReady] = useState(!agent?.path);
+	useEffect(() => {
+		if (!agent?.path) return;
+		void run<{ prompt: string }>("agents.read", { path: agent.path }).then(r => {
+			if (r) setPrompt(r.prompt);
+			setReady(true);
+		});
+	}, [agent?.path]);
+	const info = models.find(m => `${m.provider}/${m.id}` === model);
+	const clash = !agent && taken.includes(name.trim());
+	const valid = /^[a-z0-9][a-z0-9_-]{0,47}$/.test(name.trim()) && !clash && description.trim().length > 0;
+	const save = async () => {
+		setBusy(true);
+		// A model the picker does not list (a role alias such as @smol) is kept as it was written.
+		const r = await run("agents.save", { agent: { path: agent?.path, name: name.trim(), description: description.trim(), model, thinking, prompt } });
+		setBusy(false);
+		if (r) {
+			toast(agent ? t("에이전트를 저장했습니다.") : t("에이전트를 추가했습니다. 새로 시작하는 세션부터 쓸 수 있습니다."));
+			onSaved();
+		}
+	};
+	return (
+		<div className="modal-backdrop">
+			<div className="modal modal-form" role="dialog" aria-label={agent ? t("에이전트 편집") : t("에이전트 추가")}>
+				<h3>{agent ? t("에이전트 편집") : t("에이전트 추가")}</h3>
+				<div className="field">
+					<label htmlFor="agent-name">{t("이름")}</label>
+					<input id="agent-name" className="input mono" value={name} disabled={!!agent} placeholder="doc-writer" onChange={e => setName(e.target.value.toLowerCase())} />
+					<small className={clash ? "error-text" : "muted"}>{clash ? t("같은 이름의 에이전트가 이미 있습니다.") : t("영문 소문자·숫자·-·_ 만 사용. 메인 에이전트가 이 이름으로 작업을 맡깁니다.")}</small>
+				</div>
+				<div className="field">
+					<label htmlFor="agent-desc">{t("설명")}</label>
+					<textarea id="agent-desc" className="input" rows={2} value={description} placeholder={t("예: 변경된 코드에 맞춰 README와 문서를 고치는 에이전트")} onChange={e => setDescription(e.target.value)} />
+					<small className="muted">{t("어떤 일에 쓰는 에이전트인지 적습니다. omp는 이 설명을 보고 맡길 일을 정합니다.")}</small>
+				</div>
+				<div className="field">
+					<label>{t("모델 · effort")}</label>
+					<div className="row selector">
+						<ModelPicker models={models} value={model || undefined} allowClear placeholder={t("세션 모델 상속")} onPick={k => setModel(k)} />
+						<EffortSelect value={thinking || undefined} allowInherit levels={info?.thinking?.efforts?.length ? ["off", ...info.thinking.efforts] : undefined} onChange={l => setThinking(l)} />
+					</div>
+					{model && !info && (
+						<small className="muted">
+							{t("현재 값:")} <span className="mono">{model}</span>
+						</small>
+					)}
+				</div>
+				<div className="field">
+					<label htmlFor="agent-prompt">{t("지침")}</label>
+					<textarea id="agent-prompt" className="input mono" rows={9} value={prompt} disabled={!ready} placeholder={t("이 에이전트가 따라야 할 역할, 작업 방식, 결과 형식을 적습니다.")} onChange={e => setPrompt(e.target.value)} />
+				</div>
+				<div className="row end">
+					<button type="button" className="btn" onClick={onClose}>
+						{t("취소")}
+					</button>
+					<button type="button" className="btn btn-primary" disabled={!valid || busy || !ready} onClick={() => void save()}>
+						{t("저장")}
+					</button>
+				</div>
+			</div>
+		</div>
+	);
+}
+
 function Agents() {
 	const { cfg, error, set } = useConfig();
 	const models = useModels();
 	const [agents, setAgents] = useState<AgentDef[]>();
+	const [editing, setEditing] = useState<{ agent?: AgentDef }>();
+	const loadAgents = useCallback(() => void run<{ agents: AgentDef[] }>("agents.list").then(r => r && setAgents(r.agents)), []);
 	useEffect(() => {
-		void run<{ agents: AgentDef[] }>("agents.list").then(r => r && setAgents(r.agents));
-	}, []);
+		loadAgents();
+	}, [loadAgents]);
 	if (!cfg || !agents) return <Loading error={error} />;
+	const removeAgent = async (a: AgentDef) => {
+		if (!a.path || !window.confirm(t("‘{name}’ 에이전트를 삭제할까요? 에이전트 파일이 지워지며 되돌릴 수 없습니다.", { name: a.name }))) return;
+		if (await run("agents.delete", { path: a.path })) {
+			toast(t("에이전트를 삭제했습니다."));
+			loadAgents();
+		}
+	};
 	const overrides: Record<string, string | string[]> = cfg["task.agentModelOverrides"]?.value ?? {};
 	const disabled: string[] = cfg["task.disabledAgents"]?.value ?? [];
 	const roles: Record<string, string> = cfg.modelRoles?.value ?? {};
@@ -325,7 +407,27 @@ function Agents() {
 
 	return (
 		<>
-			<Section title={t("에이전트별 모델")} hint={t("서브에이전트마다 모델과 effort를 재정의합니다. 재정의가 없으면 에이전트 정의의 기본값(대개 역할 별칭)을 따릅니다.")}>
+			{editing && (
+				<AgentEditor
+					agent={editing.agent}
+					models={models}
+					taken={agents.map(a => a.name)}
+					onClose={() => setEditing(undefined)}
+					onSaved={() => {
+						setEditing(undefined);
+						loadAgents();
+					}}
+				/>
+			)}
+			<Section
+				title={t("에이전트별 모델")}
+				hint={t("서브에이전트마다 모델과 effort를 재정의합니다. 재정의가 없으면 에이전트 정의의 기본값(대개 역할 별칭)을 따릅니다.")}
+				actions={
+					<button type="button" className="btn btn-primary" onClick={() => setEditing({})}>
+						<Plus size={14} /> {t("에이전트 추가")}
+					</button>
+				}
+			>
 				<div className="agent-grid">
 					{agents.map(a => {
 						const off = disabled.includes(a.name);
@@ -338,6 +440,16 @@ function Agents() {
 									<b>{a.name}</b>
 									<span className={`tag tag-${a.source}`}>{a.source === "bundled" ? t("기본 제공") : a.source === "user" ? t("사용자") : t("프로젝트")}</span>
 									<span className="grow" />
+									{a.source !== "bundled" && a.path && (
+										<>
+											<button type="button" className="icon-btn" title={t("편집")} onClick={() => setEditing({ agent: a })}>
+												<Pencil size={14} />
+											</button>
+											<button type="button" className="icon-btn" title={t("삭제")} onClick={() => void removeAgent(a)}>
+												<Trash2 size={14} />
+											</button>
+										</>
+									)}
 									<input
 										type="checkbox"
 										className="switch"
@@ -386,10 +498,10 @@ function Agents() {
 			<Section title={t("서브에이전트 실행 한도")}>
 				<div className="form-grid">
 					{(["task.maxConcurrency", "task.maxRecursionDepth"] as const).map(k => (
-						<NumberField key={k} label={cfg[k]?.description ?? k} value={cfg[k]?.value} onSave={v => set(k, v)} />
+						<NumberField key={k} label={ompText(k, cfg[k]?.description) ?? k} value={cfg[k]?.value} onSave={v => set(k, v)} />
 					))}
 					<div className="field">
-						<label>{cfg["task.maxEffort"]?.description ?? t("서브에이전트 effort 상한")}</label>
+						<label>{ompText("task.maxEffort", cfg["task.maxEffort"]?.description) ?? t("서브에이전트 effort 상한")}</label>
 						<EffortSelect value={cfg["task.maxEffort"]?.value} levels={["minimal", "low", "medium", "high", "xhigh", "max"]} onChange={l => void set("task.maxEffort", l)} />
 					</div>
 				</div>
@@ -410,13 +522,41 @@ function NumberField({ label, value, onSave }: { label: string; value: number; o
 }
 
 // ── 계정 ───────────────────────────────────────────────────────────────────
+type Identity = { email?: string; accountId?: string; projectId?: string; orgId?: string };
+const ID_FIELDS = ["email", "accountId", "projectId", "orgId"] as const;
+/** omp's own rule: every field the selector names must equal the account's. */
+const selects = (sel: Identity | undefined, id: Identity) => !!sel && ID_FIELDS.some(k => sel[k]) && ID_FIELDS.every(k => sel[k] === undefined || sel[k] === id[k]);
+
+/**
+ * Two logins can share an e-mail (a personal plan and a team seat, say). omp refuses a policy whose
+ * selector fits more than one stored account, so fields are added until the selector fits one.
+ */
+function selectorFor(id: Identity, all: Identity[]): Identity {
+	const sel: Identity = id.email ? { email: id.email } : id.accountId ? { accountId: id.accountId } : id.projectId ? { projectId: id.projectId } : {};
+	for (const k of ["orgId", "accountId", "projectId"] as const) {
+		if (all.filter(o => selects(sel, o)).length <= 1) break;
+		if (id[k] && !sel[k]) sel[k] = id[k];
+	}
+	return sel;
+}
+
 interface Account {
 	provider: string;
 	label: string;
-	match: { email?: string; accountId?: string };
+	/** Selector written to auth.accountPolicies: the fewest identity fields that single this account out. */
+	match: Identity;
+	/** Everything omp reported about who this account is. */
+	id: Identity;
+	org?: string;
 	plan?: string;
 	limits: any[];
 	policy?: any;
+}
+
+/** omp prints its bundled source around an error; keep the sentence that says what went wrong. */
+function briefError(text: string): string {
+	const m = /(?:[A-Z][A-Za-z]*Error|error): ([^\n]+?)(?: at [\w.<>]+ \(|\n|$)/.exec(text);
+	return (m?.[1] ?? text).slice(0, 400);
 }
 
 const STATE_LABEL: Record<string, string> = { eligible: "사용 가능", "inside-reserve": "예약분 진입", exhausted: "소진", unknown: "알 수 없음" };
@@ -430,6 +570,7 @@ function Accounts() {
 	const [pick, setPick] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [manage, setManage] = useState<{ provider: string; accounts: any[] }>();
+	const appConfig = useApp(s => s.hello?.config);
 
 	const reload = useCallback(async () => {
 		try {
@@ -448,20 +589,52 @@ function Accounts() {
 	const byProvider = useMemo(() => {
 		const out = new Map<string, Account[]>();
 		for (const r of usage?.reports ?? []) {
-			const email = r.email ?? r.metadata?.email;
-			const accountId = r.accountId ?? r.limits?.[0]?.scope?.accountId;
-			const acc: Account = { provider: r.provider, label: email ?? accountId ?? t("계정"), match: email ? { email } : { accountId }, plan: r.metadata?.subscriptionPlan, limits: r.limits ?? [], policy: r.policy };
+			const scope = (r.limits ?? []).find((l: any) => l.scope)?.scope ?? {};
+			const id: Identity = {
+				email: r.email ?? r.metadata?.email,
+				accountId: r.accountId ?? r.metadata?.accountId ?? scope.accountId,
+				projectId: r.projectId ?? r.metadata?.projectId ?? scope.projectId,
+				orgId: r.orgId ?? r.metadata?.orgId ?? scope.orgId,
+			};
+			const acc: Account = { provider: r.provider, label: id.email ?? id.accountId ?? t("계정"), match: {}, id, org: r.orgName ?? r.metadata?.orgName, plan: r.metadata?.subscriptionPlan, limits: r.limits ?? [], policy: r.policy };
 			out.set(r.provider, [...(out.get(r.provider) ?? []), acc]);
 		}
-		for (const list of out.values()) list.sort((a, b) => (b.policy?.priority ?? 0) - (a.policy?.priority ?? 0));
+		for (const list of out.values()) {
+			const ids = list.map(a => a.id);
+			for (const a of list) a.match = selectorFor(a.id, ids);
+			list.sort((a, b) => (b.policy?.priority ?? 0) - (a.policy?.priority ?? 0));
+		}
 		return [...out.entries()];
 	}, [usage]);
 
 	if (!cfg) return <Loading error={error} />;
 	const policies: any[] = cfg["auth.accountPolicies"]?.value ?? [];
-	const same = (p: any, a: Account) => p.provider === a.provider && ((a.match.email && p.account?.email === a.match.email) || (a.match.accountId && p.account?.accountId === a.match.accountId));
+	const same = (p: any, a: Account) => p.provider === a.provider && selects(p.account, a.id);
+	// A saved selector that fits several accounts makes omp reject the whole configuration.
+	const ambiguous = byProvider.filter(([provider, list]) => policies.some(p => p.provider === provider && list.filter(a => selects(p.account, a.id)).length > 1));
+	const broken = /auth\.accountPolicies\[(\d+)\]\.account matches \d+ stored/.exec(usageError ?? "");
+	const stuck = ambiguous.length > 0 || !!broken;
+	const repair = async () => {
+		// With the accounts on screen every selector is rewritten to be unique; without them
+		// (omp would not even report usage) the entry it complained about is dropped.
+		if (ambiguous.length) {
+			const fixed = ambiguous.flatMap(([provider, list]) => list.map((a, i) => ({ ...(policies.find(p => same(p, a)) ?? {}), provider, account: a.match, priority: (list.length - i) * 10 })));
+			const names = new Set(ambiguous.map(([provider]) => provider));
+			if (await set("auth.accountPolicies", [...policies.filter(p => !names.has(p.provider)), ...fixed])) await reload();
+		} else if (broken) {
+			// Entries with the same selector are just as ambiguous, so they go together.
+			const bad = policies[Number(broken[1])];
+			const twin = (p: any) => !!bad && p.provider === bad.provider && JSON.stringify(p.account) === JSON.stringify(bad.account);
+			if (await set("auth.accountPolicies", policies.filter(p => !twin(p)))) await reload();
+		}
+	};
 
 	const writePolicies = async (provider: string, ordered: Account[], patch?: { acc: Account; reservePct?: number }) => {
+		// omp gave nothing that tells these accounts apart; a policy for them would break its configuration.
+		if (ordered.some(a => ordered.filter(o => selects(a.match, o.id)).length > 1)) {
+			toast(t("omp가 이 계정들을 구분할 정보를 주지 않아, 계정별 우선순위·예약 비율을 저장할 수 없습니다."), "error");
+			return;
+		}
 		const others = policies.filter(p => p.provider !== provider);
 		const mine = ordered.map((a, i) => {
 			const prev = policies.find(p => same(p, a)) ?? {};
@@ -497,7 +670,15 @@ function Accounts() {
 					</button>
 				}
 			>
-				{usageError && <div className="banner banner-error">{usageError}</div>}
+				{stuck && (
+					<div className="banner banner-warn banner-row">
+						<span>{t("같은 이메일로 로그인한 계정이 여러 개라서, 저장된 계정 설정이 어느 계정을 가리키는지 omp가 구분하지 못합니다. 조직 정보를 더해 계정마다 따로 가리키도록 고칩니다.")}</span>
+						<button type="button" className="btn btn-sm btn-primary" onClick={() => void repair()}>
+							{t("설정 고치기")}
+						</button>
+					</div>
+				)}
+				{usageError && !stuck && <div className="banner banner-error">{briefError(usageError)}</div>}
 				{!usage && !usageError && <div className="empty-note">{t("사용량을 불러오는 중…")}</div>}
 				{byProvider.map(([provider, list]) => (
 					<div key={provider} className="provider">
@@ -515,7 +696,7 @@ function Accounts() {
 							</button>
 						</div>
 						{list.map((a, i) => (
-							<div key={a.label} className="account">
+							<div key={`${a.label}-${a.id.orgId ?? a.id.accountId ?? i}`} className="account">
 								<div className="account-order">
 									<span className="rank num">{i + 1}</span>
 									<button type="button" className="icon-btn" disabled={i === 0} title={t("우선순위 올리기")} onClick={() => void writePolicies(provider, [...list.slice(0, i - 1), a, list[i - 1], ...list.slice(i + 1)])}>
@@ -528,6 +709,7 @@ function Accounts() {
 								<div className="account-main">
 									<div className="account-title">
 										<b>{a.label}</b>
+										{a.org && list.some(o => o !== a && o.label === a.label) && <span className="muted">{a.org}</span>}
 										{a.plan && <span className="tag">{a.plan}</span>}
 										{a.policy?.state && <span className={`tag tag-state-${a.policy.state}`}>{STATE_LABEL[a.policy.state] ? t(STATE_LABEL[a.policy.state]) : a.policy.state}</span>}
 									</div>
@@ -536,7 +718,7 @@ function Accounts() {
 											const frac = l.amount?.usedFraction ?? (l.amount?.limit ? l.amount.used / l.amount.limit : 0);
 											return (
 												<div key={l.id} className="limit">
-													<span className="limit-label">{l.window?.label ?? l.label}</span>
+													<span className="limit-label">{windowLabel(l.window?.label ?? l.label)}</span>
 													<Meter value={frac * 100} />
 													<span className="num limit-pct">{Math.round(frac * 100)}%</span>
 													<small className="muted">{until(l.window?.resetsAt)}</small>
@@ -586,6 +768,23 @@ function Accounts() {
 				</p>
 			</Section>
 
+			<Section title={t("사용량 한도에 걸렸을 때")} hint={t("새로 시작하는 세션부터 적용됩니다.")}>
+				<label className="switch-row">
+					<span>
+						<b>{t("한도 초기화 시 자동 계속")}</b>
+						<small>{t("쓸 수 있는 계정이 모두 한도에 걸리면 작업을 끝내지 않고, 한도가 초기화되는 시각까지 기다렸다가 이어서 진행합니다. 기다리는 동안 대화 화면에서 중지할 수 있습니다.")}</small>
+					</span>
+					<input type="checkbox" className="switch" checked={appConfig?.autoContinue !== false} onChange={e => void run("app.config.set", { patch: { autoContinue: e.target.checked } })} />
+				</label>
+				<label className="switch-row">
+					<span>
+						<b>{t("초기화권은 승인한 뒤에만 사용")}</b>
+						<small>{t("저장된 한도 초기화권(reset)을 omp나 에이전트가 알아서 쓰지 못하게 합니다. 쓸 일이 생기면 대화 화면에 승인 카드가 뜨고, ‘이번 한 번 사용’을 눌러야만 사용됩니다. 끄면 omp 설정(codexResets.*, claudeResets.*)을 그대로 따릅니다.")}</small>
+					</span>
+					<input type="checkbox" className="switch" checked={appConfig?.resetConfirm !== false} onChange={e => void run("app.config.set", { patch: { resetConfirm: e.target.checked } })} />
+				</label>
+			</Section>
+
 			<Section title={t("계정 추가")} hint={t("로그인은 omp가 진행합니다. 브라우저 창이 열리면 인증을 마치세요.")}>
 				<div className="row">
 					<select className="input grow" value={pick} onChange={e => setPick(e.target.value)} aria-label={t("제공자")}>
@@ -610,7 +809,7 @@ function Accounts() {
 
 			<Section title={t("계정 선택 정책")}>
 				<div className="form-grid">
-					<NumberField label={cfg["retry.usageReservePct"]?.description ?? t("기본 예약 비율 (%)")} value={cfg["retry.usageReservePct"]?.value} onSave={v => set("retry.usageReservePct", v)} />
+					<NumberField label={ompText("retry.usageReservePct", cfg["retry.usageReservePct"]?.description) ?? t("기본 예약 비율 (%)")} value={cfg["retry.usageReservePct"]?.value} onSave={v => set("retry.usageReservePct", v)} />
 					<EnumField cfg={cfg} k="retry.usageReservePolicy" set={set} />
 					<EnumField cfg={cfg} k="usage.refreshInterval" set={set} />
 					<BoolField cfg={cfg} k="retry.usageAwareFallback" set={set} />
@@ -664,7 +863,7 @@ function EnumField({ cfg, k, set }: { cfg: Cfg; k: string; set: (k: string, v: u
 	if (!e) return null;
 	return (
 		<div className="field">
-			<label>{e.description || k}</label>
+			<label>{ompText(k, e.description) || k}</label>
 			<select className="input" value={String(e.value ?? "")} onChange={ev => void set(k, ev.target.value)}>
 				{(e.values ?? enumValues(e.type) ?? [String(e.value)]).map(v => (
 					<option key={v}>{v}</option>
@@ -680,7 +879,7 @@ function BoolField({ cfg, k, set }: { cfg: Cfg; k: string; set: (k: string, v: u
 	return (
 		<label className="switch-row">
 			<span>
-				<b>{e.description || k}</b>
+				<b>{ompText(k, e.description) || k}</b>
 			</span>
 			<input type="checkbox" className="switch" checked={!!e.value} onChange={ev => void set(k, ev.target.checked)} />
 		</label>
@@ -761,7 +960,7 @@ function OmpSettings() {
 		const needle = q.trim().toLowerCase();
 		for (const [k, e] of Object.entries(cfg ?? {})) {
 			if (onlyModified && !e.modified) continue;
-			if (needle && !`${k} ${e.description} ${(e.values ?? []).join(" ")}`.toLowerCase().includes(needle)) continue;
+			if (needle && !`${k} ${e.description} ${ompText(k) ?? ""} ${(e.values ?? []).join(" ")}`.toLowerCase().includes(needle)) continue;
 			const g = e.section ?? "";
 			out.set(g, [...(out.get(g) ?? []), k]);
 		}
@@ -801,7 +1000,7 @@ function OmpSettings() {
 								<div key={k} className={`setting ${["array", "record"].includes(baseType(cfg[k].type)) ? "setting-block" : ""}`}>
 									<div className="setting-text">
 										<b>
-											{cfg[k].description || k}
+											{ompText(k, cfg[k].description) || k}
 											{cfg[k].modified && <span className="mod-dot" title={t("기본값에서 바꾼 설정")} />}
 										</b>
 										<small className="mono">{k}</small>
@@ -834,7 +1033,7 @@ function Remote() {
 	}, [loadHosts]);
 	return (
 		<>
-			<Section title="Remote Control" hint={t("같은 네트워크의 다른 기기(휴대폰·노트북) 브라우저에서 이 PC의 세션을 보고 제어합니다.")}>
+			<Section title={t("원격 제어")} hint={t("같은 네트워크의 다른 기기(휴대폰·노트북) 브라우저에서 이 PC의 세션을 보고 제어합니다.")}>
 				<label className="switch-row">
 					<span>
 						<b>{t("원격 접속 허용")}</b>
@@ -950,6 +1149,11 @@ export function Settings({ tab }: { tab: string }) {
 	const tabs = TABS.filter(x => (role === "local" ? x.scope !== "remote" : x.scope === "device" || x.scope === "remote"));
 	const current = tabs.find(x => x.id === tab) ?? tabs[0];
 	const needsOmp = current.scope === "omp";
+	// Setting descriptions come from omp in English; their translations load on first use.
+	const [, setOmpText] = useState(0);
+	useEffect(() => {
+		void loadOmpText().then(fresh => fresh && setOmpText(n => n + 1));
+	}, []);
 	return (
 		<div className="settings">
 			<nav className="settings-nav">

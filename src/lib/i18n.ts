@@ -37,6 +37,42 @@ export const currentLang = (): Lang => lang;
 /** BCP 47 tag for dates and numbers. */
 export const locale = (): string => ({ ko: "ko-KR", en: "en-US", ja: "ja-JP", zh: "zh-CN" })[lang];
 
+// ── omp's own setting descriptions ──
+// omp describes its settings in English only. Translations are keyed by setting name
+// (src/i18n/omp/<lang>.json) and loaded on demand, since only the settings screens use them.
+const ompText_: Partial<Record<Lang, Record<string, string>>> = {};
+const ompFiles = import.meta.glob("../i18n/omp/*.json", { import: "default" }) as Record<string, () => Promise<Record<string, string>>>;
+
+/** Loads the current language's descriptions; resolves true when something new arrived. */
+export async function loadOmpText(): Promise<boolean> {
+	const want = lang;
+	const load = ompFiles[`../i18n/omp/${want}.json`];
+	if (!load || ompText_[want]) return false;
+	try {
+		ompText_[want] = await load();
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/** A setting's description in the interface language, or omp's own text when there is none. */
+export function ompText(key: string, fallback?: string): string | undefined {
+	return ompText_[lang]?.[key] ?? fallback;
+}
+
+/** omp names quota windows in English ("5 Hour", "7 days"); say them in the interface language. */
+export function windowLabel(label: string | undefined): string {
+	const m = /^(\d+)\s*[- ]?\s*(hour|hr|h|day|d|week|wk|w|month|mo)s?$/i.exec((label ?? "").trim());
+	if (!m) return label ?? "";
+	const unit = m[2].toLowerCase();
+	const n = Number(m[1]);
+	if (unit.startsWith("h")) return t("{n}시간", { n });
+	if (unit.startsWith("d")) return t("{n}일", { n });
+	if (unit.startsWith("w")) return t("{n}주", { n });
+	return t("{n}개월", { n });
+}
+
 export function t(ko: string, vars?: Record<string, string | number>): string {
 	const text = lang === "ko" ? ko : (dict[ko]?.[lang] ?? dict[ko]?.en ?? ko);
 	return vars ? text.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m)) : text;

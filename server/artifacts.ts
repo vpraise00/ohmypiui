@@ -140,6 +140,10 @@ export class ArtifactLibrary {
  * Appended to omp's system prompt so the model writes standalone output in a form this app can
  * show, version and keep. One line: it travels as a command-line argument, also through wsl.exe.
  */
+/** Appended while "confirm before spending a saved reset" is on. */
+export const RESET_GUIDE =
+	"Saved rate-limit resets (reset credits) belong to the user. Never spend one yourself: do not run `omp usage reset <target>`, `/usage reset <target>` or any equivalent command, and do not change the codexResets.* or claudeResets.* settings. If a reset would help, say so and let the user decide.";
+
 export const ARTIFACT_GUIDE = [
 	"You are running inside OhmyPiUI, a desktop GUI that shows artifacts in a panel beside the conversation and keeps them in a library the user can browse later.",
 	"An artifact is substantial, self-contained content the user will look at, keep or reuse outside the conversation: an HTML page or interactive demo, an SVG image, a Mermaid diagram, a Markdown document or report, or a complete standalone code file.",
