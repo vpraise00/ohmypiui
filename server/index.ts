@@ -12,7 +12,8 @@ import type { AppConfig, Hello, MobileLink, MobileStatus, OmpInfo, Push, RemoteS
 import { APP_DIR, loadConfig, rememberProject, saveConfig } from "./appconfig";
 import * as cli from "./cli";
 import { SessionHub } from "./hub";
-import { ARTIFACT_GUIDE, ArtifactLibrary, RESET_GUIDE } from "./artifacts";
+import { ARTIFACT_TOOL, artifactToolResult } from "./artifact-tool";
+import { ARTIFACT_GUIDE, ARTIFACT_TOOL_GUIDE, ArtifactLibrary, RESET_GUIDE } from "./artifacts";
 import { describeOmp, MOCK_HOME, type OmpCommand } from "./locate";
 import { discoverSources, fromOmpPath, type Source, sourceCommand, toOmpPath } from "./sources";
 import { isSessionPath, listSessions, readSessionSafe, sessionCwd } from "./store";
@@ -524,7 +525,9 @@ ${install}
 			policyChecked.delete(id);
 		}
 	};
-	const sessionGuide = (): string | undefined => [config.artifactGuide === false ? "" : ARTIFACT_GUIDE, config.resetConfirm === false ? "" : RESET_GUIDE].filter(Boolean).join("\n\n") || undefined;
+	// The artifact tool is offered wherever artifacts are on; the demo omp has no host tools.
+	const artifactTool = (o: OmpCommand) => (o.demo || config.artifactGuide === false ? undefined : { definitions: [ARTIFACT_TOOL], run: (_name: string, args: any) => artifactToolResult(args) });
+	const sessionGuide = (tool = false): string | undefined => [config.artifactGuide === false ? "" : tool ? ARTIFACT_TOOL_GUIDE : ARTIFACT_GUIDE, config.resetConfirm === false ? "" : RESET_GUIDE].filter(Boolean).join("\n\n") || undefined;
 
 	const handle = async (client: Client, m: any): Promise<any> => {
 		switch (m.op) {
@@ -601,11 +604,13 @@ ${install}
 				const wslSrc = foreign?.kind === "wsl" ? foreign : undefined;
 				// Settled before the session reads its settings; a slow or failing check does not block it for long.
 				await Promise.race([applyUsagePolicy(o), new Promise(r => setTimeout(r, 8000))]);
+				const tool = artifactTool(o);
 				const live = hub.start(o, {
 					cwd,
 					sessionPath: m.sessionPath,
 					approvalMode: config.approvalMode || undefined,
-					guide: sessionGuide(),
+					guide: sessionGuide(!!tool),
+					hostTools: tool,
 					env: foreign?.id,
 					envLabel: foreign?.label,
 					paths: wslSrc ? { toOmp: p => toOmpPath(wslSrc, p), fromOmp: p => fromOmpPath(wslSrc, p) } : undefined,

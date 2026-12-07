@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowUp, Bot, Brain, Check, ChevronRight, Columns2, CornerDownRight, Download, ExternalLink, FileText, Hourglass, ListPlus, Loader2, MoreHorizontal, PanelRight, Paperclip, ShieldQuestion, Square, Terminal, Upload, Wrench, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Bot, Brain, Check, ChevronRight, Columns2, CornerDownRight, Download, ExternalLink, FileText, Hourglass, ListPlus, Loader2, MoreHorizontal, PanelRight, Paperclip, ShieldQuestion, Square, Terminal, Upload, Wrench, X } from "lucide-react";
 import { Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { indexToolResults, messageText } from "../../shared/reduce";
@@ -943,15 +943,40 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 	);
 
 	// Keep the newest output in view unless the reader scrolled up.
+	const [away, setAway] = useState(false);
+	const toBottom = useCallback((smooth?: boolean) => {
+		const el = scroller.current;
+		if (!el) return;
+		stick.current = true;
+		setAway(false);
+		if (smooth) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+		else el.scrollTop = el.scrollHeight;
+	}, []);
+	// Another conversation always opens at its newest message. Declared before the effect below so
+	// it runs first: the scroll position left by the previous conversation must not decide.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: reset when another conversation is selected
+	useLayoutEffect(() => {
+		stick.current = true;
+		setAway(false);
+	}, [sel.liveId, sel.path]);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: runs on every transcript change
 	useLayoutEffect(() => {
 		const el = scroller.current;
 		if (el && stick.current) el.scrollTop = el.scrollHeight;
-	}, [messages, live?.uiRequests.length]);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: reset when another conversation is selected
+	}, [messages, live?.uiRequests.length, sel.liveId, sel.path]);
+	// Content keeps growing after it is first drawn (highlighting, images, diagrams, a loading
+	// transcript): follow it for as long as the reader has not scrolled away.
 	useEffect(() => {
-		stick.current = true;
-	}, [sel.liveId, sel.path]);
+		const el = scroller.current;
+		const inner = el?.firstElementChild;
+		if (!el || !inner || typeof ResizeObserver === "undefined") return;
+		const ro = new ResizeObserver(() => {
+			if (stick.current) el.scrollTop = el.scrollHeight;
+		});
+		ro.observe(inner);
+		ro.observe(el);
+		return () => ro.disconnect();
+	}, []);
 
 	const [dismissed, setDismissed] = useState<Record<string, number>>({});
 	const firstUser = messages.find(m => m.role === "user");
@@ -996,6 +1021,7 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 						onScroll={e => {
 							const el = e.currentTarget;
 							stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+							setAway(!stick.current && el.scrollHeight - el.scrollTop - el.clientHeight > 240);
 						}}
 					>
 						<div className="transcript-inner">
@@ -1042,6 +1068,13 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 							))}
 						</div>
 					</div>
+					{away && (
+						<div className="jump-wrap">
+							<button type="button" className="jump-bottom" onClick={() => toBottom(true)} title={t("최신 메시지로")} aria-label={t("최신 메시지로")}>
+								<ArrowDown size={16} />
+							</button>
+						</div>
+					)}
 					<Composer live={live} disabledReason={disabledReason} dropRef={dropRef} />
 					<div className="statusline">
 						<span className="status-stats">

@@ -1,7 +1,22 @@
 // Artifact extraction: turns conversation output into previewable documents.
 import { marked, type Token } from "marked";
 import type { Message } from "../../shared/types";
+import kitCss from "../kit/kit.css?raw";
+import kitJs from "../kit/kit.js?raw";
 import { t } from "./i18n";
+
+const KIT_TAG = /<script\b[^>]*\bsrc=["']ompui:kit["'][^>]*>\s*<\/script>/i;
+
+/**
+ * Puts the built-in design kit in place of <script src="ompui:kit"></script>, so the page works
+ * in the sandboxed preview and as a downloaded file. `theme` pins the page to the app's theme.
+ */
+export function withKit(html: string, theme?: "light" | "dark"): string {
+	if (!KIT_TAG.test(html)) return html;
+	const pin = theme ? `<script>document.documentElement.setAttribute("data-theme","${theme}")</script>` : "";
+	// A function replacement: "$" in the kit must not be read as a replacement pattern.
+	return html.replace(KIT_TAG, () => `${pin}<style>${kitCss}</style><script>${kitJs.replace(/<\/script/gi, "<\\/script")}</script>`);
+}
 
 export type ArtifactKind = "html" | "svg" | "mermaid" | "markdown" | "code";
 
@@ -121,6 +136,15 @@ export function extractArtifacts(messages: Message[]): Extracted {
 				}
 			} else if (b.type === "toolCall" && b.id) {
 				const args = b.arguments ?? {};
+				// The built-in artifact tool: the content is the argument itself, no file involved.
+				if (String(b.name ?? "").toLowerCase() === "artifact" && typeof args.content === "string" && typeof args.id === "string") {
+					const kind = kindOfLang(String(args.type ?? "html"));
+					const title = String(args.title || (kind === "html" && htmlTitle(args.content)) || args.id);
+					const id = `artifact:${args.id}`;
+					add(id, () => ({ title, kind, lang: String(args.type ?? "html") }), { content: args.content, at: m.timestamp, source: "write" }, `tool:${b.id}`);
+					byId.get(id)!.title = title;
+					return;
+				}
 				const p: unknown = args.path ?? args.file_path ?? args.filePath ?? args.file;
 				if (typeof p !== "string" || !p) return;
 				const tool = String(b.name ?? "").toLowerCase();

@@ -15,6 +15,8 @@ interface Live {
 	paths?: PathMap;
 	/** The saved session this omp was started on; omp may move its own writes to a sibling file. */
 	origin?: string;
+	/** omp accepted this app's tools. */
+	hostTools?: boolean;
 }
 
 export interface PathMap {
@@ -57,7 +59,7 @@ export class SessionHub extends EventEmitter {
 	}
 
 	/** Spawns omp, performs the handshake, optionally resumes a saved session. */
-	start(omp: OmpCommand, opts: { cwd: string; sessionPath?: string; approvalMode?: string; /** text appended to omp's system prompt */ guide?: string; kind?: "session" | "util"; env?: string; envLabel?: string; paths?: PathMap }): LiveState {
+	start(omp: OmpCommand, opts: { cwd: string; sessionPath?: string; approvalMode?: string; /** text appended to omp's system prompt */ guide?: string; /** tools this app runs for omp */ hostTools?: { definitions: readonly unknown[]; run: (name: string, args: any) => { text: string; isError?: boolean } }; kind?: "session" | "util"; env?: string; envLabel?: string; paths?: PathMap }): LiveState {
 		const kind = opts.kind ?? "session";
 		const liveId = kind === "util" ? "util" : randomUUID();
 		const args =
@@ -73,6 +75,16 @@ export class SessionHub extends EventEmitter {
 		this.emit("added", live.state);
 
 		rpc.on("frame", f => {
+			if (f.type === "host_tool_call" && opts.hostTools) {
+				let r: { text: string; isError?: boolean };
+				try {
+					r = opts.hostTools.run(String(f.toolName), f.arguments);
+				} catch (err: any) {
+					r = { text: String(err?.message ?? err), isError: true };
+				}
+				rpc.write({ type: "host_tool_result", id: f.id, result: { content: [{ type: "text", text: r.text }] }, ...(r.isError ? { isError: true } : {}) });
+				return;
+			}
 			this.push(live, f);
 			if (STATE_DIRTY.has(f.type)) this.scheduleRefresh(live);
 			if (f.type === "message_end" || f.type === "session_info_update") this.emit("sessions.changed");
@@ -83,14 +95,14 @@ export class SessionHub extends EventEmitter {
 			this.emit("sessions.changed");
 		});
 
-		void this.handshake(live, opts.sessionPath).catch(err => {
+		void this.handshake(live, opts.sessionPath, opts.hostTools?.definitions).catch(err => {
 			if (!rpc.exited) this.push(live, { type: "_phase", phase: "exited", code: null, error: String(err?.message ?? err) });
 			rpc.kill();
 		});
 		return live.state;
 	}
 
-	private async handshake(live: Live, sessionPath?: string): Promise<void> {
+	private async handshake(live: Live, sessionPath?: string, hostTools?: readonly unknown[]): Promise<void> {
 		const { rpc } = live;
 		const ready = await rpc.start();
 		const quiet = (p: Promise<any>) => p.catch(() => undefined);
@@ -99,6 +111,8 @@ export class SessionHub extends EventEmitter {
 			await quiet(rpc.call({ type: "set_event_filter", events: null, messageUpdates: "delta" }));
 			await quiet(rpc.call({ type: "set_subagent_subscription", level: "progress" }));
 			await quiet(rpc.call({ type: "set_ask_dialog", enabled: true }));
+			// An omp too old for host tools simply keeps working without them.
+			if (hostTools?.length) live.hostTools = !!(await quiet(rpc.call({ type: "set_host_tools", tools: hostTools })));
 			if (sessionPath) await rpc.call({ type: "switch_session", sessionPath: live.paths ? live.paths.toOmp(sessionPath) : sessionPath });
 			await this.reload(live);
 		}

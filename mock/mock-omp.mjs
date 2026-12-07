@@ -541,6 +541,18 @@ function rpc() {
 			await assistant([{ text: `**${picked}** 기준으로 스키마를 잡겠습니다.` }]);
 			return;
 		}
+		if (has("보고서", "키트")) {
+			// The built-in artifact tool with the design kit.
+			let page = "";
+			try {
+				page = fs.readFileSync(new URL("./kit-sample.html", import.meta.url), "utf8");
+			} catch { /* sample missing */ }
+			const m = await assistant([{ text: "성능 보고서를 아티팩트로 만들겠습니다." }, { tool: { name: "artifact", arguments: { id: "payment-api-report", title: "결제 API 성능 보고서", type: "html", content: page } } }]);
+			if (aborted) return;
+			await toolResult(callOf(m), 'Artifact "결제 API 성능 보고서" is now shown to the user and saved in their library.', { delay: 300 });
+			await assistant([{ text: "릴리스별 성공률·응답 시간·DB 호출을 요약 수치와 차트로 정리했습니다. 환불 엔드포인트의 오류율이 가장 눈에 띕니다." }]);
+			return;
+		}
 		if (has("html", "아티팩트", "artifact", "대시보드", "페이지", "svg", "다이어그램")) {
 			const m = await assistant([
 				{ thinking: "시각 자료가 필요하다. 한 파일로 동작하는 HTML 대시보드와 구조 다이어그램(SVG)을 만든다." },

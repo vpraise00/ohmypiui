@@ -1,7 +1,7 @@
 import { ArrowLeft, Bookmark, BookmarkCheck, Bot, Download, ExternalLink, FileCode2, ListChecks, Send, Square, X } from "lucide-react";
 import { type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import type { LiveState, Subagent } from "../../shared/types";
-import { type Artifact, kindLabel } from "../lib/artifacts";
+import { type Artifact, kindLabel, withKit } from "../lib/artifacts";
 import { cost, duration, tokens } from "../lib/format";
 import { t } from "../lib/i18n";
 import { call, type PanelTab, run, runRpc, setPrefs, setState, useApp } from "../store";
@@ -39,7 +39,7 @@ function Preview({ artifact, content }: { artifact: Artifact; content: string })
 	switch (artifact.kind) {
 		case "html":
 			// Scripts may run, but without allow-same-origin the frame cannot reach this page or its storage.
-			return <iframe className="artifact-frame" title={artifact.title} sandbox="allow-scripts" srcDoc={content} />;
+			return <iframe className="artifact-frame" title={artifact.title} sandbox="allow-scripts" srcDoc={withKit(content, document.documentElement.dataset.theme === "dark" ? "dark" : "light")} />;
 		case "svg":
 			return <iframe className="artifact-frame" title={artifact.title} sandbox="" srcDoc={`<style>${FRAME_CSS}</style>${content}`} />;
 		case "mermaid":
@@ -85,7 +85,7 @@ export function ArtifactViewer({ artifact, version, live, onBack, onVersion, act
 
 	const content = v.fromDisk ? (disk?.key === diskKey ? disk.text : undefined) : v.content;
 	const fileName = artifact.path?.split(/[/\\]/).pop() ?? `${artifact.title.replace(/[^\w가-힣.-]+/g, "_")}.${EXT[artifact.kind] ?? "txt"}`;
-	const blobUrl = () => URL.createObjectURL(new Blob([content ?? ""], { type: `${MIME[artifact.kind]};charset=utf-8` }));
+	const blobUrl = () => URL.createObjectURL(new Blob([artifact.kind === "html" ? withKit(content ?? "") : (content ?? "")], { type: `${MIME[artifact.kind]};charset=utf-8` }));
 
 	return (
 		<div className="artifact-viewer">

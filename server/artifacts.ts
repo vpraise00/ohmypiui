@@ -144,6 +144,15 @@ export class ArtifactLibrary {
 export const RESET_GUIDE =
 	"Saved rate-limit resets (reset credits) belong to the user. Never spend one yourself: do not run `omp usage reset <target>`, `/usage reset <target>` or any equivalent command, and do not change the codexResets.* or claudeResets.* settings. If a reset would help, say so and let the user decide.";
 
+/** Used instead of ARTIFACT_GUIDE when the artifact tool is loaded: its description carries the detail. */
+export const ARTIFACT_TOOL_GUIDE = [
+	"You are running inside OhmyPiUI, a desktop GUI that shows artifacts in a panel beside the conversation and keeps them in a library the user can browse later.",
+	"When the user asks for a document, report, dashboard, page, visual, chart, diagram or other standalone deliverable, or when one clearly serves the request better than prose, create it with the `artifact` tool and follow that tool's instructions closely, including its design kit for HTML. Aim for a polished, well-organised result: clear hierarchy, real data, charts where numbers are compared.",
+	"Keep short answers, explanations and snippets under about 15 lines inline; do not turn ordinary conversation into artifacts. To revise an artifact, call the tool again with the same id.",
+	"If the user wants the deliverable as a file in the project, write the file with your file tools instead; the GUI previews .html, .svg, .md and .mmd files too, and the same design kit works there.",
+	"These rules only concern standalone deliverables; normal work on the project's source files is unaffected.",
+].join(" ");
+
 export const ARTIFACT_GUIDE = [
 	"You are running inside OhmyPiUI, a desktop GUI that shows artifacts in a panel beside the conversation and keeps them in a library the user can browse later.",
 	"An artifact is substantial, self-contained content the user will look at, keep or reuse outside the conversation: an HTML page or interactive demo, an SVG image, a Mermaid diagram, a Markdown document or report, or a complete standalone code file.",

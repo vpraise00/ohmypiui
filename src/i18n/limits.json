@@ -288,5 +288,10 @@
 		"en": "Another program keeps writing to this session file, so the conversation from here on is saved to a new session file: {file}",
 		"ja": "別のプログラムがこのセッションファイルに書き込み続けているため、ここからの会話は新しいセッションファイルに保存されます: {file}",
 		"zh": "另一个程序一直在写入此会话文件，因此从现在起的对话将保存到新的会话文件：{file}"
+	},
+	"최신 메시지로": {
+		"en": "Jump to latest",
+		"ja": "最新のメッセージへ",
+		"zh": "跳到最新消息"
 	}
 }
