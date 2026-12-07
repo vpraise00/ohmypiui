@@ -547,6 +547,13 @@ function rpc() {
 			try {
 				page = fs.readFileSync(new URL("./kit-sample.html", import.meta.url), "utf8");
 			} catch { /* sample missing */ }
+			try {
+				// A picture in the project folder for the page to show.
+				let cells = "";
+				for (let d = 0; d < 7; d++) for (let h = 0; h < 24; h++) cells += `<rect x="${20 + h * 30}" y="${14 + d * 30}" width="27" height="27" rx="5" fill="#3d5be0" opacity="${(0.08 + 0.9 * Math.max(0, Math.sin(((h - 7) / 14) * Math.PI)) * (d < 5 ? 1 : 0.35)).toFixed(2)}"/>`;
+				fs.mkdirSync(path.join(session.cwd, "assets"), { recursive: true });
+				fs.writeFileSync(path.join(session.cwd, "assets", "load-heatmap.svg"), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 236"><rect width="760" height="236" fill="#fff"/>${cells}</svg>`);
+			} catch { /* read-only cwd */ }
 			const m = await assistant([{ text: "성능 보고서를 아티팩트로 만들겠습니다." }, { tool: { name: "artifact", arguments: { id: "payment-api-report", title: "결제 API 성능 보고서", type: "html", content: page } } }]);
 			if (aborted) return;
 			await toolResult(callOf(m), 'Artifact "결제 API 성능 보고서" is now shown to the user and saved in their library.', { delay: 300 });

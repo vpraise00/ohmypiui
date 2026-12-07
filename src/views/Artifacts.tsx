@@ -46,6 +46,7 @@ function Detail({ item, onBack }: { item: LibraryArtifact; onBack: () => void })
 	return (
 		<ArtifactViewer
 			artifact={artifact}
+			libraryKey={item.key}
 			version={Math.min(version ?? versions.length - 1, versions.length - 1)}
 			onBack={onBack}
 			onVersion={setVersion}

@@ -1,6 +1,6 @@
 // Bridge server: static UI over HTTP, everything else over one WebSocket.
 // Loopback-only unless the user turns Remote Control on.
-import { createHash, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
@@ -68,13 +68,15 @@ interface Device {
 /** RPC commands a paired remote device may not send. */
 const REMOTE_BLOCKED_RPC = new Set(["login", "logout", "bash", "set_host_tools", "set_host_uri_schemes", "export_html", "open_session"]);
 /** Bridge ops available to remote devices: conversation control only. */
-const REMOTE_OPS = new Set(["hello", "sessions.list", "sessions.read", "live.list", "live.start", "live.rpc", "live.ui", "live.stop", "fs.readText", "device.forget", "usage.get", "artifacts.list", "artifacts.get", "artifacts.sync"]);
+const REMOTE_OPS = new Set(["hello", "sessions.list", "sessions.read", "live.list", "live.start", "live.rpc", "live.ui", "live.stop", "fs.readText", "device.forget", "usage.get", "artifacts.list", "artifacts.get", "artifacts.sync", "media.urls"]);
 
 /** Files attached from a browser are kept here; the agent is given their path. */
 const UPLOAD_DIR = path.join(APP_DIR, "uploads");
 const UPLOAD_MAX = 100 * 1024 * 1024;
 /** Types shown inline in the conversation; everything else is only ever downloaded. */
 const INLINE_IMAGE: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".bmp": "image/bmp", ".avif": "image/avif" };
+/** What an artifact may embed from the project folder. */
+const MEDIA_TYPES: Record<string, string> = { ...INLINE_IMAGE, ".svg": "image/svg+xml", ".mp4": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".ogv": "video/ogg", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".ogg": "audio/ogg", ".m4a": "audio/mp4", ".flac": "audio/flac", ".vtt": "text/vtt" };
 
 function within(root: string, full: string): boolean {
 	const a = path.resolve(root) + path.sep;
@@ -322,6 +324,88 @@ ${install}
 		return full;
 	};
 
+	// ── media for artifacts ──
+	// An artifact runs in a sandboxed frame that must never see this app's token. Pictures, video
+	// and audio it shows are reached through links that each open exactly one file: the link is
+	// that file's path signed with a key that only lives as long as this server.
+	const mediaKey = randomBytes(32);
+	const mediaSign = (full: string) => createHmac("sha256", mediaKey).update(full).digest("base64url");
+	const mediaLink = (full: string) => `/media/${mediaSign(full)}/${Buffer.from(full, "utf8").toString("base64url")}/${encodeURIComponent(path.basename(full))}`;
+	/** Where relative paths of an artifact start: its session's folder, or the one recorded in the library. */
+	const mediaRoot = (m: { liveId?: unknown; key?: unknown }): { base: string; src?: Source } => {
+		if (typeof m.liveId === "string" && hub.get(m.liveId)) {
+			const live = hub.get(m.liveId)!;
+			const src = sources.find(s => s.id === live.env);
+			return { base: fromOmpPath(src, live.cwd), src };
+		}
+		const item = library.get(String(m.key ?? "")).item;
+		if (!item.cwd) throw new Error("이 아티팩트의 프로젝트 폴더를 알 수 없습니다.");
+		const src = sources.find(s => s.id === item.env);
+		return { base: fromOmpPath(src, item.cwd), src };
+	};
+	const mediaUrls = (m: any): Record<string, { url: string; file: string; type: string } | null> => {
+		const { base, src } = mediaRoot(m);
+		const from = typeof m.base === "string" && m.base ? path.resolve(base, m.base.startsWith("/") ? fromOmpPath(src, m.base) : m.base) : base;
+		const out: Record<string, { url: string; file: string; type: string } | null> = {};
+		for (const p of (Array.isArray(m.paths) ? m.paths : []).slice(0, 200)) {
+			if (typeof p !== "string" || !p) continue;
+			out[p] = null;
+			try {
+				const clean = decodeURI(p.replace(/^file:\/\/\/?/i, "").split(/[?#]/)[0]);
+				const full = path.resolve(from, clean.startsWith("/") ? fromOmpPath(src, clean) : clean);
+				const type = MEDIA_TYPES[path.extname(full).toLowerCase()];
+				// Only media, and only from the project folder or this app's uploads.
+				if (!type || (!within(base, full) && !within(UPLOAD_DIR, full)) || !fs.statSync(full).isFile()) continue;
+				out[p] = { url: mediaLink(full), file: full, type };
+			} catch {
+				/* missing or unreadable: left as it is */
+			}
+		}
+		return out;
+	};
+	const serveMedia = (url: URL, req: http.IncomingMessage, res: http.ServerResponse): boolean => {
+		const m = /^\/media\/([A-Za-z0-9_-]{43})\/([A-Za-z0-9_-]+)\//.exec(url.pathname);
+		if (!url.pathname.startsWith("/media/")) return false;
+		res.setHeader("x-content-type-options", "nosniff");
+		res.setHeader("content-security-policy", "default-src 'none'; sandbox");
+		try {
+			if (!m) throw new Error("bad link");
+			const full = Buffer.from(m[2], "base64url").toString("utf8");
+			if (!safeEqual(mediaSign(full), m[1])) throw new Error("bad link");
+			const type = MEDIA_TYPES[path.extname(full).toLowerCase()];
+			const st = fs.statSync(full);
+			if (!type || !st.isFile()) throw new Error("not media");
+			res.setHeader("content-type", type);
+			res.setHeader("accept-ranges", "bytes");
+			res.setHeader("cache-control", "private, max-age=300");
+			// Video seeks by asking for byte ranges.
+			const range = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.range ?? ""));
+			let start = 0;
+			let end = st.size - 1;
+			if (range && (range[1] || range[2])) {
+				if (range[1]) {
+					start = Number(range[1]);
+					if (range[2]) end = Math.min(end, Number(range[2]));
+				} else start = Math.max(0, st.size - Number(range[2]));
+				if (start > end || start >= st.size) {
+					res.statusCode = 416;
+					res.setHeader("content-range", `bytes */${st.size}`);
+					res.end();
+					return true;
+				}
+				res.statusCode = 206;
+				res.setHeader("content-range", `bytes ${start}-${end}/${st.size}`);
+			}
+			res.setHeader("content-length", end - start + 1);
+			if (st.size === 0) res.end();
+			else fs.createReadStream(full, { start, end }).on("error", () => res.destroy()).pipe(res);
+		} catch {
+			res.statusCode = 404;
+			res.end();
+		}
+		return true;
+	};
+
 	const serveApi = (url: URL, req: http.IncomingMessage, res: http.ServerResponse): boolean => {
 		if (!url.pathname.startsWith("/api/")) return false;
 		res.setHeader("x-content-type-options", "nosniff");
@@ -437,6 +521,7 @@ ${install}
 			res.end();
 			return;
 		}
+		if (serveMedia(url, req, res)) return;
 		const rel = path.normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, "");
 		let file = path.join(UI_DIR, rel || "index.html");
 		if (!file.startsWith(UI_DIR) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(UI_DIR, "index.html");
@@ -549,6 +634,8 @@ ${install}
 				return { items: library.list() };
 			case "artifacts.get":
 				return library.get(String(m.key));
+			case "media.urls":
+				return { urls: mediaUrls(m) };
 			case "artifacts.sync": {
 				const session = String(m.session ?? "");
 				if (!session || !Array.isArray(m.items)) throw new Error("잘못된 요청입니다.");

@@ -2,6 +2,7 @@ import { ArrowLeft, Bookmark, BookmarkCheck, Bot, Download, ExternalLink, FileCo
 import { type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import type { LiveState, Subagent } from "../../shared/types";
 import { type Artifact, kindLabel, withKit } from "../lib/artifacts";
+import { embedMedia, hasLocalMedia, type MediaSource, resolveMedia } from "../lib/media";
 import { cost, duration, tokens } from "../lib/format";
 import { t } from "../lib/i18n";
 import { call, type PanelTab, run, runRpc, setPrefs, setState, useApp } from "../store";
@@ -35,11 +36,29 @@ function MermaidPreview({ code }: { code: string }) {
 	return <iframe className="artifact-frame" title={t("다이어그램 미리보기")} sandbox="" srcDoc={`<style>${FRAME_CSS}</style>${svg}`} />;
 }
 
-function Preview({ artifact, content }: { artifact: Artifact; content: string }) {
+/** The page with its local pictures and video made reachable; undefined while they are looked up. */
+function useMedia(content: string, enabled: boolean, media: MediaSource): string | undefined {
+	const [done, setDone] = useState<{ from: string; html: string }>();
+	const needs = enabled && hasLocalMedia(content);
+	const { liveId, key, base } = media;
+	useEffect(() => {
+		if (!needs) return;
+		let alive = true;
+		void resolveMedia(content, { liveId, key, base }).then(html => alive && setDone({ from: content, html }));
+		return () => {
+			alive = false;
+		};
+	}, [content, needs, liveId, key, base]);
+	return needs ? (done?.from === content ? done.html : undefined) : content;
+}
+
+function Preview({ artifact, content, media }: { artifact: Artifact; content: string; media: MediaSource }) {
+	const html = useMedia(content, artifact.kind === "html", media);
 	switch (artifact.kind) {
 		case "html":
+			if (html == null) return <div className="empty-note">{t("불러오는 중…")}</div>;
 			// Scripts may run, but without allow-same-origin the frame cannot reach this page or its storage.
-			return <iframe className="artifact-frame" title={artifact.title} sandbox="allow-scripts" srcDoc={withKit(content, document.documentElement.dataset.theme === "dark" ? "dark" : "light")} />;
+			return <iframe className="artifact-frame" title={artifact.title} sandbox="allow-scripts" allow="fullscreen" allowFullScreen srcDoc={withKit(html, document.documentElement.dataset.theme === "dark" ? "dark" : "light")} />;
 		case "svg":
 			return <iframe className="artifact-frame" title={artifact.title} sandbox="" srcDoc={`<style>${FRAME_CSS}</style>${content}`} />;
 		case "mermaid":
@@ -58,7 +77,7 @@ function Preview({ artifact, content }: { artifact: Artifact; content: string })
 const MIME: Record<string, string> = { html: "text/html", svg: "image/svg+xml", markdown: "text/markdown", mermaid: "text/plain", code: "text/plain" };
 const EXT: Record<string, string> = { html: "html", svg: "svg", markdown: "md", mermaid: "mmd" };
 
-export function ArtifactViewer({ artifact, version, live, onBack, onVersion, actions }: { artifact: Artifact; version: number; live?: LiveState; onBack: () => void; onVersion: (v: number) => void; actions?: ReactNode }) {
+export function ArtifactViewer({ artifact, version, live, libraryKey, onBack, onVersion, actions }: { artifact: Artifact; version: number; live?: LiveState; /** library entry shown without a running session */ libraryKey?: string; onBack: () => void; onVersion: (v: number) => void; actions?: ReactNode }) {
 	const v = artifact.versions[version] ?? artifact.versions.at(-1)!;
 	const previewable = artifact.kind !== "code";
 	const [mode, setMode] = useState<"preview" | "code">(previewable ? "preview" : "code");
@@ -85,7 +104,10 @@ export function ArtifactViewer({ artifact, version, live, onBack, onVersion, act
 
 	const content = v.fromDisk ? (disk?.key === diskKey ? disk.text : undefined) : v.content;
 	const fileName = artifact.path?.split(/[/\\]/).pop() ?? `${artifact.title.replace(/[^\w가-힣.-]+/g, "_")}.${EXT[artifact.kind] ?? "txt"}`;
-	const blobUrl = () => URL.createObjectURL(new Blob([artifact.kind === "html" ? withKit(content ?? "") : (content ?? "")], { type: `${MIME[artifact.kind]};charset=utf-8` }));
+	// Relative paths in a page start at the folder of its own file, or at the project folder.
+	const media: MediaSource = { liveId: live?.liveId, key: live ? undefined : libraryKey, base: artifact.path?.replace(/[^/\\]*$/, "") || undefined };
+	/** A copy that works outside the app: kit and pictures inside the file. */
+	const blobUrl = async () => URL.createObjectURL(new Blob([artifact.kind === "html" ? withKit(await embedMedia(content ?? "", media)) : (content ?? "")], { type: `${MIME[artifact.kind]};charset=utf-8` }));
 
 	return (
 		<div className="artifact-viewer">
@@ -132,9 +154,9 @@ export function ArtifactViewer({ artifact, version, live, onBack, onVersion, act
 							type="button"
 							className="icon-btn"
 							title={t("다운로드")}
-							onClick={() => {
+							onClick={async () => {
 								const a = document.createElement("a");
-								a.href = blobUrl();
+								a.href = await blobUrl();
 								a.download = fileName;
 								a.click();
 								setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -143,7 +165,7 @@ export function ArtifactViewer({ artifact, version, live, onBack, onVersion, act
 							<Download size={14} />
 						</button>
 						{(artifact.kind === "html" || artifact.kind === "svg") && (
-							<button type="button" className="icon-btn" title={t("새 창에서 열기")} onClick={() => window.open(blobUrl(), "_blank", "noopener")}>
+							<button type="button" className="icon-btn" title={t("새 창에서 열기")} onClick={async () => window.open(await blobUrl(), "_blank", "noopener")}>
 								<ExternalLink size={14} />
 							</button>
 						)}
@@ -154,7 +176,7 @@ export function ArtifactViewer({ artifact, version, live, onBack, onVersion, act
 				{content == null ? (
 					<div className={disk?.error ? "banner banner-warn" : "empty-note"}>{disk?.error ?? t("파일을 불러오는 중…")}</div>
 				) : mode === "preview" ? (
-					<Preview artifact={artifact} content={content} />
+					<Preview artifact={artifact} content={content} media={media} />
 				) : (
 					<CodeBlock code={content} lang={artifact.lang} />
 				)}
