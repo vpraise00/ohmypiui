@@ -123,6 +123,9 @@ export interface LiveState {
 	exitCode?: number | null;
 	error?: string;
 	sessionFile?: string;
+	/** Session source the process runs in when it is not this PC's own omp. */
+	env?: string;
+	envLabel?: string;
 	sessionId?: string;
 	title?: string;
 	state?: Json;
@@ -154,6 +157,22 @@ export interface SavedSession {
 	status: "complete" | "error" | "aborted" | "interrupted" | "pending" | "unknown";
 	model?: string;
 	subagentCount: number;
+	/** Session source it came from (see SessionSource); absent for this PC's own omp. */
+	env?: string;
+	envLabel?: string;
+}
+
+/** A place omp sessions are read from: this PC, another omp profile, a WSL distro, or a folder. */
+export interface SessionSource {
+	id: string;
+	kind: "local" | "profile" | "wsl" | "dir";
+	label: string;
+	/** Agent directory as this PC sees it (a \\wsl.localhost path for WSL). */
+	agentDir: string;
+	/** Whether sessions from here can be resumed (omp is installed there). */
+	canRun: boolean;
+	note?: string;
+	count?: number;
 }
 
 export interface OmpInfo {
@@ -162,6 +181,10 @@ export interface OmpInfo {
 	path?: string;
 	version?: string;
 	agentDir: string;
+	/** Which omp is in use. */
+	origin?: "installed" | "bundled" | "demo";
+	/** The copy that ships with OhmyPiUI as a git submodule (vendor/oh-my-pi). */
+	bundled?: { present: boolean; ready: boolean; version?: string; path: string };
 }
 
 export interface AppConfig {
@@ -170,6 +193,12 @@ export interface AppConfig {
 	approvalMode?: "" | "always-ask" | "always-ask-cached" | "write" | "yolo";
 	recentProjects: string[];
 	remotePort?: number;
+	/** "auto": an installed omp if there is one, otherwise the bundled copy. */
+	ompSource?: "auto" | "installed" | "bundled";
+	/** Read sessions from WSL distros too (default on). */
+	scanWsl?: boolean;
+	/** Extra omp agent directories whose sessions are listed. */
+	extraAgentDirs?: string[];
 }
 
 export interface AgentDef {
@@ -215,6 +244,7 @@ export interface Hello {
 	platform: string;
 	electron: boolean;
 	version: string;
+	sources: SessionSource[];
 }
 
 /** Server → client push frames. */

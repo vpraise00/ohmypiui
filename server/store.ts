@@ -4,6 +4,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { Message, SavedSession } from "../shared/types";
+import { BIG_SESSION_BYTES, indexSession, loadEntries } from "./bigsession";
 
 const HEAD_BYTES = 16 * 1024;
 const TAIL_BYTES = 48 * 1024;
@@ -69,11 +70,27 @@ function countSubagents(file: string): number {
 	}
 }
 
+/** Scan results by file, reused while size and mtime are unchanged (WSL files are slow to read). */
+const scanCache = new Map<string, { size: number; mtime: number; result: SavedSession | null }>();
+
 function scanFile(file: string): SavedSession | null {
 	let fd: number | undefined;
 	try {
 		const st = fs.statSync(file);
 		if (!st.isFile() || st.size === 0) return null;
+		const hit = scanCache.get(file);
+		if (hit && hit.size === st.size && hit.mtime === st.mtimeMs) return hit.result && { ...hit.result, subagentCount: hit.result.subagentCount };
+		const result = scanUncached(file, st);
+		scanCache.set(file, { size: st.size, mtime: st.mtimeMs, result });
+		return result;
+	} catch {
+		return null;
+	}
+}
+
+function scanUncached(file: string, st: fs.Stats): SavedSession | null {
+	let fd: number | undefined;
+	try {
 		fd = fs.openSync(file, "r");
 		const head = parseLines(readWindow(fd, 0, Math.min(HEAD_BYTES, st.size)));
 		const tail =
@@ -112,14 +129,23 @@ function scanFile(file: string): SavedSession | null {
 	}
 }
 
-export function listSessions(agentDir: string): SavedSession[] {
-	const root = path.join(agentDir, "sessions");
+export function listSessions(sources: { id: string; label: string; agentDir: string }[]): SavedSession[] {
 	const out: SavedSession[] = [];
+	for (const src of sources) {
+		const found: SavedSession[] = [];
+		listInto(found, src.agentDir);
+		for (const s of found) out.push(src.id === "local" ? s : { ...s, env: src.id, envLabel: src.label });
+	}
+	return out.sort((a, b) => b.modified - a.modified);
+}
+
+function listInto(out: SavedSession[], agentDir: string): void {
+	const root = path.join(agentDir, "sessions");
 	let buckets: fs.Dirent[];
 	try {
 		buckets = fs.readdirSync(root, { withFileTypes: true });
 	} catch {
-		return out;
+		return;
 	}
 	for (const b of buckets) {
 		if (!b.isDirectory()) continue;
@@ -136,7 +162,6 @@ export function listSessions(agentDir: string): SavedSession[] {
 			if (s) out.push(s);
 		}
 	}
-	return out.sort((a, b) => b.modified - a.modified);
 }
 
 /** Only files under the sessions root may be read through the bridge. */
@@ -154,6 +179,38 @@ export interface SessionTranscript {
 	messages: Message[];
 	model?: string;
 	thinkingLevel?: string;
+	/** Earlier messages left out because the file is too large to show whole. */
+	omitted?: number;
+}
+
+/** The session header's working directory, read from the start of the file only. */
+export function sessionCwd(file: string): string | undefined {
+	let fd: number | undefined;
+	try {
+		fd = fs.openSync(file, "r");
+		return parseLines(readWindow(fd, 0, HEAD_BYTES)).find(e => e.type === "session")?.cwd || undefined;
+	} catch {
+		return undefined;
+	} finally {
+		if (fd !== undefined) fs.closeSync(fd);
+	}
+}
+
+/** Messages shown from a session too large to load whole. */
+const BIG_TAIL = 300;
+
+/** Like readSession, but bounded in memory: huge files yield the end of the active branch. */
+export async function readSessionSafe(file: string): Promise<SessionTranscript> {
+	if (fs.statSync(file).size <= BIG_SESSION_BYTES) return readSession(file);
+	const index = await indexSession(file);
+	const slot = index.find(e => e.type === "title")?.small;
+	const header = index.find(e => e.type === "session")?.small ?? {};
+	const chain = activeChain(index.filter(e => e.type !== "title" && e.type !== "session").map(e => (e.small ? { ...e, activeLeafId: e.small.activeLeafId } : e)));
+	const cut = Math.max(0, chain.length - BIG_TAIL);
+	const earlier = chain.slice(0, cut);
+	// Model and thinking-level changes before the cut still decide what the header shows.
+	const loaded = await loadEntries(file, [...earlier.filter(e => e.type === "model_change" || e.type === "thinking_level_change"), ...chain.slice(cut)]);
+	return { ...transcriptOf(slot, header, loaded), omitted: earlier.filter(e => e.type === "message").length || undefined };
 }
 
 /** Rebuilds the active branch of a session file as a flat message list. */
@@ -161,14 +218,16 @@ export function readSession(file: string): SessionTranscript {
 	const all = parseLines(fs.readFileSync(file, "utf8"));
 	const slot = all.find(e => e.type === "title");
 	const header = all.find(e => e.type === "session") ?? {};
-	const entries = all.filter(e => e.type !== "title" && e.type !== "session");
+	return transcriptOf(slot, header, activeChain(all.filter(e => e.type !== "title" && e.type !== "session")));
+}
 
-	let chain: any[];
+function activeChain<T extends { id?: string; parentId?: string | null; activeLeafId?: string | null }>(entries: T[]): T[] {
+	let chain: T[];
 	const hasTree = entries.some(e => e.id !== undefined);
 	if (!hasTree) {
 		chain = entries; // v1 files are linear in file order
 	} else {
-		const byId = new Map<string, any>(entries.filter(e => e.id).map(e => [e.id, e]));
+		const byId = new Map<string, T>(entries.filter(e => e.id).map(e => [e.id as string, e]));
 		const last = entries.at(-1);
 		let leaf: string | null | undefined = last ? (last.activeLeafId !== undefined ? last.activeLeafId : last.id) : null;
 		if (leaf && !byId.has(leaf)) leaf = last?.id;
@@ -176,12 +235,16 @@ export function readSession(file: string): SessionTranscript {
 		const seen = new Set<string>();
 		while (leaf && byId.has(leaf) && !seen.has(leaf)) {
 			seen.add(leaf);
-			const e = byId.get(leaf);
+			const e = byId.get(leaf) as T;
 			chain.push(e);
 			leaf = e.parentId;
 		}
 		chain.reverse();
 	}
+	return chain;
+}
+
+function transcriptOf(slot: any, header: any, chain: any[]): SessionTranscript {
 
 	const messages: Message[] = [];
 	let model: string | undefined;

@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { Chat } from "./components/Chat";
-import { NavButton } from "./components/common";
+import { BrandMark, NavButton } from "./components/common";
 import { Sidebar } from "./components/Sidebar";
 import { native } from "./lib/native";
-import { activeLive, connect, getState, markRead, openLive, setState, useApp } from "./store";
+import { connect, getState, markRead, openLive, setState, useApp, visibleLiveIds } from "./store";
 import { Activity } from "./views/Activity";
 import { Settings } from "./views/Settings";
 import { Welcome } from "./views/Welcome";
@@ -34,7 +34,7 @@ function Pairing() {
 		<div className="pairing">
 			<form className="modal" onSubmit={submit}>
 				<h2>
-					<span className="brand-mark">π</span> OhmyPiUI 원격 접속
+					<BrandMark /> OhmyPiUI 원격 접속
 				</h2>
 				<p className="muted">데스크톱 앱의 설정 › 리모트에 표시된 6자리 페어링 코드를 입력하세요.</p>
 				<div className="field">
@@ -63,7 +63,7 @@ export function App() {
 	const toasts = useApp(s => s.toasts);
 	const nav = useApp(s => s.nav);
 	const unreadCount = useApp(s => Object.keys(s.unread).length);
-	const viewingId = useApp(s => (s.view.kind === "chat" ? activeLive(s)?.liveId : undefined));
+	const viewing = useApp(s => visibleLiveIds(s).join(","));
 
 	useEffect(() => {
 		connect();
@@ -92,10 +92,19 @@ export function App() {
 		};
 	}, [prefs.theme, prefs.accent, prefs.scale]);
 
+	// Panel widths the user dragged; unset means the stylesheet default.
+	useEffect(() => {
+		const root = document.documentElement.style;
+		for (const [name, v] of [["--sidebar-w", prefs.sidebarW], ["--panel-w", prefs.panelW], ["--artifact-w", prefs.artifactW]] as const) {
+			if (v) root.setProperty(name, `${v}px`);
+			else root.removeProperty(name);
+		}
+	}, [prefs.sidebarW, prefs.panelW, prefs.artifactW]);
+
 	// Unread markers clear when the conversation is actually on screen.
 	useEffect(() => {
 		const seen = () => {
-			if (!document.hidden && document.hasFocus()) markRead(viewingId);
+			if (!document.hidden && document.hasFocus()) for (const id of viewing.split(",")) markRead(id || undefined);
 		};
 		seen();
 		window.addEventListener("focus", seen);
@@ -104,7 +113,7 @@ export function App() {
 			window.removeEventListener("focus", seen);
 			document.removeEventListener("visibilitychange", seen);
 		};
-	}, [viewingId, unreadCount]);
+	}, [viewing, unreadCount]);
 
 	useEffect(() => {
 		document.title = unreadCount ? `(${unreadCount}) OhmyPiUI` : "OhmyPiUI";
@@ -129,7 +138,7 @@ export function App() {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reacts to navigation only
 	useEffect(() => {
 		if (getState().nav) setState({ nav: false });
-	}, [view, viewingId]);
+	}, [view, viewing]);
 
 	useEffect(() => {
 		const key = (e: KeyboardEvent) => {

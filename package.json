@@ -1,6 +1,6 @@
 {
 	"name": "ohmypiui",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "Desktop GUI for the oh-my-pi (omp) coding agent",
 	"license": "MIT",
 	"private": true,
@@ -12,7 +12,9 @@
 		"serve": "node scripts/build.mjs && node dist-server/index.mjs",
 		"demo": "node scripts/build.mjs && node dist-server/index.mjs --demo",
 		"typecheck": "tsc --noEmit",
-		"build:android": "node scripts/build-android.mjs"
+		"build:android": "node scripts/build-android.mjs",
+		"omp:setup": "node scripts/setup-omp.mjs",
+		"icons": "node scripts/make-icon.mjs"
 	},
 	"dependencies": {
 		"qrcode": "^1.5.4",

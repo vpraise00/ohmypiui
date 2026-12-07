@@ -11,6 +11,13 @@ interface Live {
 	state: LiveState;
 	rpc: RpcProcess;
 	refreshTimer?: NodeJS.Timeout;
+	/** Translates session file paths for omp running somewhere else (WSL). */
+	paths?: PathMap;
+}
+
+export interface PathMap {
+	toOmp: (p: string) => string;
+	fromOmp: (p: string) => string;
 }
 
 /** Frames that change what get_state reports. */
@@ -42,12 +49,13 @@ export class SessionHub extends EventEmitter {
 	}
 
 	private push(live: Live, frame: any): void {
+		if (frame.type === "_state" && live.paths && typeof frame.state?.sessionFile === "string") frame = { ...frame, state: { ...frame.state, sessionFile: live.paths.fromOmp(frame.state.sessionFile) } };
 		applyFrame(live.state, frame);
 		this.emit("frame", live.state.liveId, frame);
 	}
 
 	/** Spawns omp, performs the handshake, optionally resumes a saved session. */
-	start(omp: OmpCommand, opts: { cwd: string; sessionPath?: string; approvalMode?: string; kind?: "session" | "util" }): LiveState {
+	start(omp: OmpCommand, opts: { cwd: string; sessionPath?: string; approvalMode?: string; kind?: "session" | "util"; env?: string; envLabel?: string; paths?: PathMap }): LiveState {
 		const kind = opts.kind ?? "session";
 		const liveId = kind === "util" ? "util" : randomUUID();
 		const args =
@@ -55,8 +63,9 @@ export class SessionHub extends EventEmitter {
 				? ["--mode", "rpc", "--no-session", "--no-tools", "--no-extensions", "--no-skills", "--no-context-files"]
 				: ["--mode", "rpc-ui", ...(opts.approvalMode ? ["--approval-mode", opts.approvalMode] : [])];
 		const rpc = new RpcProcess(omp, args, kind === "util" ? os.tmpdir() : opts.cwd);
-		const live: Live = { state: emptyLive(liveId, opts.cwd, kind), rpc };
+		const live: Live = { state: emptyLive(liveId, opts.cwd, kind), rpc, paths: opts.paths };
 		if (opts.sessionPath) live.state.sessionFile = opts.sessionPath;
+		if (opts.env) Object.assign(live.state, { env: opts.env, envLabel: opts.envLabel });
 		this.lives.set(liveId, live);
 		this.emit("added", live.state);
 
@@ -87,7 +96,7 @@ export class SessionHub extends EventEmitter {
 			await quiet(rpc.call({ type: "set_event_filter", events: null, messageUpdates: "delta" }));
 			await quiet(rpc.call({ type: "set_subagent_subscription", level: "progress" }));
 			await quiet(rpc.call({ type: "set_ask_dialog", enabled: true }));
-			if (sessionPath) await rpc.call({ type: "switch_session", sessionPath });
+			if (sessionPath) await rpc.call({ type: "switch_session", sessionPath: live.paths ? live.paths.toOmp(sessionPath) : sessionPath });
 			await this.reload(live);
 		}
 		this.push(live, { type: "_phase", phase: "ready" });

@@ -6,7 +6,7 @@
 //   - app hidden or unfocused        → a system notification (and a taskbar flash on desktop)
 import { messageText } from "../../shared/reduce";
 import type { LiveState } from "../../shared/types";
-import { activeLive, call, getState, openLive, setState, toast } from "../store";
+import { call, getState, openLive, setState, toast, visibleLiveIds } from "../store";
 import { native } from "./native";
 
 export type NotifyKind = "done" | "ask" | "error" | "subagent";
@@ -68,7 +68,7 @@ export function fire(kind: NotifyKind, liveId: string, title: string, body: stri
 	const s = getState();
 	const p = s.prefs.notify;
 	const away = document.hidden || !document.hasFocus();
-	const viewing = !away && s.view.kind === "chat" && activeLive(s)?.liveId === liveId;
+	const viewing = !away && visibleLiveIds(s).includes(liveId);
 	if (!force) {
 		if (!viewing && liveId) setState(st => ({ unread: { ...st.unread, [liveId]: kind } }));
 		if (!p.enabled || !p[kind] || viewing) return;

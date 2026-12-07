@@ -69,6 +69,18 @@ function General() {
 	};
 	const save = (patch: Record<string, unknown>) => void run("app.config.set", { patch }).then(r => r && toast("저장했습니다."));
 	const omp = hello.omp;
+	const mode = hello.config.ompSource ?? "auto";
+	const bundled = omp.bundled;
+	const saved = useApp(s => s.saved);
+	const [dir, setDir] = useState("");
+	const [scanning, setScanning] = useState(false);
+	const extra = hello.config.extraAgentDirs ?? [];
+	const countOf = (id: string) => saved.filter(s => (s.env ?? "local") === id).length;
+	const rescan = async () => {
+		setScanning(true);
+		await run("sources.refresh");
+		setScanning(false);
+	};
 	return (
 		<>
 			<Section title="omp 연결" hint="OhmyPiUI는 omp를 자식 프로세스(RPC 모드)로 실행합니다.">
@@ -80,6 +92,8 @@ function General() {
 					</span>
 					<span>실행 파일</span>
 					<span className="mono">{omp.path ?? "–"}</span>
+					<span>종류</span>
+					<span>{omp.origin === "bundled" ? "내장 (서브모듈)" : omp.origin === "installed" ? "이 PC에 설치된 omp" : omp.origin === "demo" ? "데모" : "–"}</span>
 					<span>버전</span>
 					<span>
 						<span className="mono">{omp.version ?? "–"}</span>
@@ -102,6 +116,39 @@ function General() {
 						)}
 					</div>
 				)}
+				<div className="setting">
+					<div>
+						<b>omp 실행 방식</b>
+						<small className="muted" style={{ display: "block" }}>
+							자동: 설치된 omp가 있으면 그것을, 없으면 OhmyPiUI에 서브모듈로 들어 있는 내장 omp를 씁니다.
+						</small>
+					</div>
+					<div className="seg">
+						{(
+							[
+								["auto", "자동"],
+								["installed", "설치된 omp"],
+								["bundled", "내장 omp"],
+							] as const
+						).map(([id, label]) => (
+							<button type="button" key={id} className={mode === id ? "on" : ""} onClick={() => save({ ompSource: id })}>
+								{label}
+							</button>
+						))}
+					</div>
+				</div>
+				{bundled && (
+					<div className={`banner col ${bundled.ready ? "" : "banner-warn"}`}>
+						<span>
+							<b>내장 omp{bundled.version ? ` ${bundled.version}` : ""}</b> — {bundled.ready ? "준비됨. omp를 따로 설치하지 않아도 사용할 수 있습니다." : bundled.present ? "소스는 있지만 아직 준비되지 않았습니다." : "서브모듈을 아직 받지 않았습니다."}
+						</span>
+						{!bundled.ready && (
+							<span>
+								OhmyPiUI 폴더에서 <code>npm run omp:setup</code> 을 한 번 실행하면 런타임(Bun)과 의존성을 받아 준비합니다.
+							</span>
+						)}
+					</div>
+				)}
 				<div className="field">
 					<label htmlFor="omp-path">omp 경로 직접 지정</label>
 					<div className="row">
@@ -118,6 +165,56 @@ function General() {
 					</span>
 					<input type="checkbox" className="switch" checked={omp.demo} disabled={omp.demo && !hello.config.demo} title={omp.demo && !hello.config.demo ? "--demo 옵션으로 실행 중입니다." : undefined} onChange={e => save({ demo: e.target.checked })} />
 				</label>
+			</Section>
+			<Section
+				title="세션 소스"
+				hint="이 PC 외에 WSL 배포판, 다른 omp 프로필, 직접 추가한 폴더의 omp 세션도 목록에 불러옵니다. 세션은 그 세션이 있던 환경의 omp로 이어집니다."
+				actions={
+					<button type="button" className="btn btn-sm" disabled={scanning} onClick={() => void rescan()}>
+						<RefreshCw size={12} className={scanning ? "spin" : ""} /> 다시 찾기
+					</button>
+				}
+			>
+				{hello.sources.map(src => (
+					<div key={src.id} className="ext-row">
+						<div className="col">
+							<b>
+								{src.label} <span className="badge badge-muted">{countOf(src.id)}</span>
+							</b>
+							<small className="mono">{src.agentDir}</small>
+							{src.note && <small>{src.note}</small>}
+						</div>
+						{src.kind === "dir" && (
+							<button type="button" className="btn btn-sm" onClick={() => save({ extraAgentDirs: extra.filter(d => `dir:${d}` !== src.id) })}>
+								제거
+							</button>
+						)}
+					</div>
+				))}
+				<label className="switch-row">
+					<span>
+						<b>WSL 배포판 검색</b>
+						<small>앱을 켤 때 WSL 배포판에서 omp 세션을 찾습니다. 꺼져 있던 배포판은 이때 시작됩니다 (Docker Desktop용 배포판은 건너뜀).</small>
+					</span>
+					<input type="checkbox" className="switch" checked={hello.config.scanWsl !== false} onChange={e => save({ scanWsl: e.target.checked })} />
+				</label>
+				<div className="field">
+					<label htmlFor="extra-dir">omp 폴더 추가</label>
+					<div className="row">
+						<input id="extra-dir" className="input mono grow" value={dir} onChange={e => setDir(e.target.value)} placeholder="다른 .omp 폴더 또는 그 안의 agent 폴더 경로 (네트워크 드라이브, 다른 사용자 등)" />
+						<button
+							type="button"
+							className="btn"
+							disabled={!dir.trim() || extra.includes(dir.trim())}
+							onClick={() => {
+								save({ extraAgentDirs: [...extra, dir.trim()] });
+								setDir("");
+							}}
+						>
+							추가
+						</button>
+					</div>
+				</div>
 			</Section>
 			<Section title="새 세션 기본값">
 				<div className="field">

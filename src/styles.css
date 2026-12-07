@@ -181,11 +181,12 @@ select.input { padding-right: 6px; }
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--surface); }
 .splash { height: 100%; display: flex; align-items: center; justify-content: center; color: var(--text-3); }
 .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; padding: 2px 4px; }
-.brand-mark { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 7px; background: var(--accent); color: var(--on-accent); font-family: Georgia, serif; font-weight: 700; font-size: 16px; }
-.brand-mark.big { width: 34px; height: 34px; font-size: 22px; border-radius: 9px; }
+.brand-mark { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 7px; background: #0d0d0d; flex: none; }
+.brand-mark svg { width: 68%; height: auto; }
+.brand-mark.big { width: 34px; height: 34px; border-radius: 9px; }
 
 /* ── sidebar ── */
-.sidebar { width: 272px; flex: none; display: flex; flex-direction: column; background: var(--bg); border-right: 1px solid var(--border); }
+.sidebar { position: relative; width: var(--sidebar-w, 272px); flex: none; display: flex; flex-direction: column; background: var(--bg); border-right: 1px solid var(--border); }
 .sidebar-top { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .sidebar-list { flex: 1; overflow: auto; padding: 0 8px 8px; }
 .sidebar-list section { margin-bottom: 10px; }
@@ -220,7 +221,32 @@ select.input { padding-right: 6px; }
 
 /* ── chat ── */
 .chat-layout { flex: 1; min-height: 0; display: flex; }
-.chat { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.chat { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.panes { flex: 1; min-width: 0; display: flex; }
+.pane { flex: 1 1 0; min-width: 0; display: flex; container-type: inline-size; }
+.panes.split > .pane:first-child { flex-grow: var(--split, 0.5); }
+.panes.split > .pane:last-child { flex-grow: calc(1 - var(--split, 0.5)); }
+.panes.split > .pane.focused { box-shadow: inset 0 2px 0 var(--accent); }
+.panel-host { display: contents; }
+.pane-h { margin-top: 8px; font-size: 12px; font-weight: 600; color: var(--text-3); }
+.pane-empty .picker-item { display: flex; align-items: center; gap: 9px; }
+.pane-empty .picker-item small { color: var(--text-3); flex: none; }
+
+/* ── draggable borders ── */
+.resizer { flex: none; touch-action: none; cursor: col-resize; position: relative; z-index: 5; outline: none; }
+.resizer::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: transparent; transition: background 0.12s; }
+.resizer:hover::after, .resizer.dragging::after, .resizer:focus-visible::after { background: var(--accent); }
+.resizer-edge { position: absolute; top: 0; bottom: 0; width: 9px; }
+.resizer-right { right: -5px; }
+.resizer-left { left: -5px; }
+.resizer-split { width: 9px; margin: 0 -4px; }
+.resizer-split::before { content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 1px; background: var(--border); }
+body.resizing { cursor: col-resize; user-select: none; }
+body.resizing iframe { pointer-events: none; }
+.source-chips { padding: 0 12px 8px; flex-wrap: wrap; }
+.env-tag { flex: none !important; font-style: normal; font-size: 10.5px; padding: 0 5px; border-radius: 4px; background: var(--surface-2); color: var(--text-3) !important; }
+.ctx-line { display: inline-flex; align-items: center; gap: 6px; }
+.ctx-line .meter { width: 54px; }
 .chat-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 52px; padding: 0 14px 0 20px; border-bottom: 1px solid var(--border); flex: none; }
 .chat-title { flex: 1; min-width: 90px; display: flex; flex-direction: column; line-height: 1.25; }
 .chat-title small { color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -313,11 +339,12 @@ select.input { padding-right: 6px; }
 .attachment .icon-btn { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0; border-radius: 50%; background: var(--text); color: var(--bg); }
 .slash-menu { position: absolute; bottom: calc(100% - 2px); left: 24px; right: 24px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; box-shadow: var(--shadow); padding: 4px; z-index: 10; }
 .queue { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
-.statusline { display: flex; gap: 14px; justify-content: center; padding: 0 24px 8px; color: var(--text-3); font-size: 11.5px; font-variant-numeric: tabular-nums; flex: none; }
+.statusline { display: flex; gap: 14px; justify-content: center; padding: 0 24px 8px; color: var(--text-3); font-size: 11.5px; font-variant-numeric: tabular-nums; flex: none; min-height: 8px; }
 
 /* ── right panel ── */
-.right-panel { width: 380px; flex: none; display: flex; flex-direction: column; border-left: 1px solid var(--border); background: var(--bg); }
-.right-panel.wide { width: min(42vw, 720px); }
+.right-panel { position: relative; width: var(--panel-w, 380px); flex: none; display: flex; flex-direction: column; border-left: 1px solid var(--border); background: var(--bg); }
+.right-panel.wide { width: var(--artifact-w, min(42vw, 720px)); }
+.right-panel, .sidebar { max-width: 70vw; }
 .panel-tabs { display: flex; align-items: center; gap: 2px; height: 52px; padding: 0 8px; border-bottom: 1px solid var(--border); flex: none; }
 .panel-tabs > button:not(.icon-btn) { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: none; color: var(--text-2); font-size: 13px; }
 .panel-tabs > button.on { background: var(--surface); color: var(--text); box-shadow: 0 0 0 1px var(--border); font-weight: 600; }
@@ -494,13 +521,18 @@ select.input { padding-right: 6px; }
 
 /* ── mid widths (unfolded foldables, small windows): the right panel becomes a sheet ── */
 @media (max-width: 1100px) {
-	.right-panel, .right-panel.wide { position: fixed; top: 0; right: 0; bottom: 0; width: min(100%, 520px); z-index: 40; box-shadow: var(--shadow); padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+	.right-panel, .right-panel.wide { position: fixed; top: 0; right: 0; bottom: 0; width: min(100%, 520px); max-width: none; z-index: 40; box-shadow: var(--shadow); padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+	.resizer-left { display: none; }
 	.kpis { grid-template-columns: 1fr 1fr; }
 }
 
 /* ── phones and folded foldables: one column, sessions in a drawer ── */
 @media (max-width: 760px) {
 	.only-narrow { display: inline-flex; }
+	.hide-narrow, .resizer { display: none !important; }
+	.panes.split > .pane:not(.focused) { display: none; }
+	.panes.split > .pane.focused { box-shadow: none; }
+	.sidebar { max-width: none; }
 	.sidebar { position: fixed; top: 0; bottom: 0; left: 0; width: min(86vw, 330px); z-index: 60; transform: translateX(-104%); transition: transform 0.2s ease; box-shadow: var(--shadow); padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); padding-left: env(safe-area-inset-left); }
 	.app.nav-open .sidebar { transform: none; }
 	.app.nav-open .scrim { display: block; position: fixed; inset: 0; z-index: 55; border: 0; background: rgba(20, 18, 14, 0.45); }
@@ -555,4 +587,15 @@ select.input { padding-right: 6px; }
 	.table-wrap { overflow-x: auto; }
 	.table-wrap .table { min-width: 620px; }
 	.page-head { flex-wrap: wrap; gap: 8px; }
+}
+
+/* ── narrow chat panes (split view): same compaction as a narrow window ── */
+@container (max-width: 620px) {
+	.chat-header { height: auto; min-height: 52px; flex-wrap: wrap; gap: 2px 6px; padding: 6px 8px 6px 14px; }
+	.chat-title { min-width: 0; flex-basis: 100%; }
+	.chat-controls { width: 100%; flex-wrap: wrap; }
+	.chat-controls .ctx { display: none; }
+	.chat-controls .chip-model, .chat-controls .select-btn { max-width: 46cqw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.transcript-inner { padding: 16px 14px 8px; }
+	.statusline { flex-wrap: wrap; gap: 2px 12px; padding: 0 12px 8px; }
 }

@@ -333,6 +333,62 @@ export function FolderPicker({ onPick, onCancel }: { onPick: (path: string) => v
 	);
 }
 
+/** A draggable border. Callers turn pointer positions into a size; double-click resets it. */
+export function Resizer({ className, label, onDrag, onEnd, onReset, onNudge }: { className: string; label: string; onDrag: (clientX: number) => void; onEnd: (clientX: number) => void; onReset: () => void; onNudge: (dir: 1 | -1) => void }) {
+	const [active, setActive] = useState(false);
+	return (
+		// biome-ignore lint/a11y/useSemanticElements: a draggable splitter has no native element
+		<div
+			role="separator"
+			aria-orientation="vertical"
+			aria-label={label}
+			tabIndex={0}
+			title="드래그해서 크기 조절 · 더블클릭하면 기본 크기"
+			className={`resizer ${className} ${active ? "dragging" : ""}`}
+			onPointerDown={e => {
+				if (e.button !== 0) return;
+				e.preventDefault();
+				e.currentTarget.setPointerCapture(e.pointerId);
+				setActive(true);
+				document.body.classList.add("resizing");
+			}}
+			onPointerMove={e => active && onDrag(e.clientX)}
+			onPointerUp={e => {
+				if (!active) return;
+				setActive(false);
+				document.body.classList.remove("resizing");
+				onEnd(e.clientX);
+			}}
+			onPointerCancel={() => (setActive(false), document.body.classList.remove("resizing"))}
+			onDoubleClick={onReset}
+			onKeyDown={e => {
+				if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+					e.preventDefault();
+					onNudge(e.key === "ArrowRight" ? 1 : -1);
+				} else if (e.key === "Home") onReset();
+			}}
+		/>
+	);
+}
+
+/** omp's mark (the π with a plug), from oh-my-pi assets/icon.svg. */
+export function BrandMark({ big }: { big?: boolean }) {
+	return (
+		<span className={`brand-mark ${big ? "big" : ""}`} aria-hidden="true">
+			<svg viewBox="0 0 120 90" role="img" aria-label="omp">
+				<rect x="10" y="8" width="100" height="12" rx="2" fill="#fafafa" />
+				<rect x="25" y="20" width="12" height="62" rx="2" fill="#fafafa" />
+				<rect x="75" y="20" width="12" height="45" rx="2" fill="#fafafa" />
+				<rect x="71" y="55" width="20" height="16" rx="3" fill="#f97316" />
+				<rect x="76" y="59" width="3" height="8" rx="1" fill="#0d0d0d" />
+				<rect x="82" y="59" width="3" height="8" rx="1" fill="#0d0d0d" />
+				<circle cx="18" cy="14" r="2" fill="#f97316" opacity="0.8" />
+				<circle cx="102" cy="14" r="2" fill="#f97316" opacity="0.8" />
+			</svg>
+		</span>
+	);
+}
+
 /** Opens the session drawer; only visible on narrow screens. */
 export function NavButton() {
 	const unread = useApp(s => Object.keys(s.unread).length);

@@ -1,6 +1,6 @@
 import { Folder, FolderOpen } from "lucide-react";
 import { useMemo, useState } from "react";
-import { FolderPicker } from "../components/common";
+import { BrandMark, FolderPicker } from "../components/common";
 import { baseName, shortPath } from "../lib/format";
 import { run, setState, startSession, useApp } from "../store";
 
@@ -11,9 +11,11 @@ export function Welcome() {
 
 	// Recent projects: ones opened here first, then every folder that has omp sessions.
 	const projects = useMemo(() => {
-		const out = [...(hello?.config.recentProjects ?? [])];
-		for (const s of saved) if (s.cwd && !out.includes(s.cwd)) out.push(s.cwd);
-		return out.slice(0, 9);
+		// A folder inside WSL can only be opened by the omp in that distro, so it keeps its source.
+		const out: { cwd: string; env?: string; envLabel?: string }[] = (hello?.config.recentProjects ?? []).map(cwd => ({ cwd }));
+		const canRun = new Set((hello?.sources ?? []).filter(s => s.canRun).map(s => s.id));
+		for (const s of saved) if (s.cwd && canRun.has(s.env ?? "local") && !out.some(p => p.cwd === s.cwd && p.env === s.env)) out.push({ cwd: s.cwd, env: s.env, envLabel: s.envLabel });
+		return out.slice(0, 12);
 	}, [hello, saved]);
 
 	const pick = async () => {
@@ -29,7 +31,7 @@ export function Welcome() {
 		<div className="welcome">
 			<div className="welcome-inner">
 				<h1>
-					<span className="brand-mark big">π</span> 새 세션
+					<BrandMark big /> 새 세션
 				</h1>
 				<p className="muted">프로젝트 폴더를 고르면 그 폴더에서 omp 세션을 시작합니다.</p>
 
@@ -64,11 +66,13 @@ export function Welcome() {
 						<h4>최근 프로젝트</h4>
 						<div className="project-grid">
 							{projects.map(p => (
-								<button type="button" key={p} className="project-card" disabled={!omp?.found} onClick={() => void startSession(p)} title={p}>
+								<button type="button" key={`${p.env ?? ""}|${p.cwd}`} className="project-card" disabled={!omp?.found && !p.env} onClick={() => void startSession(p.cwd, p.env)} title={p.cwd}>
 									<Folder size={16} />
 									<span>
-										<b>{baseName(p)}</b>
-										<small className="mono">{shortPath(p, hello?.home)}</small>
+										<b>
+											{baseName(p.cwd)} {p.envLabel && <em className="env-tag">{p.envLabel}</em>}
+										</b>
+										<small className="mono">{shortPath(p.cwd, hello?.home)}</small>
 									</span>
 								</button>
 							))}

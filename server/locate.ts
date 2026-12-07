@@ -13,11 +13,60 @@ export interface OmpCommand {
 	env: NodeJS.ProcessEnv;
 	demo: boolean;
 	display: string;
+	origin?: "installed" | "bundled" | "demo";
+	/** Per-start adjustments for commands that cannot simply be spawned in the project folder. */
+	launch?: (cwd: string | undefined) => { prefix: string[]; cwd: string | undefined; env: NodeJS.ProcessEnv };
+}
+
+/** Resolves an OmpCommand into what spawn/execFile need for one start. */
+export function spawnSpec(omp: OmpCommand, args: string[], cwd: string | undefined): { cmd: string; args: string[]; cwd: string | undefined; env: NodeJS.ProcessEnv; shell: boolean } {
+	const l = omp.launch?.(cwd);
+	return { cmd: omp.cmd, args: [...(l ? l.prefix : omp.prefix), ...args], cwd: l ? l.cwd : cwd, env: l ? { ...omp.env, ...l.env } : omp.env, shell: omp.shell };
 }
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const MOCK_SCRIPT = path.resolve(here, "..", "mock", "mock-omp.mjs");
 export const MOCK_HOME = path.join(os.homedir(), ".ompui", "demo");
+/** omp as a git submodule, prepared by `npm run omp:setup` (scripts/setup-omp.mjs). */
+export const BUNDLED_DIR = path.resolve(here, "..", "vendor", "oh-my-pi");
+const BUNDLED_STATE = path.resolve(here, "..", "vendor", ".runtime", "bundled.json");
+
+export function bundledInfo(): { present: boolean; ready: boolean; version?: string; path: string; bun?: string } {
+	const cli = path.join(BUNDLED_DIR, "packages", "coding-agent", "src", "cli.ts");
+	const present = isFile(cli);
+	let version: string | undefined;
+	let bun: string | undefined;
+	try {
+		version = JSON.parse(fs.readFileSync(path.join(BUNDLED_DIR, "packages", "coding-agent", "package.json"), "utf8")).version;
+		const st = JSON.parse(fs.readFileSync(BUNDLED_STATE, "utf8"));
+		// Prepared for another release than the one checked out: needs setup again.
+		if (st.version === version && isFile(st.bun) && isFile(st.addon)) bun = st.bun;
+	} catch {
+		/* not prepared */
+	}
+	return { present, ready: present && !!bun, version, path: BUNDLED_DIR, bun };
+}
+
+function bundledCommand(): OmpCommand | null {
+	const b = bundledInfo();
+	if (!b.ready || !b.bun) return null;
+	const agent = path.join(BUNDLED_DIR, "packages", "coding-agent");
+	// Same launch as omp's own dev wrapper (scripts/omp): Bun starts in an empty folder so a
+	// project's bunfig.toml cannot inject preloads, and the preload shim restores the real cwd.
+	const launchDir = path.join(path.dirname(BUNDLED_STATE), "launch");
+	fs.mkdirSync(launchDir, { recursive: true });
+	const prefix = ["--preload", path.join(agent, "scripts", "omp.ts"), path.join(agent, "src", "cli.ts")];
+	return {
+		cmd: b.bun,
+		prefix,
+		shell: false,
+		env: { ...process.env },
+		demo: false,
+		origin: "bundled",
+		display: `내장 omp ${b.version ?? ""} (vendor/oh-my-pi)`,
+		launch: cwd => ({ prefix, cwd: launchDir, env: { OMP_LAUNCH_CWD: cwd ?? os.homedir() } }),
+	};
+}
 
 function isFile(p: string): boolean {
 	try {
@@ -56,12 +105,14 @@ function candidates(config: AppConfig): string[] {
 
 export function resolveOmp(config: AppConfig, forceDemo: boolean): OmpCommand | null {
 	if (!(forceDemo || config.demo)) {
-		for (const p of candidates(config)) {
-			if (!isFile(p)) continue;
-			const shell = /\.(cmd|bat)$/i.test(p);
-			return { cmd: shell ? `"${p}"` : p, prefix: [], shell, env: { ...process.env }, demo: false, display: p };
-		}
-		return null;
+		const mode = config.ompSource ?? "auto";
+		if (mode !== "bundled")
+			for (const p of candidates(config)) {
+				if (!isFile(p)) continue;
+				const shell = /\.(cmd|bat)$/i.test(p);
+				return { cmd: shell ? `"${p}"` : p, prefix: [], shell, env: { ...process.env }, demo: false, display: p, origin: "installed" };
+			}
+		return mode !== "installed" ? bundledCommand() : null;
 	}
 	return {
 		cmd: process.execPath,
@@ -70,6 +121,7 @@ export function resolveOmp(config: AppConfig, forceDemo: boolean): OmpCommand | 
 		// Electron's binary runs plain Node scripts only with this flag.
 		env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", OMPUI_MOCK_HOME: MOCK_HOME },
 		demo: true,
+		origin: "demo",
 		display: "mock-omp (데모)",
 	};
 }
@@ -89,13 +141,14 @@ export function runOmp(
 	opts: { cwd?: string; timeoutMs?: number } = {},
 ): Promise<{ stdout: string; stderr: string; code: number }> {
 	return new Promise(resolve => {
+		const s = spawnSpec(omp, args, opts.cwd);
 		execFile(
-			omp.cmd,
-			[...omp.prefix, ...args],
+			s.cmd,
+			s.args,
 			{
-				cwd: opts.cwd,
-				env: omp.env,
-				shell: omp.shell,
+				cwd: s.cwd,
+				env: s.env,
+				shell: s.shell,
 				timeout: opts.timeoutMs ?? 30_000,
 				maxBuffer: 64 * 1024 * 1024,
 				windowsHide: true,
@@ -111,7 +164,8 @@ export function runOmp(
 export async function describeOmp(config: AppConfig, forceDemo: boolean): Promise<{ info: OmpInfo; omp: OmpCommand | null }> {
 	const omp = resolveOmp(config, forceDemo);
 	const demo = !!omp?.demo;
-	const info: OmpInfo = { found: !!omp, demo, path: omp?.display, agentDir: agentDir(demo) };
+	const { bun: _bun, ...bundled } = bundledInfo();
+	const info: OmpInfo = { found: !!omp, demo, path: omp?.display, agentDir: agentDir(demo), origin: omp?.origin, bundled };
 	if (omp) {
 		const r = await runOmp(omp, ["--version"], { timeoutMs: 15_000 });
 		info.version = r.stdout.trim().split(/\r?\n/)[0] || undefined;

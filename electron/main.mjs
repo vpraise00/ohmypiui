@@ -31,6 +31,7 @@ async function createWindow() {
 		backgroundColor: "#f6f5f2",
 		autoHideMenuBar: true,
 		title: "OhmyPiUI",
+		icon: path.join(here, "assets", process.platform === "win32" ? "icon.ico" : "icon.png"),
 		webPreferences: {
 			preload: path.join(here, "preload.cjs"),
 			contextIsolation: true,
@@ -57,6 +58,9 @@ async function createWindow() {
 		win = null;
 	});
 }
+
+// Windows groups taskbar entries by this id; without it the entry keeps Electron's own icon.
+app.setAppUserModelId("dev.ohmypiui.desktop");
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {

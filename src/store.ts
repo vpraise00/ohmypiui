@@ -13,6 +13,7 @@ export interface SavedTranscript {
 	messages: Message[];
 	model?: string;
 	thinkingLevel?: string;
+	omitted?: number;
 }
 
 export interface Toast {
@@ -36,13 +37,29 @@ export interface Prefs {
 	accent: (typeof ACCENTS)[number]["id"];
 	scale: "s" | "m" | "l";
 	notify: { enabled: boolean; done: boolean; ask: boolean; error: boolean; subagent: boolean; sound: boolean };
+	/** Panel sizes set by dragging their edges (px); 0 means the built-in default. */
+	sidebarW: number;
+	panelW: number;
+	artifactW: number;
+	/** Share of the width the left pane takes in split view. */
+	split: number;
+	/** Which session sources the sidebar lists ("" = all). */
+	source: string;
 }
+
+export type Sel = { liveId?: string; path?: string };
+export const MAX_PANES = 2;
 
 const DEFAULT_PREFS: Prefs = {
 	theme: "system",
 	accent: "ember",
 	scale: "m",
 	notify: { enabled: true, done: true, ask: true, error: true, subagent: false, sound: true },
+	sidebarW: 0,
+	panelW: 0,
+	artifactW: 0,
+	split: 0.5,
+	source: "",
 };
 
 function loadPrefs(): Prefs {
@@ -63,8 +80,11 @@ export interface AppState {
 	lives: Record<string, LiveState>;
 	transcripts: Record<string, SavedTranscript>;
 	view: View;
+	/** Conversations on screen side by side; `sel` always mirrors panes[focus]. */
+	panes: Sel[];
+	focus: number;
 	/** Selected conversation: a running process and/or a saved session file. */
-	sel: { liveId?: string; path?: string };
+	sel: Sel;
 	panel: { open: boolean; tab: PanelTab; artifactId?: string; version?: number };
 	models: any[];
 	remote?: RemoteStatus;
@@ -82,6 +102,8 @@ let state: AppState = {
 	lives: {},
 	transcripts: {},
 	view: { kind: "welcome" },
+	panes: [{}],
+	focus: 0,
 	sel: {},
 	panel: { open: false, tab: "artifacts" },
 	models: [],
@@ -107,7 +129,15 @@ export function getState(): AppState {
 	return state;
 }
 export function setState(patch: Partial<AppState> | ((s: AppState) => Partial<AppState>)): void {
-	state = { ...state, ...(typeof patch === "function" ? patch(state) : patch) };
+	const p = typeof patch === "function" ? patch(state) : patch;
+	const next = { ...state, ...p };
+	// One invariant instead of many call sites: the selection is the focused pane.
+	if (p.panes || p.focus !== undefined) {
+		if (!next.panes.length) next.panes = [{}];
+		next.focus = Math.min(Math.max(0, next.focus), next.panes.length - 1);
+		next.sel = next.panes[next.focus];
+	} else if (p.sel) next.panes = next.panes.map((x, i) => (i === next.focus ? next.sel : x));
+	state = next;
 	notify();
 }
 export function useApp<T>(selector: (s: AppState) => T): T {
@@ -186,7 +216,7 @@ function onPush(p: Push): void {
 		case "live.removed": {
 			const { [p.liveId]: _gone, ...rest } = state.lives;
 			const { [p.liveId]: _read, ...unread } = state.unread;
-			setState({ lives: rest, unread, sel: state.sel.liveId === p.liveId ? { path: state.sel.path } : state.sel });
+			setState({ lives: rest, unread, panes: state.panes.map(x => (x.liveId === p.liveId ? { path: x.path } : x)) });
 			break;
 		}
 		case "sessions.changed":
@@ -258,27 +288,71 @@ export function liveForPath(s: AppState, path: string): LiveState | undefined {
 	return Object.values(s.lives).find(l => l.kind === "session" && l.phase !== "exited" && l.sessionFile === path);
 }
 
-/** The conversation on screen: a live process if one owns it, otherwise the file on disk. */
-export function activeLive(s: AppState): LiveState | undefined {
-	if (s.sel.liveId && s.lives[s.sel.liveId]) return s.lives[s.sel.liveId];
-	if (s.sel.path) return liveForPath(s, s.sel.path);
+/** A pane's conversation: a live process if one owns it, otherwise the file on disk. */
+export function paneLive(s: AppState, sel: Sel | undefined): LiveState | undefined {
+	if (sel?.liveId && s.lives[sel.liveId]) return s.lives[sel.liveId];
+	if (sel?.path) return liveForPath(s, sel.path);
 	return undefined;
 }
+export const activeLive = (s: AppState): LiveState | undefined => paneLive(s, s.sel);
 
-export async function openSaved(path: string): Promise<void> {
-	setState(s => ({ view: { kind: "chat" }, sel: { path, liveId: liveForPath(s, path)?.liveId } }));
-	if (!state.transcripts[path]) {
-		const t = await run<SavedTranscript>("sessions.read", { path });
-		if (t) setState(s => ({ transcripts: { ...s.transcripts, [path]: t } }));
-	}
+/** Sessions currently on screen (every pane of the chat view). */
+export function visibleLiveIds(s: AppState): string[] {
+	if (s.view.kind !== "chat") return [];
+	return s.panes.map(p => paneLive(s, p)?.liveId).filter((x): x is string => !!x);
 }
 
-export function openLive(liveId: string): void {
-	setState(s => ({ view: { kind: "chat" }, sel: { liveId, path: s.lives[liveId]?.sessionFile } }));
+const samePane = (a: Sel, b: Sel) => (!!a.liveId && a.liveId === b.liveId) || (!!a.path && a.path === b.path);
+
+/** Shows a conversation in the focused pane, or just focuses the pane that already has it. */
+function show(sel: Sel, inSplit = false): void {
+	setState(s => {
+		const at = s.panes.findIndex(p => samePane(p, sel));
+		if (at >= 0) return { view: { kind: "chat" }, focus: at, panes: s.panes.map((p, i) => (i === at ? sel : p)) };
+		if (inSplit && s.view.kind === "chat" && (s.sel.liveId || s.sel.path)) {
+			const other = s.panes.length < MAX_PANES ? s.panes.length : s.focus === 0 ? 1 : 0;
+			const panes = [...s.panes];
+			panes[other] = sel;
+			return { view: { kind: "chat" }, panes, focus: other };
+		}
+		return { view: { kind: "chat" }, sel };
+	});
 }
 
-export async function startSession(cwd: string): Promise<string | undefined> {
-	const r = await run<{ liveId: string }>("live.start", { cwd, wait: false });
+async function loadTranscript(path: string): Promise<void> {
+	if (state.transcripts[path]) return;
+	const t = await run<SavedTranscript>("sessions.read", { path });
+	if (t) setState(s => ({ transcripts: { ...s.transcripts, [path]: t } }));
+}
+
+export async function openSaved(path: string, inSplit = false): Promise<void> {
+	show({ path, liveId: liveForPath(state, path)?.liveId }, inSplit);
+	await loadTranscript(path);
+}
+
+export function openLive(liveId: string, inSplit = false): void {
+	show({ liveId, path: state.lives[liveId]?.sessionFile }, inSplit);
+}
+
+export function focusPane(index: number): void {
+	if (state.focus !== index && index < state.panes.length) setState({ focus: index });
+}
+
+/** Adds an empty pane beside the current one. */
+export function splitPane(): void {
+	if (state.panes.length >= MAX_PANES) return;
+	setState(s => ({ panes: [...s.panes, {}], focus: s.panes.length }));
+}
+
+export function closePane(index: number): void {
+	setState(s => {
+		const panes = s.panes.filter((_, i) => i !== index);
+		return { panes: panes.length ? panes : [{}], focus: Math.min(s.focus > index ? s.focus - 1 : s.focus, Math.max(0, panes.length - 1)) };
+	});
+}
+
+export async function startSession(cwd: string, env?: string): Promise<string | undefined> {
+	const r = await run<{ liveId: string }>("live.start", { cwd, env, wait: false });
 	if (!r) return undefined;
 	setState({ view: { kind: "chat" }, sel: { liveId: r.liveId } });
 	return r.liveId;
@@ -291,7 +365,8 @@ export async function ensureLive(): Promise<string | undefined> {
 	const path = live?.sessionFile ?? state.sel.path;
 	const cwd = live?.cwd ?? (path ? state.transcripts[path]?.header?.cwd : undefined);
 	if (!path && !cwd) return undefined;
-	const r = await run<{ liveId: string }>("live.start", path ? { sessionPath: path, cwd } : { cwd });
+	// Not waited for here: large sessions take a while to load, and the composer polls for readiness.
+	const r = await run<{ liveId: string }>("live.start", path ? { sessionPath: path, cwd, wait: false } : { cwd, wait: false });
 	if (!r) return undefined;
 	setState({ sel: { liveId: r.liveId, path } });
 	return r.liveId;
@@ -310,6 +385,7 @@ export async function loadModels(force = false): Promise<any[]> {
 
 export function setPrefs(patch: Partial<Prefs>): void {
 	const prefs = { ...state.prefs, ...patch };
+	if (Object.keys(patch).every(k => (state.prefs as any)[k] === (patch as any)[k])) return;
 	localStorage.setItem("ompui.prefs", JSON.stringify(prefs));
 	localStorage.removeItem("ompui.theme");
 	setState({ prefs });

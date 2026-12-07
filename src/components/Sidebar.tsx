@@ -1,10 +1,13 @@
-import { Activity, ChevronDown, ChevronRight, Plus, Search, Settings, X } from "lucide-react";
+import { Activity, ChevronDown, ChevronRight, Columns2, Plus, Search, Settings, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { LiveState, SavedSession } from "../../shared/types";
 import { messageText } from "../../shared/reduce";
 import { ago, baseName, shortPath } from "../lib/format";
-import { call, liveForPath, openLive, openSaved, setState, useApp } from "../store";
-import { StatusDot } from "./common";
+import { call, liveForPath, openLive, openSaved, setPrefs, setState, useApp } from "../store";
+import { BrandMark, Resizer, StatusDot } from "./common";
+
+const SIDEBAR_MIN = 200;
+const SIDEBAR_MAX = 520;
 
 function liveTitle(l: LiveState): string {
 	if (l.title) return l.title;
@@ -22,7 +25,10 @@ function liveStatus(l: LiveState): string {
 export function Sidebar() {
 	const saved = useApp(s => s.saved);
 	const lives = useApp(s => s.lives);
-	const sel = useApp(s => s.sel);
+	const panes = useApp(s => s.panes);
+	const source = useApp(s => s.prefs.source);
+	const sidebarW = useApp(s => s.prefs.sidebarW);
+	const zoom = useApp(s => (s.prefs.scale === "s" ? 0.93 : s.prefs.scale === "l" ? 1.1 : 1));
 	const view = useApp(s => s.view);
 	const hello = useApp(s => s.hello);
 	const conn = useApp(s => s.conn);
@@ -39,12 +45,17 @@ export function Sidebar() {
 		const out = new Map<string, SavedSession[]>();
 		for (const s of saved) {
 			if (runningFiles.has(s.path)) continue;
+			if (source && (s.env ?? "local") !== source) continue;
 			if (needle && !`${s.title ?? ""} ${s.firstMessage ?? ""} ${s.cwd}`.toLowerCase().includes(needle)) continue;
-			out.set(s.cwd, [...(out.get(s.cwd) ?? []), s]);
+			const key = `${s.env ?? ""}|${s.cwd}`;
+			out.set(key, [...(out.get(key) ?? []), s]);
 		}
 		return [...out.entries()];
 		// biome-ignore lint/correctness/useExhaustiveDependencies: runningFiles is derived from lives
-	}, [saved, q, lives]);
+	}, [saved, q, lives, source]);
+	const sources = hello?.sources ?? [];
+	const width = (clientX: number) => Math.round(Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, clientX / zoom)));
+	const setWidth = (w: number) => document.documentElement.style.setProperty("--sidebar-w", `${w}px`);
 
 	const inChat = view.kind === "chat";
 	const omp = hello?.omp;
@@ -53,7 +64,7 @@ export function Sidebar() {
 		<aside className="sidebar">
 			<div className="sidebar-top">
 				<div className="brand">
-					<span className="brand-mark">π</span> OhmyPiUI
+					<BrandMark /> OhmyPiUI
 				</div>
 				<button type="button" className="btn btn-primary btn-block" onClick={() => setState({ view: { kind: "welcome" }, sel: {} })}>
 					<Plus size={15} /> 새 세션
@@ -69,12 +80,24 @@ export function Sidebar() {
 				</label>
 			</div>
 
+			{sources.length > 1 && (
+				<div className="fchips source-chips">
+					<button type="button" className={`fchip ${!source ? "on" : ""}`} onClick={() => setPrefs({ source: "" })}>
+						전체
+					</button>
+					{sources.map(src => (
+						<button type="button" key={src.id} className={`fchip ${source === src.id ? "on" : ""}`} title={src.agentDir} onClick={() => setPrefs({ source: src.id })}>
+							{src.label}
+						</button>
+					))}
+				</div>
+			)}
 			<nav className="sidebar-list">
 				{running.length > 0 && (
 					<section>
 						<h4>실행 중</h4>
 						{running.map(l => (
-							<div key={l.liveId} className={`session-item ${inChat && sel.liveId === l.liveId ? "active" : ""}`}>
+							<div key={l.liveId} className={`session-item ${inChat && panes.some(p => p.liveId === l.liveId) ? "active" : ""}`}>
 								<button type="button" className="session-main" onClick={() => openLive(l.liveId)}>
 									<StatusDot status={liveStatus(l)} />
 									<span className="session-text">
@@ -82,6 +105,9 @@ export function Sidebar() {
 										<small>{baseName(l.cwd)}</small>
 									</span>
 									{unread[l.liveId] && <span className="unread" title="새 소식" />}
+								</button>
+								<button type="button" className="icon-btn session-close hide-narrow" title="옆 칸에 열기 (분할)" onClick={() => openLive(l.liveId, true)}>
+									<Columns2 size={13} />
 								</button>
 								<button
 									type="button"
@@ -96,16 +122,19 @@ export function Sidebar() {
 					</section>
 				)}
 
-				{groups.map(([cwd, list]) => (
-					<section key={cwd}>
-						<button type="button" className="group-head" title={cwd} onClick={() => setCollapsed(c => ({ ...c, [cwd]: !c[cwd] }))}>
-							{collapsed[cwd] ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
+				{groups.map(([key, list]) => {
+					const cwd = list[0].cwd;
+					return (
+					<section key={key}>
+						<button type="button" className="group-head" title={cwd} onClick={() => setCollapsed(c => ({ ...c, [key]: !c[key] }))}>
+							{collapsed[key] ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
 							<span>{baseName(cwd) || "(알 수 없는 폴더)"}</span>
+							{list[0].envLabel && <em className="env-tag">{list[0].envLabel}</em>}
 							<small>{list.length}</small>
 						</button>
-						{!collapsed[cwd] &&
+						{!collapsed[key] &&
 							list.map(s => (
-								<div key={s.path} className={`session-item ${inChat && sel.path === s.path && !sel.liveId ? "active" : ""}`}>
+								<div key={s.path} className={`session-item ${inChat && panes.some(p => p.path === s.path && !p.liveId) ? "active" : ""}`}>
 									<button type="button" className="session-main" onClick={() => void openSaved(s.path)} title={shortPath(s.cwd, hello?.home)}>
 										<StatusDot status={s.status} />
 										<span className="session-text">
@@ -116,10 +145,14 @@ export function Sidebar() {
 											</small>
 										</span>
 									</button>
+									<button type="button" className="icon-btn session-close hide-narrow" title="옆 칸에 열기 (분할)" onClick={() => void openSaved(s.path, true)}>
+										<Columns2 size={13} />
+									</button>
 								</div>
 							))}
 					</section>
-				))}
+					);
+				})}
 				{!groups.length && !running.length && <div className="empty-note">{q ? "일치하는 세션이 없습니다." : "저장된 omp 세션이 없습니다."}</div>}
 			</nav>
 
@@ -139,6 +172,14 @@ export function Sidebar() {
 					</span>
 				</div>
 			</div>
+			<Resizer
+				className="resizer-edge resizer-right"
+				label="사이드바 너비"
+				onDrag={x => setWidth(width(x))}
+				onEnd={x => setPrefs({ sidebarW: width(x) })}
+				onReset={() => (document.documentElement.style.removeProperty("--sidebar-w"), setPrefs({ sidebarW: 0 }))}
+				onNudge={d => setPrefs({ sidebarW: Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, (sidebarW || 272) + d * 16)) })}
+			/>
 		</aside>
 	);
 }

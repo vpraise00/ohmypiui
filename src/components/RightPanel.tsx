@@ -3,8 +3,10 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import type { LiveState, Subagent } from "../../shared/types";
 import { type Artifact, kindLabel } from "../lib/artifacts";
 import { cost, duration, tokens } from "../lib/format";
-import { call, type PanelTab, run, runRpc, setState, useApp } from "../store";
-import { ArtifactContext, CodeBlock, CopyButton, EffortChip, Markdown, Meter, ModelChip, StatusDot, statusLabel } from "./common";
+import { call, type PanelTab, run, runRpc, setPrefs, setState, useApp } from "../store";
+import { ArtifactContext, CodeBlock, CopyButton, EffortChip, Markdown, Meter, ModelChip, Resizer, StatusDot, statusLabel } from "./common";
+
+const PANEL_MIN = 280;
 
 // ── artifact preview ───────────────────────────────────────────────────────
 const FRAME_CSS = "html,body{margin:0;height:100%}body{display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:#fff;font-family:system-ui,sans-serif}svg{max-width:100%;max-height:100%;height:auto}";
@@ -356,8 +358,23 @@ export function RightPanel({ live }: { live?: LiveState }) {
 	const panel = useApp(s => s.panel);
 	const { artifacts } = useContext(ArtifactContext);
 	const runningAgents = Object.values(live?.subagents ?? {}).filter(a => a.status === "running").length;
+	const zoom = useApp(s => (s.prefs.scale === "s" ? 0.93 : s.prefs.scale === "l" ? 1.1 : 1));
+	const wide = panel.tab === "artifacts" && !!panel.artifactId;
+	// Two remembered widths: the list is narrow, an open artifact wants room.
+	const key = wide ? "artifactW" : "panelW";
+	const cssVar = wide ? "--artifact-w" : "--panel-w";
+	const stored = useApp(s => s.prefs[key]);
+	const width = (clientX: number) => Math.round(Math.min(window.innerWidth * 0.7, Math.max(PANEL_MIN, window.innerWidth - clientX)) / zoom);
 	return (
-		<aside className={`right-panel ${panel.tab === "artifacts" && panel.artifactId ? "wide" : ""}`}>
+		<aside className={`right-panel ${wide ? "wide" : ""}`}>
+			<Resizer
+				className="resizer-edge resizer-left"
+				label="패널 너비"
+				onDrag={x => document.documentElement.style.setProperty(cssVar, `${width(x)}px`)}
+				onEnd={x => setPrefs({ [key]: width(x) })}
+				onReset={() => (document.documentElement.style.removeProperty(cssVar), setPrefs({ [key]: 0 }))}
+				onNudge={d => setPrefs({ [key]: Math.max(PANEL_MIN, (stored || (wide ? 560 : 380)) - d * 16) })}
+			/>
 			<div className="panel-tabs">
 				{TABS.map(t => (
 					<button type="button" key={t.id} className={panel.tab === t.id ? "on" : ""} onClick={() => setState({ panel: { ...panel, tab: t.id } })}>

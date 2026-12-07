@@ -1,7 +1,7 @@
 // One omp child process in RPC mode. JSONL both ways; see oh-my-pi docs/rpc.md.
 import { type ChildProcess, spawn } from "node:child_process";
 import { EventEmitter } from "node:events";
-import type { OmpCommand } from "./locate";
+import { type OmpCommand, spawnSpec } from "./locate";
 
 interface Pending {
 	resolve: (data: any) => void;
@@ -34,10 +34,11 @@ export class RpcProcess extends EventEmitter {
 		return new Promise((resolve, reject) => {
 			let child: ChildProcess;
 			try {
-				child = spawn(this.omp.cmd, [...this.omp.prefix, ...this.args], {
-					cwd: this.cwd,
-					env: this.omp.env,
-					shell: this.omp.shell,
+				const s = spawnSpec(this.omp, this.args, this.cwd);
+				child = spawn(s.cmd, s.args, {
+					cwd: s.cwd,
+					env: s.env,
+					shell: s.shell,
 					windowsHide: true,
 					stdio: ["pipe", "pipe", "pipe"],
 				});

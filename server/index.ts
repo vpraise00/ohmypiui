@@ -13,9 +13,10 @@ import { APP_DIR, loadConfig, rememberProject, saveConfig } from "./appconfig";
 import * as cli from "./cli";
 import { SessionHub } from "./hub";
 import { describeOmp, type OmpCommand } from "./locate";
-import { isSessionPath, listSessions, readSession } from "./store";
+import { discoverSources, fromOmpPath, type Source, sourceCommand, toOmpPath } from "./sources";
+import { isSessionPath, listSessions, readSessionSafe, sessionCwd } from "./store";
 
-const VERSION = "0.2.0";
+const VERSION = "0.3.0";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const UI_DIR = path.resolve(here, "..", "dist");
 /** The Android app, when it has been built (npm run build:android). */
@@ -92,6 +93,22 @@ export async function startServer(opts: ServerOptions = {}) {
 	let omp: OmpCommand | null;
 	({ info: ompInfo, omp } = await describeOmp(config, !!opts.demo));
 
+	// Session sources: this PC first; WSL distros and the rest are found in the background
+	// because probing a stopped distro has to boot it.
+	let sources: Source[] = [{ id: "local", kind: "local", label: "이 PC", agentDir: ompInfo.agentDir, canRun: true }];
+	let sourceScan = 0;
+	const refreshSources = async (): Promise<void> => {
+		const scan = ++sourceScan;
+		sources = [{ id: "local", kind: "local", label: "이 PC", agentDir: ompInfo.agentDir, canRun: true }, ...sources.filter(s => s.id !== "local")];
+		const found = await discoverSources(config, ompInfo).catch(() => null);
+		if (!found || scan !== sourceScan) return;
+		sources = found;
+		broadcast(c => ({ ev: "hello.changed", hello: hello(c.role) }));
+		broadcast({ ev: "sessions.changed" });
+	};
+	const sourceOfPath = (file: unknown): Source | undefined => (typeof file === "string" ? sources.find(s => isSessionPath(s.agentDir, file)) : undefined);
+	const publicSources = () => sources.map(({ id, kind, label, agentDir, canRun, note }) => ({ id, kind, label, agentDir, canRun, note }));
+
 	const hello = (role: "local" | "remote"): Hello => ({
 		role,
 		omp: ompInfo,
@@ -101,6 +118,7 @@ export async function startServer(opts: ServerOptions = {}) {
 		platform: process.platform,
 		electron: !!opts.electron && role === "local",
 		version: VERSION,
+		sources: publicSources(),
 	});
 
 	const needOmp = (): OmpCommand => {
@@ -390,31 +408,55 @@ ${install}
 				({ info: ompInfo, omp } = await describeOmp(config, !!opts.demo));
 				broadcast(c => ({ ev: "hello.changed", hello: hello(c.role) }));
 				broadcast({ ev: "sessions.changed" });
+				void refreshSources();
 				return hello(client.role);
 			}
+			case "sources.refresh":
+				await refreshSources();
+				return { sources: publicSources() };
 
 			// ── sessions ──────────────────────────────────────────────────
 			case "sessions.list":
-				return { saved: listSessions(ompInfo.agentDir) };
+				return { saved: listSessions(sources) };
 			case "sessions.read":
-				if (!isSessionPath(ompInfo.agentDir, m.path)) throw new Error("세션 폴더 밖의 파일은 열 수 없습니다.");
-				return readSession(m.path);
+				if (!sourceOfPath(m.path)) throw new Error("세션 폴더 밖의 파일은 열 수 없습니다.");
+				return readSessionSafe(m.path);
 			case "live.list":
 				return { lives: visibleLives(client) };
 			case "live.start": {
-				const o = needOmp();
 				let cwd: string = m.cwd;
+				// Where the session lives decides which omp runs it: this PC's, or the one inside WSL.
+				let src: Source | undefined;
 				if (m.sessionPath) {
-					if (!isSessionPath(ompInfo.agentDir, m.sessionPath)) throw new Error("세션 폴더 밖의 파일은 열 수 없습니다.");
+					src = sourceOfPath(m.sessionPath);
+					if (!src) throw new Error("세션 폴더 밖의 파일은 열 수 없습니다.");
 					const running = hub.findBySessionFile(m.sessionPath);
 					if (running) return { liveId: running.liveId };
-					cwd = readSession(m.sessionPath).header.cwd || cwd;
+					cwd = sessionCwd(m.sessionPath) || cwd;
+				} else if (m.env) {
+					src = sources.find(s => s.id === m.env);
+					if (!src) throw new Error("세션 소스를 찾을 수 없습니다.");
 				}
-				if (!cwd || !fs.existsSync(cwd) || !fs.statSync(cwd).isDirectory()) throw new Error(`프로젝트 폴더가 없습니다: ${cwd ?? ""}`);
-				if (client.role === "remote" && !m.sessionPath && !config.recentProjects.includes(cwd))
-					throw new Error("원격 기기에서는 최근 프로젝트에서만 새 세션을 시작할 수 있습니다.");
-				rememberProject(config, cwd);
-				const live = hub.start(o, { cwd, sessionPath: m.sessionPath, approvalMode: config.approvalMode || undefined });
+				const foreign = src && src.id !== "local" ? src : undefined;
+				const o = foreign ? sourceCommand(foreign, omp) : needOmp();
+				if (!o) throw new Error(foreign?.kind === "wsl" ? `${foreign.label}에 omp가 설치되어 있지 않아 이 세션을 이어갈 수 없습니다.` : "omp 실행 파일을 찾지 못했습니다.");
+				// For WSL the folder is a Linux path; check it through the distro's file share.
+				const cwdHere = cwd ? fromOmpPath(foreign, cwd) : cwd;
+				// A WSL folder that cannot be checked from Windows is left for omp itself to report.
+				const unverifiable = foreign?.kind === "wsl" && !!cwd?.startsWith("/") && !fs.existsSync(cwdHere);
+				if (!cwd || (!unverifiable && (!fs.existsSync(cwdHere) || !fs.statSync(cwdHere).isDirectory()))) throw new Error(`프로젝트 폴더가 없습니다: ${cwd ?? ""}`);
+				const known = config.recentProjects.includes(cwd) || (!!foreign && listSessions([foreign]).some(s => s.cwd === cwd));
+				if (client.role === "remote" && !m.sessionPath && !known) throw new Error("원격 기기에서는 최근 프로젝트에서만 새 세션을 시작할 수 있습니다.");
+				if (!foreign || foreign.kind !== "wsl") rememberProject(config, cwd);
+				const wslSrc = foreign?.kind === "wsl" ? foreign : undefined;
+				const live = hub.start(o, {
+					cwd,
+					sessionPath: m.sessionPath,
+					approvalMode: config.approvalMode || undefined,
+					env: foreign?.id,
+					envLabel: foreign?.label,
+					paths: wslSrc ? { toOmp: p => toOmpPath(wslSrc, p), fromOmp: p => fromOmpPath(wslSrc, p) } : undefined,
+				});
 				if (m.wait !== false) await hub.whenReady(live.liveId);
 				return { liveId: live.liveId };
 			}
@@ -554,8 +596,9 @@ ${install}
 				// Artifact previews of files the agent wrote: confined to the session's project folder.
 				const live = hub.get(m.liveId);
 				if (!live) throw new Error("세션을 찾을 수 없습니다.");
-				const full = path.resolve(live.cwd, m.path);
-				const root = path.resolve(live.cwd) + path.sep;
+				const base = fromOmpPath(sources.find(s => s.id === live.env), live.cwd);
+				const full = path.resolve(base, String(m.path).startsWith("/") ? fromOmpPath(sources.find(s => s.id === live.env), m.path) : m.path);
+				const root = path.resolve(base) + path.sep;
 				const inside = process.platform === "win32" ? full.toLowerCase().startsWith(root.toLowerCase()) : full.startsWith(root);
 				if (!inside) throw new Error("프로젝트 폴더 밖의 파일입니다.");
 				const st = fs.statSync(full);
@@ -566,6 +609,8 @@ ${install}
 				throw new Error(`알 수 없는 요청: ${m.op}`);
 		}
 	};
+
+	void refreshSources();
 
 	// ── listen (loopback) ───────────────────────────────────────────────────
 	const server = http.createServer(handleHttp);

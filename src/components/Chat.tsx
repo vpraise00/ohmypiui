@@ -1,11 +1,12 @@
-import { AlertTriangle, ArrowUp, Bot, Brain, Check, ChevronRight, CornerDownRight, ExternalLink, ImagePlus, ListPlus, Loader2, MoreHorizontal, PanelRight, ShieldQuestion, Square, Terminal, Wrench, X } from "lucide-react";
-import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle, ArrowUp, Bot, Brain, Check, ChevronRight, Columns2, CornerDownRight, ExternalLink, ImagePlus, ListPlus, Loader2, MoreHorizontal, PanelRight, ShieldQuestion, Square, Terminal, Wrench, X } from "lucide-react";
+import { Fragment, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { indexToolResults, messageText } from "../../shared/reduce";
 import type { ContentBlock, LiveState, Message, ToolRun, UiRequest } from "../../shared/types";
 import { extractArtifacts } from "../lib/artifacts";
-import { cost, duration, modelKey, shortPath, tokens } from "../lib/format";
-import { activeLive, call, ensureLive, getState, loadModels, runRpc, setState, startSession, toast, useApp } from "../store";
-import { ArtifactCard, ArtifactContext, CodeBlock, EffortChip, EffortSelect, Markdown, Meter, ModelChip, ModelPicker, NavButton, Popover, StatusDot } from "./common";
+import { ago, baseName, cost, duration, modelKey, shortPath, tokens } from "../lib/format";
+import { call, closePane, ensureLive, focusPane, getState, loadModels, MAX_PANES, openLive, openSaved, paneLive, runRpc, type Sel, setPrefs, setState, splitPane, startSession, toast, useApp } from "../store";
+import { ArtifactCard, ArtifactContext, CodeBlock, EffortChip, EffortSelect, Markdown, Meter, ModelChip, ModelPicker, NavButton, Popover, Resizer, StatusDot } from "./common";
 import { RightPanel } from "./RightPanel";
 
 // ── tool cards ─────────────────────────────────────────────────────────────
@@ -297,7 +298,8 @@ export function UiRequestCard({ liveId, req }: { liveId: string; req: UiRequest 
 
 // ── composer ───────────────────────────────────────────────────────────────
 async function waitReady(liveId: string): Promise<boolean> {
-	for (let i = 0; i < 900; i++) {
+	// Up to five minutes: resuming a very large session (or one inside WSL) is slow.
+	for (let i = 0; i < 6000; i++) {
 		const l = getState().lives[liveId];
 		if (!l || l.phase === "exited") return false;
 		if (l.phase === "ready") return true;
@@ -459,10 +461,11 @@ function Composer({ live, disabledReason }: { live?: LiveState; disabledReason?:
 }
 
 // ── header ─────────────────────────────────────────────────────────────────
-function Header({ live, title, cwd, savedModel, savedLevel }: { live?: LiveState; title: string; cwd: string; savedModel?: string; savedLevel?: string }) {
+function Header({ live, title, cwd, env, savedModel, savedLevel, index }: { live?: LiveState; title: string; cwd: string; env?: string; savedModel?: string; savedLevel?: string; index: number }) {
 	const models = useApp(s => s.models);
 	const home = useApp(s => s.hello?.home);
 	const panel = useApp(s => s.panel);
+	const paneCount = useApp(s => s.panes.length);
 	const [editing, setEditing] = useState(false);
 	const [draft, setDraft] = useState(title);
 	const ready = live?.phase === "ready";
@@ -535,7 +538,7 @@ function Header({ live, title, cwd, savedModel, savedLevel }: { live?: LiveState
 							<button type="button" className="picker-item" disabled={!ready} onClick={() => (close(), live && void runRpc(live.liveId, { type: "compact" }))}>
 								컨텍스트 압축
 							</button>
-							<button type="button" className="picker-item" disabled={!cwd} onClick={() => (close(), void startSession(cwd))}>
+							<button type="button" className="picker-item" disabled={!cwd} onClick={() => (close(), void startSession(cwd, env))}>
 								같은 프로젝트에서 새 세션
 							</button>
 							<button type="button" className="picker-item" disabled={!live || live.phase === "exited"} onClick={() => (close(), live && void call("live.stop", { liveId: live.liveId }))}>
@@ -544,6 +547,15 @@ function Header({ live, title, cwd, savedModel, savedLevel }: { live?: LiveState
 						</div>
 					)}
 				</Popover>
+				{paneCount < MAX_PANES ? (
+					<button type="button" className="icon-btn hide-narrow" title="화면 분할 — 옆에 다른 세션 열기" onClick={() => splitPane()}>
+						<Columns2 size={17} />
+					</button>
+				) : (
+					<button type="button" className="icon-btn hide-narrow" title="이 분할 닫기" onClick={() => closePane(index)}>
+						<X size={17} />
+					</button>
+				)}
 				<button type="button" className={`icon-btn ${panel.open ? "on" : ""}`} title="패널 열기/닫기" onClick={() => setState({ panel: { ...panel, open: !panel.open } })}>
 					<PanelRight size={17} />
 				</button>
@@ -552,13 +564,127 @@ function Header({ live, title, cwd, savedModel, savedLevel }: { live?: LiveState
 	);
 }
 
+// ── context usage ──────────────────────────────────────────────────────────
+/** What the last model call occupied, for sessions that are not running (no window size known). */
+function savedContext(messages: Message[]): number | undefined {
+	for (let i = messages.length - 1; i >= 0; i--) {
+		const m = messages[i];
+		if (m.role === "compactionSummary") return undefined;
+		const u = m.role === "assistant" ? m.usage : undefined;
+		if (!u) continue;
+		const n = (u.input ?? 0) + (u.cacheRead ?? 0) + (u.cacheWrite ?? 0) + (u.output ?? 0);
+		return n > 0 ? n : (u.totalTokens ?? undefined);
+	}
+	return undefined;
+}
+
+function ContextUsage({ live, messages }: { live?: LiveState; messages: Message[] }) {
+	const ctx = live?.phase === "ready" ? live.state?.contextUsage : undefined;
+	if (ctx?.contextWindow) {
+		const pct = ctx.percent ?? (ctx.tokens / ctx.contextWindow) * 100;
+		return (
+			<span className="ctx-line" title="다음 요청에 실리는 컨텍스트 크기 / 모델의 컨텍스트 창">
+				<Meter value={pct} />
+				컨텍스트 {tokens(ctx.tokens)} / {tokens(ctx.contextWindow)} · {Math.round(pct)}%
+			</span>
+		);
+	}
+	const est = savedContext(messages);
+	return est ? <span title="마지막 모델 호출 기준 추정치">컨텍스트 약 {tokens(est)}</span> : null;
+}
+
+// ── empty pane (split view) ────────────────────────────────────────────────
+function EmptyPane({ index, canClose }: { index: number; canClose: boolean }) {
+	const saved = useApp(s => s.saved);
+	const lives = useApp(s => s.lives);
+	const panes = useApp(s => s.panes);
+	const open = new Set(panes.flatMap(p => [p.liveId, p.path]).filter(Boolean));
+	const running = Object.values(lives).filter(l => l.kind === "session" && !open.has(l.liveId));
+	const runningFiles = new Set(Object.values(lives).map(l => l.sessionFile));
+	const recent = saved.filter(s => !open.has(s.path) && !runningFiles.has(s.path)).slice(0, 12);
+	return (
+		<div className="chat pane-empty">
+			<header className="chat-header">
+				<NavButton />
+				<div className="chat-title">
+					<b>세션 선택</b>
+				</div>
+				{canClose && (
+					<button type="button" className="icon-btn" title="이 분할 닫기" onClick={() => closePane(index)}>
+						<X size={17} />
+					</button>
+				)}
+			</header>
+			<div className="transcript">
+				<div className="transcript-inner">
+					<p className="muted">이 칸에 열 세션을 고르세요. 왼쪽 목록에서 골라도 이 칸에 열립니다.</p>
+					{running.length > 0 && <h5 className="pane-h">실행 중</h5>}
+					{running.map(l => (
+						<button type="button" key={l.liveId} className="picker-item" onClick={() => openLive(l.liveId)}>
+							<StatusDot status={l.busy ? "running" : "ready"} />
+							<span className="grow ellipsis">{l.title ?? baseName(l.cwd)}</span>
+							<small>{baseName(l.cwd)}</small>
+						</button>
+					))}
+					{recent.length > 0 && <h5 className="pane-h">최근 세션</h5>}
+					{recent.map(s => (
+						<button type="button" key={s.path} className="picker-item" onClick={() => void openSaved(s.path)}>
+							<StatusDot status={s.status} />
+							<span className="grow ellipsis">{s.title ?? s.firstMessage ?? "제목 없음"}</span>
+							<small>
+								{baseName(s.cwd)} · {ago(s.modified)}
+							</small>
+						</button>
+					))}
+					{!running.length && !recent.length && <div className="empty-note">열 수 있는 다른 세션이 없습니다.</div>}
+				</div>
+			</div>
+		</div>
+	);
+}
+
 // ── chat view ──────────────────────────────────────────────────────────────
 export function Chat() {
-	const live = useApp(activeLive);
-	const sel = useApp(s => s.sel);
-	const transcript = useApp(s => (s.sel.path ? s.transcripts[s.sel.path] : undefined));
-	const savedMeta = useApp(s => s.saved.find(x => x.path === s.sel.path));
+	const panes = useApp(s => s.panes);
+	const focus = useApp(s => s.focus);
 	const panel = useApp(s => s.panel);
+	const split = useApp(s => s.prefs.split);
+	const [host, setHost] = useState<HTMLElement | null>(null);
+	const row = useRef<HTMLDivElement>(null);
+	const ratio = (clientX: number) => {
+		const r = row.current!.getBoundingClientRect();
+		return Math.min(0.75, Math.max(0.25, (clientX - r.left) / r.width));
+	};
+	return (
+		<div className="chat-layout">
+			<div className={`panes ${panes.length > 1 ? "split" : ""}`} ref={row} style={{ "--split": split } as React.CSSProperties}>
+				{panes.map((sel, i) => (
+					<Fragment key={i}>
+						{i > 0 && (
+							<Resizer
+								className="resizer-split"
+								label="분할 경계"
+								onDrag={x => row.current!.style.setProperty("--split", String(ratio(x)))}
+								onEnd={x => setPrefs({ split: ratio(x) })}
+								onReset={() => (row.current!.style.setProperty("--split", "0.5"), setPrefs({ split: 0.5 }))}
+								onNudge={d => setPrefs({ split: Math.min(0.75, Math.max(0.25, split + d * 0.03)) })}
+							/>
+						)}
+						<div className={`pane ${i === focus ? "focused" : ""}`} onPointerDownCapture={() => focusPane(i)} onFocusCapture={() => focusPane(i)}>
+							{sel.liveId || sel.path ? <ChatPane index={i} sel={sel} host={i === focus ? host : null} /> : <EmptyPane index={i} canClose={panes.length > 1} />}
+						</div>
+					</Fragment>
+				))}
+			</div>
+			{panel.open && <div className="panel-host" ref={setHost} />}
+		</div>
+	);
+}
+
+function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLElement | null }) {
+	const live = useApp(s => paneLive(s, s.panes[index]));
+	const transcript = useApp(s => (sel.path ? s.transcripts[sel.path] : undefined));
+	const savedMeta = useApp(s => s.saved.find(x => x.path === sel.path));
 	const role = useApp(s => s.hello?.role);
 	const ompFound = useApp(s => s.hello?.omp.found);
 	const scroller = useRef<HTMLDivElement>(null);
@@ -597,9 +723,8 @@ export function Chat() {
 
 	return (
 		<ArtifactContext.Provider value={artifactCtx}>
-			<div className="chat-layout">
 				<div className="chat">
-					<Header live={live} title={title || "새 세션"} cwd={cwd} savedModel={transcript?.model ?? savedMeta?.model} savedLevel={transcript?.thinkingLevel} />
+					<Header live={live} index={index} title={title || "새 세션"} cwd={cwd} env={savedMeta?.env} savedModel={transcript?.model ?? savedMeta?.model} savedLevel={transcript?.thinkingLevel} />
 					<div
 						className="transcript"
 						ref={scroller}
@@ -609,7 +734,8 @@ export function Chat() {
 						}}
 					>
 						<div className="transcript-inner">
-							{!live && transcript && <div className="banner">저장된 omp 세션입니다. 메시지를 보내면 omp가 이 세션을 이어받습니다.</div>}
+							{!live && transcript && <div className="banner">저장된 omp 세션입니다{savedMeta?.envLabel ? ` (${savedMeta.envLabel})` : ""}. 메시지를 보내면 omp가 이 세션을 이어받습니다.</div>}
+							{!useLive && transcript?.omitted ? <div className="divider">큰 세션이라 앞부분 메시지 {transcript.omitted.toLocaleString()}개는 표시하지 않았습니다</div> : null}
 							{!live && sel.path && !transcript && <div className="empty-note">세션을 불러오는 중…</div>}
 							{live?.phase === "starting" && (
 								<div className="banner">
@@ -646,18 +772,20 @@ export function Chat() {
 						</div>
 					</div>
 					<Composer live={live} disabledReason={disabledReason} />
-					{stats && (
-						<div className="statusline">
-							<span>입력 {tokens(stats.tokens?.input)}</span>
-							<span>출력 {tokens(stats.tokens?.output)}</span>
-							<span>{cost(stats.cost)}</span>
-							{live?.state?.tokensPerSecond ? <span>{Math.round(live.state.tokensPerSecond)} tok/s</span> : null}
-							{role === "remote" && <span>원격 접속</span>}
-						</div>
-					)}
+					<div className="statusline">
+						<ContextUsage live={live} messages={messages} />
+						{stats && (
+							<>
+								<span>입력 {tokens(stats.tokens?.input)}</span>
+								<span>출력 {tokens(stats.tokens?.output)}</span>
+								<span>{cost(stats.cost)}</span>
+							</>
+						)}
+						{live?.state?.tokensPerSecond ? <span>{Math.round(live.state.tokensPerSecond)} tok/s</span> : null}
+						{role === "remote" && <span>원격 접속</span>}
+					</div>
 				</div>
-				{panel.open && <RightPanel live={live} />}
-			</div>
+				{host && createPortal(<RightPanel live={live} />, host)}
 		</ArtifactContext.Provider>
 	);
 }
