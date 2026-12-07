@@ -9,6 +9,9 @@ import path from "node:path";
 
 const HOME = process.env.OMPUI_MOCK_HOME || path.join(os.homedir(), ".ompui", "demo");
 const AGENT = path.join(HOME, "agent");
+// OMPUI_DEMO_LANG=en gives the demo English content (used for the website screenshots).
+const EN = process.env.OMPUI_DEMO_LANG === "en";
+const L = (ko, en) => (EN ? en : ko);
 const SESSIONS = path.join(AGENT, "sessions");
 const CONFIG_FILE = path.join(HOME, "mock-config.json");
 const argv = process.argv.slice(2);
@@ -172,6 +175,19 @@ function seed() {
 	// Demo projects live inside the mock home so resuming them never touches real folders.
 	const proj = path.join(HOME, "projects");
 	for (const d of ["web-shop", "infra-scripts"]) fs.mkdirSync(path.join(proj, d), { recursive: true });
+	if (EN) {
+		mk(path.join(proj, "web-shop"), "Fix cart total bug", [
+			["The cart total is wrong after a discount coupon is applied. Find the cause.", "`applyCoupon` in `cart/total.ts` applied the discount **after** tax.\n\n```ts\n// before\nconst total = withTax(subtotal) - coupon.amount;\n// after\nconst total = withTax(subtotal - coupon.amount);\n```\n\nI swapped the order and added two regression tests to `total.test.ts`."],
+			["Did you run the tests?", "Yes. All 14 pass with `bun test cart`."],
+		], 3 * 3600_000);
+		mk(path.join(proj, "web-shop"), "Payment module refactor plan", [
+			["Plan how to split the payment module by provider.", "## Plan\n\n1. Define a `PaymentProvider` interface\n2. Split into `stripe/` and `paypal/` adapters\n3. Keep only routing in `payment.ts`\n\n| Step | File | Risk |\n|---|---|---|\n| 1 | `payment/types.ts` | Low |\n| 2 | `payment/stripe.ts` | Medium |\n| 3 | `payment/index.ts` | Low |"],
+		], 26 * 3600_000);
+		mk(path.join(proj, "infra-scripts"), "Add rollback to deploy script", [
+			["Add a rollback on failure to deploy.sh.", "A `trap` now catches the failure and points the symlink back at the previous release.\n\n```bash\ntrap 'ln -sfn \"$PREV\" current && systemctl restart app' ERR\n```"],
+		], 4 * 86400_000);
+		return;
+	}
 	mk(path.join(proj, "web-shop"), "장바구니 합계 버그 수정", [
 		["장바구니 합계가 할인 쿠폰 적용 후에 틀리게 나와. 원인 찾아줘.", "`cart/total.ts`의 `applyCoupon`이 세금 계산 **뒤에** 할인을 적용하고 있었습니다.\n\n```ts\n// before\nconst total = withTax(subtotal) - coupon.amount;\n// after\nconst total = withTax(subtotal - coupon.amount);\n```\n\n순서를 바꾸고 `total.test.ts`에 회귀 테스트 2개를 추가했습니다."],
 		["테스트 돌려봤어?", "네, `bun test cart`로 14개 모두 통과했습니다."],
@@ -240,7 +256,7 @@ function cli() {
 		});
 		const rep = (provider, email, accountId, plan, f5, f7, policy) => ({
 			provider, fetchedAt: Date.now(), email, accountId, metadata: { subscriptionPlan: plan, email },
-			limits: [lim(provider, accountId, "5h", "5시간", f5, 2.2 * h), lim(provider, accountId, "7d", "주간", f7, 61 * h)], policy,
+			limits: [lim(provider, accountId, "5h", L("5시간", "5 hours"), f5, 2.2 * h), lim(provider, accountId, "7d", L("주간", "Weekly"), f7, 61 * h)], policy,
 		});
 		const c = loadConfig();
 		const policies = configValue(c, "auth.accountPolicies") ?? [];
@@ -263,7 +279,7 @@ function cli() {
 	}
 	if (argv[0] === "collab") {
 		if (argv[1] === "list")
-			return out({ version: 1, hosts: [{ instanceId: "a1b2c3", generation: 1, pid: 4242, sessionId: randomUUID(), sessionName: "API 레이트 리밋 조사", cwd: path.join(os.homedir(), "projects", "api-server"), model: { provider: "anthropic", id: "claude-opus-5-5" }, startedAt: Date.now() - 1800_000, participants: 1, relayConnected: true, inputRequired: false, busy: true, access: "control" }] });
+			return out({ version: 1, hosts: [{ instanceId: "a1b2c3", generation: 1, pid: 4242, sessionId: randomUUID(), sessionName: L("API 레이트 리밋 조사", "Investigate API rate limits"), cwd: path.join(os.homedir(), "projects", "api-server"), model: { provider: "anthropic", id: "claude-opus-5-5" }, startedAt: Date.now() - 1800_000, participants: 1, relayConnected: true, inputRequired: false, busy: true, access: "control" }] });
 		if (argv[1] === "link") return out({ version: 1, instanceId: argv[2], generation: 1, access: argv.includes("--view") ? "view" : "control", url: "https://my.omp.sh/#demo-room.demo-key" });
 	}
 	process.stderr.write(`mock-omp: unsupported command: ${argv.join(" ")}\n`);
@@ -296,7 +312,7 @@ function rpc() {
 		fastModeEnabled: false, fastModeActive: false, slowModeSupported: false, slowModeEnabled: false, tokensPerSecond: streaming ? 62 : null,
 		messageCount: session.messages.length, queuedMessageCount: queue.steering.length + queue.followUp.length, hasPendingAsyncWork: false,
 		isSettled: !streaming, queuedMessages: { ...queue, liveSteered: 0 },
-		todoPhases: session.messages.length ? [{ name: "작업", tasks: [{ content: "요청 분석", status: "completed" }, { content: "코드 확인", status: streaming ? "in_progress" : "completed" }, { content: "결과 정리", status: streaming ? "pending" : "completed" }] }] : [],
+		todoPhases: session.messages.length ? [{ name: L("작업", "Work"), tasks: [{ content: L("요청 분석", "Read the request"), status: "completed" }, { content: L("코드 확인", "Check the code"), status: streaming ? "in_progress" : "completed" }, { content: L("결과 정리", "Write up the result"), status: streaming ? "pending" : "completed" }] }] : [],
 		contextUsage: { tokens: 18000 + totals.input, contextWindow: current.contextWindow, percent: ((18000 + totals.input) / current.contextWindow) * 100 },
 		goal: null,
 	});
@@ -541,11 +557,11 @@ function rpc() {
 			await assistant([{ text: `**${picked}** 기준으로 스키마를 잡겠습니다.` }]);
 			return;
 		}
-		if (has("보고서", "키트")) {
+		if (has("보고서", "키트", "report")) {
 			// The built-in artifact tool with the design kit.
 			let page = "";
 			try {
-				page = fs.readFileSync(new URL("./kit-sample.html", import.meta.url), "utf8");
+				page = fs.readFileSync(new URL(EN ? "./kit-sample.en.html" : "./kit-sample.html", import.meta.url), "utf8");
 			} catch { /* sample missing */ }
 			try {
 				// A picture in the project folder for the page to show.
@@ -554,10 +570,10 @@ function rpc() {
 				fs.mkdirSync(path.join(session.cwd, "assets"), { recursive: true });
 				fs.writeFileSync(path.join(session.cwd, "assets", "load-heatmap.svg"), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 236"><rect width="760" height="236" fill="#fff"/>${cells}</svg>`);
 			} catch { /* read-only cwd */ }
-			const m = await assistant([{ text: "성능 보고서를 아티팩트로 만들겠습니다." }, { tool: { name: "artifact", arguments: { id: "payment-api-report", title: "결제 API 성능 보고서", type: "html", content: page } } }]);
+			const m = await assistant([{ text: L("성능 보고서를 아티팩트로 만들겠습니다.", "I'll build the performance report as an artifact.") }, { tool: { name: "artifact", arguments: { id: "payment-api-report", title: L("결제 API 성능 보고서", "Payment API performance report"), type: "html", content: page } } }]);
 			if (aborted) return;
 			await toolResult(callOf(m), 'Artifact "결제 API 성능 보고서" is now shown to the user and saved in their library.', { delay: 300 });
-			await assistant([{ text: "릴리스별 성공률·응답 시간·DB 호출을 요약 수치와 차트로 정리했습니다. 환불 엔드포인트의 오류율이 가장 눈에 띕니다." }]);
+			await assistant([{ text: L("릴리스별 성공률·응답 시간·DB 호출을 요약 수치와 차트로 정리했습니다. 환불 엔드포인트의 오류율이 가장 눈에 띕니다.", "Success rate, response time and DB calls per release are laid out as summary figures and charts. The error rate of the refund endpoint stands out most.") }]);
 			return;
 		}
 		if (has("html", "아티팩트", "artifact", "대시보드", "페이지", "svg", "다이어그램")) {
@@ -576,8 +592,8 @@ function rpc() {
 			return;
 		}
 		const m = await assistant([
-			{ thinking: "먼저 프로젝트 구조를 확인한다. package.json과 진입점을 읽으면 충분하다." },
-			{ text: "프로젝트 구조부터 확인하겠습니다." },
+			{ thinking: L("먼저 프로젝트 구조를 확인한다. package.json과 진입점을 읽으면 충분하다.", "Look at the project layout first. package.json and the entry point are enough.") },
+			{ text: L("프로젝트 구조부터 확인하겠습니다.", "I'll start with the project layout.") },
 			{ tool: { name: "read", arguments: { path: "package.json" } } },
 		]);
 		if (aborted) return;

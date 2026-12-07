@@ -26,7 +26,7 @@ export function spawnSpec(omp: OmpCommand, args: string[], cwd: string | undefin
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const MOCK_SCRIPT = path.resolve(here, "..", "mock", "mock-omp.mjs");
-export const MOCK_HOME = path.join(os.homedir(), ".ompui", "demo");
+export const MOCK_HOME = process.env.OMPUI_MOCK_HOME || path.join(os.homedir(), ".ompui", "demo");
 /** omp as a git submodule, prepared by `npm run omp:setup` (scripts/setup-omp.mjs). */
 /** Normally next to the app; a packaged build points back at the checkout it was built from. */
 function vendorDir(): string {
