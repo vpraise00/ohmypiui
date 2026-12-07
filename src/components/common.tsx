@@ -17,6 +17,10 @@ export interface ArtifactCtx {
 	open: (id: string, version?: number) => void;
 	/** The running session these messages belong to, if any: needed to fetch its files. */
 	liveId?: string;
+	/** Keeps an artifact in the library (absent when the session has no file yet). */
+	save?: (a: Artifact) => void;
+	/** Ids of this session's artifacts that are in the library. */
+	saved?: Set<string>;
 }
 export const ArtifactContext = createContext<ArtifactCtx>({ artifacts: [], refs: new Map(), open: () => {} });
 

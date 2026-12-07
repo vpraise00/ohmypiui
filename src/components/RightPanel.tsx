@@ -1,5 +1,5 @@
-import { ArrowLeft, Bot, Download, ExternalLink, FileCode2, ListChecks, Send, Square, X } from "lucide-react";
-import { useContext, useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Bookmark, BookmarkCheck, Bot, Download, ExternalLink, FileCode2, ListChecks, Send, Square, X } from "lucide-react";
+import { type ReactNode, useContext, useEffect, useMemo, useState } from "react";
 import type { LiveState, Subagent } from "../../shared/types";
 import { type Artifact, kindLabel } from "../lib/artifacts";
 import { cost, duration, tokens } from "../lib/format";
@@ -58,7 +58,7 @@ function Preview({ artifact, content }: { artifact: Artifact; content: string })
 const MIME: Record<string, string> = { html: "text/html", svg: "image/svg+xml", markdown: "text/markdown", mermaid: "text/plain", code: "text/plain" };
 const EXT: Record<string, string> = { html: "html", svg: "svg", markdown: "md", mermaid: "mmd" };
 
-function ArtifactViewer({ artifact, version, live }: { artifact: Artifact; version: number; live?: LiveState }) {
+export function ArtifactViewer({ artifact, version, live, onBack, onVersion, actions }: { artifact: Artifact; version: number; live?: LiveState; onBack: () => void; onVersion: (v: number) => void; actions?: ReactNode }) {
 	const v = artifact.versions[version] ?? artifact.versions.at(-1)!;
 	const previewable = artifact.kind !== "code";
 	const [mode, setMode] = useState<"preview" | "code">(previewable ? "preview" : "code");
@@ -90,7 +90,7 @@ function ArtifactViewer({ artifact, version, live }: { artifact: Artifact; versi
 	return (
 		<div className="artifact-viewer">
 			<div className="artifact-bar">
-				<button type="button" className="icon-btn" title={t("목록으로")} onClick={() => setState(s => ({ panel: { ...s.panel, artifactId: undefined, version: undefined } }))}>
+				<button type="button" className="icon-btn" title={t("목록으로")} onClick={onBack}>
 					<ArrowLeft size={16} />
 				</button>
 				<div className="artifact-title">
@@ -101,7 +101,7 @@ function ArtifactViewer({ artifact, version, live }: { artifact: Artifact; versi
 					</small>
 				</div>
 				{artifact.versions.length > 1 && (
-					<select className="input input-sm" value={version} aria-label={t("버전")} onChange={e => setState(s => ({ panel: { ...s.panel, version: Number(e.target.value) } }))}>
+					<select className="input input-sm" value={version} aria-label={t("버전")} onChange={e => onVersion(Number(e.target.value))}>
 						{artifact.versions.map((x, i) => (
 							<option key={i} value={i}>
 								{t("버전 {n}", { n: i + 1 })}
@@ -124,6 +124,7 @@ function ArtifactViewer({ artifact, version, live }: { artifact: Artifact; versi
 					</div>
 				)}
 				<span className="grow" />
+				{actions}
 				{content != null && (
 					<>
 						<CopyButton text={content} label={t("복사")} />
@@ -163,10 +164,28 @@ function ArtifactViewer({ artifact, version, live }: { artifact: Artifact; versi
 }
 
 function ArtifactsTab({ live }: { live?: LiveState }) {
-	const { artifacts } = useContext(ArtifactContext);
+	const { artifacts, save, saved } = useContext(ArtifactContext);
 	const panel = useApp(s => s.panel);
 	const current = artifacts.find(a => a.id === panel.artifactId);
-	if (current) return <ArtifactViewer artifact={current} version={panel.version ?? current.versions.length - 1} live={live} />;
+	if (current) {
+		const kept = saved?.has(current.id);
+		return (
+			<ArtifactViewer
+				artifact={current}
+				version={panel.version ?? current.versions.length - 1}
+				live={live}
+				onBack={() => setState(s => ({ panel: { ...s.panel, artifactId: undefined, version: undefined } }))}
+				onVersion={v => setState(s => ({ panel: { ...s.panel, version: v } }))}
+				actions={
+					save && (
+						<button type="button" className={`icon-btn ${kept ? "on" : ""}`} title={kept ? t("보관함에 있음 — 아티팩트 화면에서 관리") : t("보관함에 저장")} onClick={() => (kept ? setState({ view: { kind: "artifacts" } }) : save(current))}>
+							{kept ? <BookmarkCheck size={14} /> : <Bookmark size={14} />}
+						</button>
+					)
+				}
+			/>
+		);
+	}
 	if (!artifacts.length)
 		return (
 			<div className="empty-note">

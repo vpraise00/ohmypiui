@@ -3,9 +3,9 @@ import { useSyncExternalStore } from "react";
 import { applyFrame } from "../shared/reduce";
 import { type LangPref, setLang, t } from "./lib/i18n";
 import { observe } from "./lib/notify";
-import type { Hello, LiveState, Message, Push, RemoteStatus, SavedSession } from "../shared/types";
+import type { Hello, LiveState, Message, Push, RemoteStatus, SavedSession, LibraryArtifact } from "../shared/types";
 
-export type View = { kind: "welcome" } | { kind: "chat" } | { kind: "activity" } | { kind: "usage" } | { kind: "settings"; tab: string };
+export type View = { kind: "welcome" } | { kind: "chat" } | { kind: "activity" } | { kind: "usage" } | { kind: "artifacts" } | { kind: "settings"; tab: string };
 export type PanelTab = "artifacts" | "agents" | "todos";
 
 export interface SavedTranscript {
@@ -85,6 +85,8 @@ export interface AppState {
 	conn: "connecting" | "open" | "closed" | "pairing";
 	hello?: Hello;
 	saved: SavedSession[];
+	/** The artifact library; undefined until first loaded. */
+	library?: LibraryArtifact[];
 	lives: Record<string, LiveState>;
 	transcripts: Record<string, SavedTranscript>;
 	view: View;
@@ -198,6 +200,14 @@ export function call<T = any>(op: string, params: Record<string, any> = {}): Pro
 }
 
 /** Like call(), but failures become a toast instead of a rejection. */
+export async function loadLibrary(): Promise<void> {
+	try {
+		setState({ library: (await call<{ items: LibraryArtifact[] }>("artifacts.list")).items });
+	} catch {
+		/* an older server: no library */
+	}
+}
+
 export async function run<T = any>(op: string, params: Record<string, any> = {}): Promise<T | undefined> {
 	try {
 		return await call<T>(op, params);
@@ -231,6 +241,9 @@ function onPush(p: Push): void {
 		}
 		case "sessions.changed":
 			void refreshSessions();
+			break;
+		case "artifacts.changed":
+			void loadLibrary();
 			break;
 		case "remote.changed":
 			setState({ remote: p.status });

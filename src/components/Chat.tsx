@@ -1,13 +1,13 @@
 import { AlertTriangle, ArrowUp, Bot, Brain, Check, ChevronRight, Columns2, CornerDownRight, Download, ExternalLink, FileText, ListPlus, Loader2, MoreHorizontal, PanelRight, Paperclip, ShieldQuestion, Square, Terminal, Upload, Wrench, X } from "lucide-react";
-import { Fragment, memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { indexToolResults, messageText } from "../../shared/reduce";
 import type { ContentBlock, LiveState, Message, ToolRun, UiRequest } from "../../shared/types";
-import { extractArtifacts } from "../lib/artifacts";
+import { type Artifact, extractArtifacts } from "../lib/artifacts";
 import { type AttachedFile, attachFile, downloadFile, fileSize, fileUrl, isImagePath, sessionPath } from "../lib/files";
 import { t } from "../lib/i18n";
 import { ago, baseName, cost, duration, modelKey, shortPath, tokens } from "../lib/format";
-import { call, closePane, ensureLive, focusPane, getState, loadModels, MAX_PANES, openLive, openSaved, paneLive, runRpc, type Sel, setPrefs, setState, splitPane, startSession, toast, useApp } from "../store";
+import { call, closePane, ensureLive, focusPane, getState, loadLibrary, loadModels, MAX_PANES, openLive, openSaved, paneLive, runRpc, type Sel, setPrefs, setState, splitPane, startSession, toast, useApp } from "../store";
 import { ArtifactCard, ArtifactContext, CodeBlock, EffortChip, EffortSelect, Markdown, Meter, ModelChip, ModelPicker, NavButton, Popover, Resizer, StatusDot } from "./common";
 import { ModelBar } from "./ModelBar";
 import { RightPanel } from "./RightPanel";
@@ -725,9 +725,53 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 	const results = useMemo(() => indexToolResults(messages), [messages]);
 	const liveId = live && live.phase !== "exited" ? live.liveId : undefined;
 	const extracted = useMemo(() => extractArtifacts(messages), [messages]);
+	// The library is keyed by the session file, so a conversation that has none yet is not collected.
+	const sessionFile = live?.sessionFile ?? sel.path;
+	const library = useApp(s => s.library);
+	const savedIds = useMemo(() => new Set((library ?? []).filter(a => a.session === sessionFile).map(a => a.artifactId)), [library, sessionFile]);
+	const sessionTitle = live?.title ?? transcript?.title ?? savedMeta?.title;
+	const sessionCwd = live?.cwd ?? savedMeta?.cwd;
+	const syncLibrary = useCallback(
+		(list: Artifact[], save?: boolean) => {
+			if (!sessionFile) return;
+			const items = list
+				.map(a => ({ id: a.id, title: a.title, kind: a.kind, lang: a.lang, path: a.path, save, versions: a.versions.filter(v => typeof v.content === "string").map(v => ({ content: v.content, at: v.at, source: v.source })) }))
+				.filter(a => a.versions.length);
+			if (items.length) void call("artifacts.sync", { session: sessionFile, title: sessionTitle, cwd: sessionCwd, env: live?.env ?? savedMeta?.env, items }).catch(() => {});
+		},
+		[sessionFile, sessionTitle, sessionCwd, live?.env, savedMeta?.env],
+	);
+	const busy = !!live?.state?.busy || (useLive && !!live && Object.keys(live.streaming).length > 0);
+	const synced = useRef("");
+	useEffect(() => {
+		if (busy || !sessionFile || !library) return;
+		const list = extracted.artifacts.filter(a => a.kind !== "code" || savedIds.has(a.id));
+		const sig = `${sessionFile}|${sessionTitle ?? ""}|` + list.map(a => `${a.id}:${a.versions.length}:${a.versions.at(-1)?.content?.length ?? 0}`).join(",");
+		if (!list.length || sig === synced.current) return;
+		const timer = setTimeout(() => {
+			synced.current = sig;
+			syncLibrary(list);
+		}, 1200);
+		return () => clearTimeout(timer);
+	}, [busy, sessionFile, sessionTitle, library, extracted, savedIds, syncLibrary]);
+	useEffect(() => {
+		if (!getState().library) void loadLibrary();
+	}, []);
 	const artifactCtx = useMemo(
-		() => ({ ...extracted, liveId: liveId, open: (id: string, version?: number) => setState(s => ({ panel: { ...s.panel, open: true, tab: "artifacts", artifactId: id, version } })) }),
-		[extracted, liveId],
+		() => ({
+			...extracted,
+			liveId: liveId,
+			open: (id: string, version?: number) => setState(s => ({ panel: { ...s.panel, open: true, tab: "artifacts", artifactId: id, version } })),
+			saved: savedIds,
+			save: sessionFile
+				? (a: Artifact) => {
+						if (!a.versions.some(v => typeof v.content === "string")) return toast(t("파일을 수정한 기록만 있어 저장할 내용이 없습니다."), "error");
+						syncLibrary([a], true);
+						toast(t("보관함에 저장했습니다."));
+					}
+				: undefined,
+		}),
+		[extracted, liveId, savedIds, sessionFile, syncLibrary],
 	);
 
 	// Keep the newest output in view unless the reader scrolled up.

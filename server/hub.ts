@@ -55,13 +55,14 @@ export class SessionHub extends EventEmitter {
 	}
 
 	/** Spawns omp, performs the handshake, optionally resumes a saved session. */
-	start(omp: OmpCommand, opts: { cwd: string; sessionPath?: string; approvalMode?: string; kind?: "session" | "util"; env?: string; envLabel?: string; paths?: PathMap }): LiveState {
+	start(omp: OmpCommand, opts: { cwd: string; sessionPath?: string; approvalMode?: string; /** text appended to omp's system prompt */ guide?: string; kind?: "session" | "util"; env?: string; envLabel?: string; paths?: PathMap }): LiveState {
 		const kind = opts.kind ?? "session";
 		const liveId = kind === "util" ? "util" : randomUUID();
 		const args =
 			kind === "util"
 				? ["--mode", "rpc", "--no-session", "--no-tools", "--no-extensions", "--no-skills", "--no-context-files"]
-				: ["--mode", "rpc-ui", ...(opts.approvalMode ? ["--approval-mode", opts.approvalMode] : [])];
+				: // A command started through a shell (.cmd) cannot carry free text as one argument.
+					["--mode", "rpc-ui", ...(opts.approvalMode ? ["--approval-mode", opts.approvalMode] : []), ...(opts.guide && !omp.shell ? ["--append-system-prompt", opts.guide] : [])];
 		const rpc = new RpcProcess(omp, args, kind === "util" ? os.tmpdir() : opts.cwd);
 		const live: Live = { state: emptyLive(liveId, opts.cwd, kind), rpc, paths: opts.paths };
 		if (opts.sessionPath) live.state.sessionFile = opts.sessionPath;

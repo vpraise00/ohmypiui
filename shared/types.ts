@@ -199,6 +199,38 @@ export interface AppConfig {
 	scanWsl?: boolean;
 	/** Extra omp agent directories whose sessions are listed. */
 	extraAgentDirs?: string[];
+	/** Tell the model how to write artifacts this app can show and keep (default on). */
+	artifactGuide?: boolean;
+}
+
+/** One entry of the artifact library (content is fetched separately). */
+export interface LibraryArtifact {
+	key: string;
+	/** Id of the artifact inside its session (see src/lib/artifacts.ts). */
+	artifactId: string;
+	/** Session file the artifact came from. */
+	session: string;
+	sessionTitle?: string;
+	cwd?: string;
+	env?: string;
+	title: string;
+	/** Name given by the user; shown instead of title. */
+	customTitle?: string;
+	kind: "html" | "svg" | "mermaid" | "markdown" | "code";
+	lang: string;
+	path?: string;
+	versions: number;
+	size: number;
+	stamp: string;
+	pinned?: boolean;
+	createdAt: number;
+	updatedAt: number;
+}
+
+export interface LibraryVersion {
+	content: string;
+	at?: number;
+	source?: string;
 }
 
 export interface AgentDef {
@@ -253,6 +285,7 @@ export type Push =
 	| { ev: "live.added"; live: LiveState }
 	| { ev: "live.removed"; liveId: string }
 	| { ev: "sessions.changed" }
+	| { ev: "artifacts.changed" }
 	| { ev: "remote.changed"; status: RemoteStatus }
 	| { ev: "hello.changed"; hello: Hello };
 

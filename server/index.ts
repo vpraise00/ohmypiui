@@ -12,7 +12,8 @@ import type { AppConfig, Hello, MobileLink, MobileStatus, OmpInfo, Push, RemoteS
 import { APP_DIR, loadConfig, rememberProject, saveConfig } from "./appconfig";
 import * as cli from "./cli";
 import { SessionHub } from "./hub";
-import { describeOmp, type OmpCommand } from "./locate";
+import { ARTIFACT_GUIDE, ArtifactLibrary } from "./artifacts";
+import { describeOmp, MOCK_HOME, type OmpCommand } from "./locate";
 import { discoverSources, fromOmpPath, type Source, sourceCommand, toOmpPath } from "./sources";
 import { isSessionPath, listSessions, readSessionSafe, sessionCwd } from "./store";
 
@@ -64,7 +65,7 @@ interface Device {
 /** RPC commands a paired remote device may not send. */
 const REMOTE_BLOCKED_RPC = new Set(["login", "logout", "bash", "set_host_tools", "set_host_uri_schemes", "export_html", "open_session"]);
 /** Bridge ops available to remote devices: conversation control only. */
-const REMOTE_OPS = new Set(["hello", "sessions.list", "sessions.read", "live.list", "live.start", "live.rpc", "live.ui", "live.stop", "fs.readText", "device.forget", "usage.get"]);
+const REMOTE_OPS = new Set(["hello", "sessions.list", "sessions.read", "live.list", "live.start", "live.rpc", "live.ui", "live.stop", "fs.readText", "device.forget", "usage.get", "artifacts.list", "artifacts.get", "artifacts.sync"]);
 
 /** Files attached from a browser are kept here; the agent is given their path. */
 const UPLOAD_DIR = path.join(APP_DIR, "uploads");
@@ -97,6 +98,8 @@ function lanAddresses(): string[] {
 
 export async function startServer(opts: ServerOptions = {}) {
 	const config: AppConfig = loadConfig();
+	// Demo sessions are made up, so their artifacts stay out of the real library.
+	const library = new ArtifactLibrary(path.join(opts.demo || config.demo ? MOCK_HOME : APP_DIR, "artifacts"));
 	const localToken = opts.token || randomBytes(24).toString("base64url");
 	const hub = new SessionHub();
 	const clients = new Set<Client>();
@@ -510,6 +513,26 @@ ${install}
 				void refreshSources();
 				return hello(client.role);
 			}
+			// ── artifact library ──────────────────────────────────────────
+			case "artifacts.list":
+				return { items: library.list() };
+			case "artifacts.get":
+				return library.get(String(m.key));
+			case "artifacts.sync": {
+				const session = String(m.session ?? "");
+				if (!session || !Array.isArray(m.items)) throw new Error("잘못된 요청입니다.");
+				if (library.sync({ id: session, title: m.title ? String(m.title) : undefined, cwd: m.cwd ? String(m.cwd) : undefined, env: m.env ? String(m.env) : undefined }, m.items)) broadcast({ ev: "artifacts.changed" });
+				return { ok: true };
+			}
+			case "artifacts.update": {
+				const item = library.update(String(m.key), { title: m.title, pinned: m.pinned });
+				broadcast({ ev: "artifacts.changed" });
+				return { item };
+			}
+			case "artifacts.delete":
+				library.remove(String(m.key));
+				broadcast({ ev: "artifacts.changed" });
+				return { ok: true };
 			case "sources.refresh":
 				await refreshSources();
 				return { sources: publicSources() };
@@ -552,6 +575,7 @@ ${install}
 					cwd,
 					sessionPath: m.sessionPath,
 					approvalMode: config.approvalMode || undefined,
+					guide: config.artifactGuide === false ? undefined : ARTIFACT_GUIDE,
 					env: foreign?.id,
 					envLabel: foreign?.label,
 					paths: wslSrc ? { toOmp: p => toOmpPath(wslSrc, p), fromOmp: p => fromOmpPath(wslSrc, p) } : undefined,

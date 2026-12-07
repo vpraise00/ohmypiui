@@ -361,8 +361,8 @@
 	},
 	"저장했습니다. 새로 시작하는 세션부터 적용됩니다.": {
 		"en": "Saved. Applies to sessions started from now on.",
-		"ja": "保存しました。新しく開始するセッションから適用されます。",
-		"zh": "已保存。将从新启动的会话开始生效。"
+		"ja": "保存しました。これから開始するセッションに適用されます。",
+		"zh": "已保存。将从之后启动的会话开始生效。"
 	},
 	"서버 이름을 입력하세요.": {
 		"en": "Enter a server name.",
@@ -668,5 +668,100 @@
 		"en": "Time",
 		"ja": "時間",
 		"zh": "时间"
+	},
+	"아티팩트 이름": {
+		"en": "Artifact name",
+		"ja": "アーティファクト名",
+		"zh": "工件名称"
+	},
+	"‘{name}’을(를) 보관함에서 삭제할까요? 대화와 프로젝트의 파일은 그대로 남습니다.": {
+		"en": "Remove “{name}” from the library? The conversation and the project's files stay as they are.",
+		"ja": "「{name}」をライブラリから削除しますか？会話とプロジェクトのファイルはそのまま残ります。",
+		"zh": "要从库中删除“{name}”吗？对话和项目中的文件会保留。"
+	},
+	"삭제했습니다.": {
+		"en": "Removed.",
+		"ja": "削除しました。",
+		"zh": "已删除。"
+	},
+	"대화 열기": {
+		"en": "Open conversation",
+		"ja": "会話を開く",
+		"zh": "打开对话"
+	},
+	"고정": {
+		"en": "Pin",
+		"ja": "固定",
+		"zh": "固定"
+	},
+	"고정 해제": {
+		"en": "Unpin",
+		"ja": "固定を解除",
+		"zh": "取消固定"
+	},
+	"이 아티팩트의 내용을 찾을 수 없습니다.": {
+		"en": "The content of this artifact could not be found.",
+		"ja": "このアーティファクトの内容が見つかりません。",
+		"zh": "找不到此工件的内容。"
+	},
+	"이름, 파일, 세션으로 검색": {
+		"en": "Search by name, file or session",
+		"ja": "名前・ファイル・セッションで検索",
+		"zh": "按名称、文件或会话搜索"
+	},
+	"세션에서 만든 페이지·이미지·다이어그램·문서가 여기에 모입니다. 코드 파일은 대화의 아티팩트 패널에서 ‘보관함에 저장’을 누른 것만 들어옵니다.": {
+		"en": "Pages, images, diagrams and documents made in your sessions are collected here. Code files are added only when you choose “Save to library” in a conversation's artifact panel.",
+		"ja": "セッションで作成したページ・画像・ダイアグラム・ドキュメントがここに集まります。コードファイルは、会話のアーティファクトパネルで「ライブラリに保存」を押したものだけが入ります。",
+		"zh": "会话中生成的页面、图片、图表和文档会汇集在这里。代码文件只有在对话的工件面板中点击“保存到库”后才会加入。"
+	},
+	"에이전트에게 아티팩트 작성 방법 알려 주기": {
+		"en": "Tell the agent how to write artifacts",
+		"ja": "エージェントにアーティファクトの作り方を伝える",
+		"zh": "告诉代理如何编写工件"
+	},
+	"독립된 결과물은 파일이나 하나의 코드 블록으로 만들고, 고칠 때는 같은 파일을 갱신하도록 omp의 시스템 프롬프트에 지침을 덧붙입니다.": {
+		"en": "Adds guidance to omp's system prompt: make standalone deliverables as a file or a single code block, and update the same file when revising.",
+		"ja": "独立した成果物はファイルまたは 1 つのコードブロックとして作成し、修正時は同じファイルを更新するよう、omp のシステムプロンプトに指示を追加します。",
+		"zh": "在 omp 的系统提示词中追加指引：将独立成果写成文件或单个代码块，修改时更新同一个文件。"
+	},
+	"조건에 맞는 아티팩트가 없습니다.": {
+		"en": "No artifacts match.",
+		"ja": "条件に合うアーティファクトはありません。",
+		"zh": "没有符合条件的工件。"
+	},
+	"세션에서 “대시보드 페이지 만들어 줘”, “구조를 다이어그램으로 그려 줘”처럼 요청해 보세요.": {
+		"en": "In a session, try asking “make a dashboard page” or “draw the structure as a diagram”.",
+		"ja": "セッションで「ダッシュボードページを作って」「構造を図にして」のように頼んでみてください。",
+		"zh": "在会话中试着说“做一个仪表盘页面”或“把结构画成图表”。"
+	},
+	"보관함에 저장": {
+		"en": "Save to library",
+		"ja": "ライブラリに保存",
+		"zh": "保存到库"
+	},
+	"보관함에 있음 — 아티팩트 화면에서 관리": {
+		"en": "In the library — manage it in Artifacts",
+		"ja": "ライブラリに保存済み — アーティファクト画面で管理",
+		"zh": "已在库中 — 在“工件”页面管理"
+	},
+	"보관함에 저장했습니다.": {
+		"en": "Saved to the library.",
+		"ja": "ライブラリに保存しました。",
+		"zh": "已保存到库。"
+	},
+	"파일을 수정한 기록만 있어 저장할 내용이 없습니다.": {
+		"en": "Only edits were recorded for this file, so there is no content to save.",
+		"ja": "ファイルの編集記録しかないため、保存できる内容がありません。",
+		"zh": "此文件只有修改记录，没有可保存的内容。"
+	},
+	"아티팩트를 찾을 수 없습니다.": {
+		"en": "Artifact not found.",
+		"ja": "アーティファクトが見つかりません。",
+		"zh": "找不到工件。"
+	},
+	"잘못된 요청입니다.": {
+		"en": "Invalid request.",
+		"ja": "不正なリクエストです。",
+		"zh": "请求无效。"
 	}
 }

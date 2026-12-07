@@ -7,6 +7,7 @@ import { native } from "./lib/native";
 import { connect, getState, markRead, openLive, setState, useApp, visibleLiveIds } from "./store";
 import { Activity } from "./views/Activity";
 import { Settings } from "./views/Settings";
+import { Artifacts } from "./views/Artifacts";
 import { Usage } from "./views/Usage";
 import { Welcome } from "./views/Welcome";
 
@@ -173,7 +174,7 @@ export function App() {
 				{view.kind !== "chat" && (
 					<div className="mobile-bar">
 						<NavButton />
-						<span>{view.kind === "settings" ? t("설정") : view.kind === "activity" ? t("활동") : view.kind === "usage" ? t("사용량") : "OhmyPiUI"}</span>
+						<span>{view.kind === "settings" ? t("설정") : view.kind === "activity" ? t("활동") : view.kind === "usage" ? t("사용량") : view.kind === "artifacts" ? t("아티팩트") : "OhmyPiUI"}</span>
 					</div>
 				)}
 				{conn === "closed" && <div className="banner banner-warn top-banner">{t("서버와 연결이 끊어졌습니다. 다시 연결하는 중…")}</div>}
@@ -181,6 +182,7 @@ export function App() {
 				{view.kind === "chat" && <Chat />}
 				{view.kind === "activity" && <Activity />}
 				{view.kind === "usage" && <Usage />}
+				{view.kind === "artifacts" && <Artifacts />}
 				{view.kind === "settings" && <Settings tab={view.tab} />}
 			</main>
 			<div className="toasts" aria-live="polite">
