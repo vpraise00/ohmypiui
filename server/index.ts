@@ -642,6 +642,8 @@ ${install}
 				return cli.configReset(needOmp(), m.key);
 			case "usage.get":
 				return cli.usage(needOmp());
+			case "accounts.repair":
+				return cli.repairAccountPolicies(needOmp());
 			case "agents.list":
 				return { agents: cli.listAgents(ompInfo.agentDir, config.recentProjects) };
 			case "agents.read":

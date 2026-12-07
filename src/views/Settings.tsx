@@ -622,10 +622,7 @@ function Accounts() {
 			const names = new Set(ambiguous.map(([provider]) => provider));
 			if (await set("auth.accountPolicies", [...policies.filter(p => !names.has(p.provider)), ...fixed])) await reload();
 		} else if (broken) {
-			// Entries with the same selector are just as ambiguous, so they go together.
-			const bad = policies[Number(broken[1])];
-			const twin = (p: any) => !!bad && p.provider === bad.provider && JSON.stringify(p.account) === JSON.stringify(bad.account);
-			if (await set("auth.accountPolicies", policies.filter(p => !twin(p)))) await reload();
+			if (await run("accounts.repair")) await reload();
 		}
 	};
 

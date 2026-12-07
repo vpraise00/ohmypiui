@@ -82,7 +82,7 @@ export class RpcProcess extends EventEmitter {
 			p.reject(new Error("omp 프로세스가 종료되었습니다."));
 		}
 		this.pending.clear();
-		this.emit("exit", code, error ?? (code ? this.stderrTail.trim().split(/\r?\n/).slice(-3).join("\n") : undefined));
+		this.emit("exit", code, error ?? (code ? briefStderr(this.stderrTail) : undefined));
 	}
 
 	private onData(d: Buffer): void {
@@ -176,4 +176,14 @@ export class RpcProcess extends EventEmitter {
 			/* gone */
 		}
 	}
+}
+
+/**
+ * What went wrong, from a crashed omp's stderr. A Bun crash prints source lines and a stack; the
+ * sentence that matters is the "SomeError: …" line, not the last frames.
+ */
+export function briefStderr(tail: string): string {
+	const lines = tail.trim().split(/\r?\n/);
+	const named = lines.filter(l => /^\s*(?:[\w.]*Error|error): \S/.test(l)).pop();
+	return named ? named.trim().slice(0, 500) : lines.slice(-3).join("\n");
 }

@@ -248,5 +248,30 @@
 		"en": "The address stops working after 10 minutes, or as soon as this window is closed.",
 		"ja": "アドレスは 10 分後、またはこのウィンドウを閉じた時点で無効になります。",
 		"zh": "该地址将在 10 分钟后或关闭此窗口时立即失效。"
+	},
+	"자동으로 고치지 못했습니다. 설정 › 계정에서 확인하세요.": {
+		"en": "Could not fix this automatically. Check Settings › Accounts.",
+		"ja": "自動で修正できませんでした。設定 › アカウントで確認してください。",
+		"zh": "无法自动修复。请在 设置 › 账户 中检查。"
+	},
+	"계정 설정 때문에 omp가 시작되지 못했습니다": {
+		"en": "omp could not start because of an account setting",
+		"ja": "アカウント設定が原因で omp を起動できませんでした",
+		"zh": "由于账户设置问题，omp 无法启动"
+	},
+	"고쳤습니다. 메시지를 보내면 세션이 다시 시작됩니다.": {
+		"en": "Fixed. Send a message to start the session again.",
+		"ja": "修正しました。メッセージを送るとセッションが再開します。",
+		"zh": "已修复。发送消息即可重新开始会话。"
+	},
+	"같은 이메일로 로그인한 계정이 여러 개인데, 저장된 우선순위 설정이 어느 계정을 가리키는지 구분되지 않습니다. 문제가 된 우선순위·예약 비율 설정만 지웁니다. 로그인은 그대로입니다.": {
+		"en": "Several accounts are signed in with the same e-mail, and a saved priority setting does not say which one it means. Only the affected priority and reserve settings are removed; the logins stay.",
+		"ja": "同じメールアドレスでログインしたアカウントが複数あり、保存された優先順位設定がどのアカウントを指すのか区別できません。問題のある優先順位・予約率の設定だけを削除します。ログインはそのままです。",
+		"zh": "有多个账户使用同一邮箱登录，已保存的优先级设置无法区分指向哪一个。只会删除有问题的优先级和预留比例设置，登录状态不受影响。"
+	},
+	"고치는 중…": {
+		"en": "Fixing…",
+		"ja": "修正中…",
+		"zh": "正在修复…"
 	}
 }

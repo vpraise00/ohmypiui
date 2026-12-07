@@ -62,6 +62,35 @@ export function configSet(omp: OmpCommand, key: string, value: unknown): Promise
 	return json(omp, ["config", "set", key, text, "--json"]);
 }
 
+/** omp refuses to start when an account policy's selector fits more than one stored login. */
+export const AMBIGUOUS_POLICY = /auth\.accountPolicies\[(\d+)\]\.account matches \d+ stored/;
+
+/**
+ * Drops the account policies omp rejects as ambiguous, until its configuration loads again.
+ * Only priority and reserve overrides of those accounts are lost; logins are untouched.
+ */
+export async function repairAccountPolicies(omp: OmpCommand): Promise<{ removed: number; ok: boolean }> {
+	let removed = 0;
+	for (let i = 0; i < 8; i++) {
+		let message = "";
+		try {
+			await usage(omp);
+			return { removed, ok: true };
+		} catch (err: any) {
+			message = String(err?.message ?? err);
+		}
+		const m = AMBIGUOUS_POLICY.exec(message);
+		if (!m) return { removed, ok: false };
+		const policies: any[] = (await configValues(omp))["auth.accountPolicies"]?.value as any[] ?? [];
+		const bad = policies[Number(m[1])];
+		if (!bad) return { removed, ok: false };
+		const next = policies.filter(p => !(p.provider === bad.provider && JSON.stringify(p.account) === JSON.stringify(bad.account)));
+		removed += policies.length - next.length;
+		await configSet(omp, "auth.accountPolicies", next);
+	}
+	return { removed, ok: false };
+}
+
 /** Raw setting values in one call (no categories, no enum options). */
 export const configValues = (omp: OmpCommand): Promise<Record<string, { value: unknown }>> => json(omp, ["config", "list", "--json"]);
 

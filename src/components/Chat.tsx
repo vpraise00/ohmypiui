@@ -200,6 +200,37 @@ const MessageView = memo(function MessageView({ m, index, results, tools, stream
 const USAGE_LIMIT = /usage[ _-]?limit|rate[ _-]?limit|quota|limit (?:reached|exceeded)|too many requests|\b429\b|한도/i;
 const clock = (at: number) => new Date(at).toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" });
 
+/** omp would not start: a saved account setting fits two logins. One button puts it right. */
+function PolicyRepair() {
+	const local = useApp(s => s.hello?.role === "local");
+	const [state, setState_] = useState<"idle" | "busy" | "done">("idle");
+	const repair = async () => {
+		setState_("busy");
+		const r = await run<{ removed: number; ok: boolean }>("accounts.repair");
+		setState_(r?.ok ? "done" : "idle");
+		if (r && !r.ok) toast(t("자동으로 고치지 못했습니다. 설정 › 계정에서 확인하세요."), "error");
+	};
+	return (
+		<div className="limit-card">
+			<div className="limit-card-title">
+				<AlertTriangle size={15} /> {t("계정 설정 때문에 omp가 시작되지 못했습니다")}
+			</div>
+			{state === "done" ? (
+				<p>{t("고쳤습니다. 메시지를 보내면 세션이 다시 시작됩니다.")}</p>
+			) : (
+				<>
+					<p>{t("같은 이메일로 로그인한 계정이 여러 개인데, 저장된 우선순위 설정이 어느 계정을 가리키는지 구분되지 않습니다. 문제가 된 우선순위·예약 비율 설정만 지웁니다. 로그인은 그대로입니다.")}</p>
+					<div className="row end">
+						<button type="button" className="btn btn-primary" disabled={!local || state === "busy"} onClick={() => void repair()}>
+							{state === "busy" ? t("고치는 중…") : t("설정 고치기")}
+						</button>
+					</div>
+				</>
+			)}
+		</div>
+	);
+}
+
 /** omp is waiting out a usage limit and will carry on by itself when it resets. */
 function LimitWait({ liveId, until, message }: { liveId: string; until: number; message: string }) {
 	const [, tick] = useState(0);
@@ -963,7 +994,8 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 									<Loader2 size={14} className="spin" /> {t("omp를 시작하는 중…")}
 								</div>
 							)}
-							{live?.phase === "exited" && (
+							{live?.phase === "exited" && /auth\.accountPolicies\[\d+\]\.account matches/.test(live.error ?? "") && <PolicyRepair />}
+							{live?.phase === "exited" && !/auth\.accountPolicies\[\d+\]\.account matches/.test(live.error ?? "") && (
 								<div className={`banner ${live.error ? "banner-error" : ""}`}>
 									{live.error ? t("omp가 종료되었습니다: {error}", { error: live.error }) : t("omp 프로세스가 종료되었습니다. 메시지를 보내면 다시 시작합니다.")}
 								</div>
