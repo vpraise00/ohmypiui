@@ -1,11 +1,15 @@
 // Electron shell: starts the bridge server in-process and shows its UI.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { app, BrowserWindow, dialog, shell } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 let win = null;
 let server = null;
+// Windows: the system title bar is replaced by the page's own top strip; only the three
+// window buttons stay native, drawn over its right end.
+const ownTitleBar = process.platform === "win32";
+const TITLEBAR_H = 38;
 
 async function pickFolder() {
 	const r = await dialog.showOpenDialog(win, { title: "프로젝트 폴더 선택", properties: ["openDirectory", "createDirectory"] });
@@ -29,6 +33,7 @@ async function createWindow() {
 		minWidth: 420,
 		minHeight: 480,
 		backgroundColor: "#f6f5f2",
+		...(ownTitleBar ? { titleBarStyle: "hidden", titleBarOverlay: { color: "#f6f5f2", symbolColor: "#1f1e1c", height: TITLEBAR_H } } : {}),
 		autoHideMenuBar: true,
 		title: "OhmyPiUI",
 		icon: path.join(here, "assets", process.platform === "win32" ? "icon.ico" : "icon.png"),
@@ -51,6 +56,14 @@ async function createWindow() {
 			e.preventDefault();
 			if (/^https?:/i.test(url)) void shell.openExternal(url);
 		}
+	});
+	// The page reports its theme colours so the native window buttons match it.
+	ipcMain.removeAllListeners("titlebar");
+	ipcMain.on("titlebar", (e, v) => {
+		const hex = /^#[0-9a-f]{6}$/i;
+		if (!ownTitleBar || !win || e.sender !== win.webContents || !v || !hex.test(v.color) || !hex.test(v.symbol)) return;
+		win.setTitleBarOverlay({ color: v.color, symbolColor: v.symbol, height: TITLEBAR_H });
+		win.setBackgroundColor(v.color);
 	});
 	await win.loadURL(server.url);
 	win.on("focus", () => win?.flashFrame(false));

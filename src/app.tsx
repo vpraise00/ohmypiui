@@ -59,6 +59,29 @@ function Pairing() {
 	);
 }
 
+type Desktop = { titlebar?: boolean; setTitleBar?: (color: string, symbol: string) => void };
+const desktop = (): Desktop | undefined => (window as unknown as { ompDesktop?: Desktop }).ompDesktop;
+
+/** #rgb / #rrggbb as the browser computed it, for the native window buttons. */
+function hex(v: string, fallback: string): string {
+	const s = v.trim();
+	if (/^#[0-9a-f]{6}$/i.test(s)) return s;
+	if (/^#[0-9a-f]{3}$/i.test(s)) return `#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}`;
+	return fallback;
+}
+
+/** The desktop window's own top strip (shown only where the shell hides the system title bar). */
+function TitleBar({ label }: { label?: string }) {
+	return (
+		<div className="titlebar">
+			<span className="titlebar-brand">
+				<BrandMark /> OhmyPiUI
+			</span>
+			{label && <span className="titlebar-label">{label}</span>}
+		</div>
+	);
+}
+
 export function App() {
 	const conn = useApp(s => s.conn);
 	const hello = useApp(s => s.hello);
@@ -68,6 +91,7 @@ export function App() {
 	const nav = useApp(s => s.nav);
 	const unreadCount = useApp(s => Object.keys(s.unread).length);
 	const viewing = useApp(s => visibleLiveIds(s).join(","));
+	const liveTitle = useApp(s => (s.sel.liveId ? s.lives[s.sel.liveId]?.title : undefined));
 
 	useEffect(() => {
 		connect();
@@ -85,6 +109,11 @@ export function App() {
 			const bg = getComputedStyle(root).getPropertyValue("--surface").trim() || (dark ? "#242320" : "#ffffff");
 			document.querySelector('meta[name="theme-color"]')?.setAttribute("content", bg);
 			native()?.setBars(dark, bg);
+			if (desktop()?.titlebar) {
+				root.dataset.shell = "desktop";
+				const css = getComputedStyle(root);
+				desktop()?.setTitleBar?.(hex(css.getPropertyValue("--bg"), dark ? "#1b1a18" : "#f6f5f2"), hex(css.getPropertyValue("--text"), dark ? "#ecebe6" : "#1f1e1c"));
+			}
 		};
 		apply();
 		// The Android shell hands over its key a moment after load; colour its bars then too.
@@ -164,10 +193,18 @@ export function App() {
 
 	// Text is looked up while rendering, so a language change redraws everything from scratch.
 	if (conn === "pairing") return <Pairing key={prefs.lang} />;
-	if (!hello) return <div className="splash">{conn === "closed" ? t("서버에 다시 연결하는 중…") : t("연결 중…")}</div>;
+	if (!hello)
+		return (
+			<>
+				<TitleBar />
+				<div className="splash">{conn === "closed" ? t("서버에 다시 연결하는 중…") : t("연결 중…")}</div>
+			</>
+		);
+	const barLabel = view.kind === "settings" ? t("설정") : view.kind === "activity" ? t("활동") : view.kind === "usage" ? t("사용량") : view.kind === "artifacts" ? t("아티팩트") : view.kind === "chat" ? liveTitle : undefined;
 
 	return (
 		<div key={prefs.lang} className={`app ${nav ? "nav-open" : ""}`}>
+			<TitleBar label={barLabel} />
 			<Sidebar />
 			<button type="button" className="scrim" aria-label={t("메뉴 닫기")} onClick={() => setState({ nav: false })} />
 			<main className="main">
