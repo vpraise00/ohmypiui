@@ -1,0 +1,662 @@
+import { AlertTriangle, ArrowUp, Bot, Brain, Check, ChevronRight, CornerDownRight, ExternalLink, ImagePlus, ListPlus, Loader2, MoreHorizontal, PanelRight, ShieldQuestion, Square, Terminal, Wrench, X } from "lucide-react";
+import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { indexToolResults, messageText } from "../../shared/reduce";
+import type { ContentBlock, LiveState, Message, ToolRun, UiRequest } from "../../shared/types";
+import { extractArtifacts } from "../lib/artifacts";
+import { cost, duration, modelKey, shortPath, tokens } from "../lib/format";
+import { activeLive, call, ensureLive, getState, loadModels, runRpc, setState, startSession, toast, useApp } from "../store";
+import { ArtifactCard, ArtifactContext, CodeBlock, EffortChip, EffortSelect, Markdown, Meter, ModelChip, ModelPicker, Popover, StatusDot } from "./common";
+import { RightPanel } from "./RightPanel";
+
+// ── tool cards ─────────────────────────────────────────────────────────────
+function argSummary(name: string, args: any): string {
+	if (!args || typeof args !== "object") return "";
+	const v = args.command ?? args.path ?? args.file_path ?? args.pattern ?? args.query ?? args.url ?? args.description ?? args.prompt;
+	if (typeof v === "string") return v.split("\n")[0];
+	if (name === "task" && Array.isArray(args.tasks)) return `${args.tasks.length}개 작업`;
+	const first = Object.values(args).find(x => typeof x === "string") as string | undefined;
+	return first ? first.split("\n")[0] : "";
+}
+
+function resultText(r: any): string {
+	const c = r?.content;
+	if (!Array.isArray(c)) return "";
+	return c
+		.filter((b: any) => b.type === "text")
+		.map((b: any) => b.text)
+		.join("\n");
+}
+
+const ToolCard = memo(function ToolCard({ block, result, run }: { block: ContentBlock; result?: Message; run?: ToolRun }) {
+	const [open, setOpen] = useState(false);
+	const { refs, artifacts } = useContext(ArtifactContext);
+	const name = block.name ?? "tool";
+	const status = result ? (result.isError ? "error" : "done") : (run?.status ?? (block._argsText !== undefined ? "writing" : "pending"));
+	const output = result ? resultText(result) : resultText(run?.result ?? run?.partial);
+	const ref = block.id ? refs.get(`tool:${block.id}`) : undefined;
+	const artifact = ref ? artifacts.find(a => a.id === ref.id) : undefined;
+	const subResults: any[] | undefined = name === "task" ? (result?.details?.results ?? run?.result?.details?.results) : undefined;
+	const args = { ...(block.arguments ?? {}) };
+	if (artifact && typeof args.content === "string") args.content = `(${args.content.split("\n").length}줄 — 아티팩트 패널에서 보기)`;
+	return (
+		<div className={`tool tool-${status}`}>
+			<button type="button" className="tool-head" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+				<ChevronRight size={13} className={open ? "rot" : ""} />
+				{name === "bash" ? <Terminal size={14} /> : name === "task" ? <Bot size={14} /> : <Wrench size={14} />}
+				<b>{name}</b>
+				<span className="tool-arg mono">{argSummary(name, block.arguments)}</span>
+				<span className="tool-status">
+					{status === "running" || status === "writing" ? <Loader2 size={13} className="spin" /> : status === "error" ? <X size={13} /> : status === "done" ? <Check size={13} /> : null}
+					{run?.endedAt ? <small>{duration(run.endedAt - run.startedAt)}</small> : null}
+				</span>
+			</button>
+			{subResults && (
+				<div className="tool-subs">
+					{subResults.map(r => (
+						<div key={r.id} className="tool-sub">
+							<StatusDot status={r.aborted ? "aborted" : r.exitCode === 0 ? "completed" : "failed"} />
+							<b>{r.agent}</b>
+							<span className="grow ellipsis">{r.task}</span>
+							<ModelChip model={r.resolvedModel} />
+							<EffortChip level={r.resolvedThinkingLevel} />
+							<small className="num">{tokens(r.tokens)}</small>
+						</div>
+					))}
+				</div>
+			)}
+			{open && (
+				<div className="tool-body">
+					<CodeBlock lang="json" code={JSON.stringify(args, null, 2)} maxHeight={220} />
+					{output && <CodeBlock lang="text" code={output.length > 6000 ? `${output.slice(0, 6000)}\n… (${output.length - 6000}자 생략)` : output} maxHeight={320} />}
+				</div>
+			)}
+			{artifact && ref && <ArtifactCard artifact={artifact} version={ref.version} />}
+		</div>
+	);
+});
+
+function Thinking({ text, live }: { text: string; live: boolean }) {
+	const [open, setOpen] = useState(false);
+	if (!text.trim()) return null;
+	return (
+		<div className="thinking">
+			<button type="button" className="thinking-head" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+				<ChevronRight size={13} className={open ? "rot" : ""} />
+				<Brain size={13} /> {live ? "생각하는 중…" : "생각"}
+			</button>
+			{(open || live) && <div className={`thinking-body ${open ? "" : "clamp"}`}>{text}</div>}
+		</div>
+	);
+}
+
+function contentBlocks(m: Message): ContentBlock[] {
+	if (typeof m.content === "string") return m.content ? [{ type: "text", text: m.content }] : [];
+	return Array.isArray(m.content) ? m.content : [];
+}
+
+const MessageView = memo(function MessageView({ m, index, results, tools, streaming }: { m: Message; index: number; results: Record<string, Message>; tools: Record<string, ToolRun>; streaming: boolean }) {
+	switch (m.role) {
+		case "user": {
+			const text = messageText(m);
+			const images = contentBlocks(m).filter(b => b.type === "image" && b.data && !String(b.data).startsWith("blob:"));
+			if (!text && !images.length) return null;
+			return (
+				<div className="msg msg-user">
+					<div className="bubble">
+						{images.map((b, i) => (
+							<img key={i} src={`data:${b.mimeType};base64,${b.data}`} alt="첨부 이미지" />
+						))}
+						{text}
+					</div>
+				</div>
+			);
+		}
+		case "assistant": {
+			const blocks = contentBlocks(m);
+			return (
+				<div className="msg msg-assistant">
+					{blocks.map((b, bi) => {
+						if (b.type === "thinking") return <Thinking key={bi} text={b.thinking ?? ""} live={streaming && bi === blocks.length - 1} />;
+						if (b.type === "text") return b.text ? <Markdown key={bi} text={b.text} refPrefix={`${index}:${bi}`} /> : null;
+						if (b.type === "toolCall") return <ToolCard key={bi} block={b} result={b.id ? results[b.id] : undefined} run={b.id ? tools[b.id] : undefined} />;
+						if (b.type === "image" && b.data) return <img key={bi} className="msg-image" src={`data:${b.mimeType};base64,${b.data}`} alt="생성된 이미지" />;
+						return null;
+					})}
+					{m.stopReason === "error" && (
+						<div className="banner banner-error">
+							<AlertTriangle size={14} /> {m.errorMessage || "모델 호출에 실패했습니다."}
+						</div>
+					)}
+					{m.stopReason === "aborted" && <div className="msg-note">중단됨</div>}
+				</div>
+			);
+		}
+		case "bashExecution":
+			return (
+				<div className="msg msg-assistant">
+					<CodeBlock lang="bash" code={`$ ${m.command}\n${m.output ?? ""}`} maxHeight={260} />
+				</div>
+			);
+		case "compactionSummary":
+			return <div className="divider">컨텍스트 압축됨{m.tokensBefore ? ` · 이전 ${tokens(m.tokensBefore)} 토큰` : ""}</div>;
+		case "branchSummary":
+			return <div className="divider">분기 요약</div>;
+		case "custom":
+		case "hookMessage": {
+			if (m.display === false) return null;
+			const text = messageText(m);
+			return text ? (
+				<div className="msg msg-custom">
+					<Markdown text={text} />
+				</div>
+			) : null;
+		}
+		default:
+			return null;
+	}
+});
+
+// ── host-answered requests (approvals, questions, login links) ─────────────
+export function UiRequestCard({ liveId, req }: { liveId: string; req: UiRequest }) {
+	const [text, setText] = useState(req.prefill ?? "");
+	const [picked, setPicked] = useState<Record<string, string[]>>({});
+	const [custom, setCustom] = useState<Record<string, string>>({});
+	const answer = (response: Record<string, any>) => void call("live.ui", { liveId, response: { id: req.id, ...response } });
+	const lines = (req.title ?? "").split("\n");
+	const approval = lines[0]?.startsWith("Allow tool: ");
+
+	if (req.method === "open_url")
+		return (
+			<div className="ui-req">
+				<div className="ui-req-title">
+					<ExternalLink size={15} /> 브라우저에서 로그인을 완료하세요
+				</div>
+				{req.instructions && <p className="muted">{req.instructions}</p>}
+				<div className="row">
+					<a className="btn btn-primary" href={req.url} target="_blank" rel="noreferrer">
+						로그인 페이지 열기
+					</a>
+					<button type="button" className="btn" onClick={() => answer({ cancelled: true })}>
+						닫기
+					</button>
+				</div>
+			</div>
+		);
+
+	return (
+		<div className={`ui-req ${approval ? "ui-req-approval" : ""}`}>
+			<div className="ui-req-title">
+				<ShieldQuestion size={15} /> {approval ? `도구 실행 승인: ${lines[0].slice(12)}` : (lines[0] ?? "입력 요청")}
+			</div>
+			{lines.length > 1 && <pre className="ui-req-detail">{lines.slice(1).join("\n").trim()}</pre>}
+			{req.message && <p>{req.message}</p>}
+
+			{req.method === "select" && (
+				<div className="ui-req-options">
+					{(req.options ?? []).map((o, i) => (
+						<button type="button" key={o} className={`btn ${o === "Deny" ? "btn-danger" : i === 0 ? "btn-primary" : ""}`} onClick={() => answer({ value: o })} title={req.optionDetails?.[i]?.description}>
+							{o}
+						</button>
+					))}
+					<button type="button" className="btn btn-ghost" onClick={() => answer({ cancelled: true })}>
+						취소
+					</button>
+				</div>
+			)}
+			{req.method === "confirm" && (
+				<div className="row">
+					<button type="button" className="btn btn-primary" onClick={() => answer({ confirmed: true })}>
+						예
+					</button>
+					<button type="button" className="btn" onClick={() => answer({ confirmed: false })}>
+						아니오
+					</button>
+				</div>
+			)}
+			{(req.method === "input" || req.method === "editor") && (
+				<form
+					className={req.method === "editor" ? "col" : "row"}
+					onSubmit={e => {
+						e.preventDefault();
+						answer({ value: text });
+					}}
+				>
+					{req.method === "editor" ? (
+						<textarea className="input grow" rows={6} value={text} onChange={e => setText(e.target.value)} />
+					) : (
+						<input className="input grow" type={req.secret ? "password" : "text"} placeholder={req.placeholder} value={text} onChange={e => setText(e.target.value)} />
+					)}
+					<div className="row">
+						<button type="submit" className="btn btn-primary">
+							확인
+						</button>
+						<button type="button" className="btn" onClick={() => answer({ cancelled: true })}>
+							취소
+						</button>
+					</div>
+				</form>
+			)}
+			{req.method === "ask" && (
+				<div className="col">
+					{(req.questions ?? []).map((qn: any) => (
+						<div key={qn.id} className="ask-q">
+							<b>{qn.question}</b>
+							<div className="ui-req-options">
+								{(qn.options ?? []).map((o: any) => {
+									const on = (picked[qn.id] ?? []).includes(o.label);
+									return (
+										<button
+											type="button"
+											key={o.label}
+											className={`btn ${on ? "btn-primary" : ""}`}
+											title={o.description}
+											onClick={() => setPicked(p => ({ ...p, [qn.id]: qn.multi ? (on ? (p[qn.id] ?? []).filter(x => x !== o.label) : [...(p[qn.id] ?? []), o.label]) : on ? [] : [o.label] }))}
+										>
+											{o.label}
+											{qn.recommended === o.label ? " (권장)" : ""}
+										</button>
+									);
+								})}
+							</div>
+							<input className="input" placeholder="직접 입력" value={custom[qn.id] ?? ""} onChange={e => setCustom(c => ({ ...c, [qn.id]: e.target.value }))} />
+						</div>
+					))}
+					<div className="row">
+						<button
+							type="button"
+							className="btn btn-primary"
+							onClick={() =>
+								answer({
+									answers: (req.questions ?? []).map((qn: any) => {
+										const c = (custom[qn.id] ?? "").trim();
+										// A single-select answer is either one option or free text, never both.
+										return c && !qn.multi ? { id: qn.id, selectedOptions: [], customInput: c } : { id: qn.id, selectedOptions: picked[qn.id] ?? [], ...(c ? { customInput: c } : {}) };
+									}),
+								})
+							}
+						>
+							답변 보내기
+						</button>
+						<button type="button" className="btn" onClick={() => answer({ cancelled: true })}>
+							건너뛰기
+						</button>
+					</div>
+				</div>
+			)}
+			{req.method === "form" && (
+				<div className="row">
+					<span className="muted">이 요청은 HTML 양식이라 여기서 표시할 수 없습니다.</span>
+					<button type="button" className="btn" onClick={() => answer({ cancelled: true })}>
+						기본값으로 진행
+					</button>
+				</div>
+			)}
+		</div>
+	);
+}
+
+// ── composer ───────────────────────────────────────────────────────────────
+async function waitReady(liveId: string): Promise<boolean> {
+	for (let i = 0; i < 900; i++) {
+		const l = getState().lives[liveId];
+		if (!l || l.phase === "exited") return false;
+		if (l.phase === "ready") return true;
+		await new Promise(r => setTimeout(r, 50));
+	}
+	return false;
+}
+
+function Composer({ live, disabledReason }: { live?: LiveState; disabledReason?: string }) {
+	const [text, setText] = useState("");
+	const [images, setImages] = useState<{ data: string; mimeType: string }[]>([]);
+	const [sending, setSending] = useState(false);
+	const [cmdIndex, setCmdIndex] = useState(0);
+	const ta = useRef<HTMLTextAreaElement>(null);
+	const fileInput = useRef<HTMLInputElement>(null);
+	const busy = !!live?.busy;
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: resize whenever the text changes
+	useLayoutEffect(() => {
+		const el = ta.current;
+		if (!el) return;
+		el.style.height = "auto";
+		el.style.height = `${Math.min(el.scrollHeight, 240)}px`;
+	}, [text]);
+
+	const slash = /^\/([^\s]*)$/.exec(text);
+	const matches = slash ? (live?.commands ?? []).filter((c: any) => c.name.toLowerCase().startsWith(slash[1].toLowerCase())).slice(0, 8) : [];
+
+	const addFiles = (files: Iterable<File>) => {
+		for (const f of files) {
+			if (!f.type.startsWith("image/")) continue;
+			const reader = new FileReader();
+			reader.onload = () => {
+				const url = String(reader.result);
+				setImages(list => [...list, { data: url.slice(url.indexOf(",") + 1), mimeType: f.type }]);
+			};
+			reader.readAsDataURL(f);
+		}
+	};
+
+	const send = async (mode: "steer" | "followUp") => {
+		const message = text.trim();
+		if ((!message && !images.length) || sending) return;
+		setSending(true);
+		try {
+			const liveId = await ensureLive();
+			if (!liveId || !(await waitReady(liveId))) {
+				toast("omp 세션을 시작하지 못했습니다.", "error");
+				return;
+			}
+			const cur = getState().lives[liveId];
+			const imgs = images.map(i => ({ type: "image", ...i }));
+			setText("");
+			setImages([]);
+			await runRpc(liveId, { type: "prompt", message, ...(imgs.length ? { images: imgs } : {}), ...(cur?.busy ? { streamingBehavior: mode } : {}) });
+		} finally {
+			setSending(false);
+			ta.current?.focus();
+		}
+	};
+
+	return (
+		<div className="composer-wrap">
+			{matches.length > 0 && (
+				<div className="slash-menu">
+					{matches.map((c: any, i: number) => (
+						<button type="button" key={c.name} className={`picker-item ${i === cmdIndex % matches.length ? "active" : ""}`} onClick={() => (setText(`/${c.name} `), ta.current?.focus())}>
+							<span className="mono">/{c.name}</span>
+							<small>{c.description}</small>
+						</button>
+					))}
+				</div>
+			)}
+			{live && (live.queue.steering.length > 0 || live.queue.followUp.length > 0) && (
+				<div className="queue">
+					{live.queue.steering.map((q, i) => (
+						<span key={`s${i}`} className="chip">
+							<CornerDownRight size={11} /> {q.slice(0, 60)}
+						</span>
+					))}
+					{live.queue.followUp.map((q, i) => (
+						<span key={`f${i}`} className="chip chip-muted">
+							<ListPlus size={11} /> {q.slice(0, 60)}
+						</span>
+					))}
+				</div>
+			)}
+			<div className="composer">
+				{images.length > 0 && (
+					<div className="attachments">
+						{images.map((img, i) => (
+							<span key={i} className="attachment">
+								<img src={`data:${img.mimeType};base64,${img.data}`} alt="첨부" />
+								<button type="button" className="icon-btn" onClick={() => setImages(l => l.filter((_, j) => j !== i))} aria-label="첨부 제거">
+									<X size={12} />
+								</button>
+							</span>
+						))}
+					</div>
+				)}
+				<textarea
+					ref={ta}
+					rows={1}
+					value={text}
+					disabled={!!disabledReason}
+					placeholder={disabledReason ?? (busy ? "끼어들 메시지를 입력하세요 (Enter: 끼어들기 · Alt+Enter: 끝난 뒤 보내기)" : "omp에게 요청하기  ·  / 로 명령")}
+					onChange={e => {
+						setText(e.target.value);
+						setCmdIndex(0);
+					}}
+					onPaste={e => {
+						if (e.clipboardData.files.length) {
+							addFiles(e.clipboardData.files);
+							e.preventDefault();
+						}
+					}}
+					onKeyDown={e => {
+						if (matches.length && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+							e.preventDefault();
+							setCmdIndex(i => (i + (e.key === "ArrowDown" ? 1 : matches.length - 1)) % matches.length);
+						} else if (matches.length && e.key === "Tab") {
+							e.preventDefault();
+							setText(`/${matches[cmdIndex % matches.length].name} `);
+						} else if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+							e.preventDefault();
+							void send(e.altKey ? "followUp" : "steer");
+						} else if (e.key === "Escape" && busy && live) {
+							void runRpc(live.liveId, { type: "abort" });
+						}
+					}}
+				/>
+				<div className="composer-bar">
+					<input ref={fileInput} type="file" accept="image/*" multiple hidden onChange={e => e.target.files && addFiles(e.target.files)} />
+					<button type="button" className="icon-btn" title="이미지 첨부" onClick={() => fileInput.current?.click()}>
+						<ImagePlus size={16} />
+					</button>
+					<span className="grow" />
+					{busy && live ? (
+						<>
+							<button type="button" className="btn btn-sm" disabled={!text.trim()} onClick={() => void send("followUp")} title="현재 작업이 끝난 뒤 전달 (Alt+Enter)">
+								<ListPlus size={14} /> 끝난 뒤
+							</button>
+							<button type="button" className="btn btn-sm" disabled={!text.trim()} onClick={() => void send("steer")} title="진행 중인 작업에 바로 전달 (Enter)">
+								<CornerDownRight size={14} /> 끼어들기
+							</button>
+							<button type="button" className="btn btn-sm btn-danger" onClick={() => void runRpc(live.liveId, { type: "abort" })} title="중지 (Esc)">
+								<Square size={12} /> 중지
+							</button>
+						</>
+					) : (
+						<button type="button" className="send-btn" disabled={(!text.trim() && !images.length) || sending || !!disabledReason} onClick={() => void send("steer")} aria-label="보내기">
+							{sending ? <Loader2 size={16} className="spin" /> : <ArrowUp size={16} />}
+						</button>
+					)}
+				</div>
+			</div>
+		</div>
+	);
+}
+
+// ── header ─────────────────────────────────────────────────────────────────
+function Header({ live, title, cwd, savedModel, savedLevel }: { live?: LiveState; title: string; cwd: string; savedModel?: string; savedLevel?: string }) {
+	const models = useApp(s => s.models);
+	const home = useApp(s => s.hello?.home);
+	const panel = useApp(s => s.panel);
+	const [editing, setEditing] = useState(false);
+	const [draft, setDraft] = useState(title);
+	const ready = live?.phase === "ready";
+	const st = live?.state;
+	const current = st?.model;
+	const ctx = st?.contextUsage;
+
+	useEffect(() => {
+		if (ready) void loadModels();
+	}, [ready]);
+
+	const rename = async () => {
+		setEditing(false);
+		const name = draft.trim();
+		if (!name || name === title) return;
+		const liveId = await ensureLive();
+		if (liveId && (await waitReady(liveId))) await runRpc(liveId, { type: "set_session_name", name });
+	};
+
+	return (
+		<header className="chat-header">
+			<div className="chat-title">
+				{editing ? (
+					// biome-ignore lint/a11y/noAutofocus: the field replaces the title the user just clicked
+					<input className="input" autoFocus value={draft} onChange={e => setDraft(e.target.value)} onBlur={() => void rename()} onKeyDown={e => (e.key === "Enter" ? void rename() : e.key === "Escape" && setEditing(false))} />
+				) : (
+					<button type="button" className="title-btn" title="이름 바꾸기" onClick={() => (setDraft(title), setEditing(true))}>
+						{title}
+					</button>
+				)}
+				<small className="mono" title={cwd}>
+					{shortPath(cwd, home)}
+				</small>
+			</div>
+			<div className="chat-controls">
+				{ready && live ? (
+					<>
+						<ModelPicker
+							compact
+							models={models}
+							value={modelKey(current)}
+							onPick={(_k, m) => m && void runRpc(live.liveId, { type: "set_model", provider: m.provider, modelId: m.id })}
+						/>
+						<EffortSelect compact value={st?.thinkingLevel} levels={["off", ...(current?.thinking?.efforts ?? [])]} onChange={level => void runRpc(live.liveId, { type: "set_thinking_level", level })} />
+						{ctx && (
+							<span className="ctx" title={`컨텍스트 ${tokens(ctx.tokens)} / ${tokens(ctx.contextWindow)}`}>
+								<Meter value={ctx.percent ?? 0} />
+								<small className="num">{Math.round(ctx.percent ?? 0)}%</small>
+							</span>
+						)}
+					</>
+				) : (
+					<>
+						<ModelChip model={savedModel} />
+						<EffortChip level={savedLevel} />
+					</>
+				)}
+				<Popover
+					align="right"
+					width={210}
+					trigger={() => (
+						<button type="button" className="icon-btn" aria-label="더보기">
+							<MoreHorizontal size={17} />
+						</button>
+					)}
+				>
+					{close => (
+						<div className="picker-list">
+							<button type="button" className="picker-item" disabled={!ready} onClick={() => (close(), live && void runRpc(live.liveId, { type: "compact" }))}>
+								컨텍스트 압축
+							</button>
+							<button type="button" className="picker-item" disabled={!cwd} onClick={() => (close(), void startSession(cwd))}>
+								같은 프로젝트에서 새 세션
+							</button>
+							<button type="button" className="picker-item" disabled={!live || live.phase === "exited"} onClick={() => (close(), live && void call("live.stop", { liveId: live.liveId }))}>
+								omp 프로세스 종료
+							</button>
+						</div>
+					)}
+				</Popover>
+				<button type="button" className={`icon-btn ${panel.open ? "on" : ""}`} title="패널 열기/닫기" onClick={() => setState({ panel: { ...panel, open: !panel.open } })}>
+					<PanelRight size={17} />
+				</button>
+			</div>
+		</header>
+	);
+}
+
+// ── chat view ──────────────────────────────────────────────────────────────
+export function Chat() {
+	const live = useApp(activeLive);
+	const sel = useApp(s => s.sel);
+	const transcript = useApp(s => (s.sel.path ? s.transcripts[s.sel.path] : undefined));
+	const savedMeta = useApp(s => s.saved.find(x => x.path === s.sel.path));
+	const panel = useApp(s => s.panel);
+	const role = useApp(s => s.hello?.role);
+	const ompFound = useApp(s => s.hello?.omp.found);
+	const scroller = useRef<HTMLDivElement>(null);
+	const stick = useRef(true);
+
+	const useLive = !!live && (live.phase !== "exited" || live.messages.length > 0 || !transcript);
+	const messages = useMemo(() => {
+		if (!useLive || !live) return transcript?.messages ?? [];
+		const streaming = Object.values(live.streaming);
+		return streaming.length ? [...live.messages, ...streaming] : live.messages;
+	}, [useLive, live, transcript]);
+	const streamingFrom = useLive && live ? live.messages.length : messages.length;
+	const results = useMemo(() => indexToolResults(messages), [messages]);
+	const extracted = useMemo(() => extractArtifacts(messages), [messages]);
+	const artifactCtx = useMemo(
+		() => ({ ...extracted, open: (id: string, version?: number) => setState(s => ({ panel: { ...s.panel, open: true, tab: "artifacts", artifactId: id, version } })) }),
+		[extracted],
+	);
+
+	// Keep the newest output in view unless the reader scrolled up.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: runs on every transcript change
+	useLayoutEffect(() => {
+		const el = scroller.current;
+		if (el && stick.current) el.scrollTop = el.scrollHeight;
+	}, [messages, live?.uiRequests.length]);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: reset when another conversation is selected
+	useEffect(() => {
+		stick.current = true;
+	}, [sel.liveId, sel.path]);
+
+	const firstUser = messages.find(m => m.role === "user");
+	const title = live?.title ?? transcript?.title ?? savedMeta?.title ?? (firstUser ? messageText(firstUser).split("\n")[0].slice(0, 60) : "") ?? "";
+	const cwd = live?.cwd ?? transcript?.header?.cwd ?? savedMeta?.cwd ?? "";
+	const stats = live?.stats;
+	const disabledReason = !ompFound ? "omp가 설치되어 있지 않습니다. 설정 › 일반을 확인하세요." : undefined;
+
+	return (
+		<ArtifactContext.Provider value={artifactCtx}>
+			<div className="chat-layout">
+				<div className="chat">
+					<Header live={live} title={title || "새 세션"} cwd={cwd} savedModel={transcript?.model ?? savedMeta?.model} savedLevel={transcript?.thinkingLevel} />
+					<div
+						className="transcript"
+						ref={scroller}
+						onScroll={e => {
+							const el = e.currentTarget;
+							stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+						}}
+					>
+						<div className="transcript-inner">
+							{!live && transcript && <div className="banner">저장된 omp 세션입니다. 메시지를 보내면 omp가 이 세션을 이어받습니다.</div>}
+							{!live && sel.path && !transcript && <div className="empty-note">세션을 불러오는 중…</div>}
+							{live?.phase === "starting" && (
+								<div className="banner">
+									<Loader2 size={14} className="spin" /> omp를 시작하는 중…
+								</div>
+							)}
+							{live?.phase === "exited" && (
+								<div className={`banner ${live.error ? "banner-error" : ""}`}>
+									{live.error ? `omp가 종료되었습니다: ${live.error}` : "omp 프로세스가 종료되었습니다. 메시지를 보내면 다시 시작합니다."}
+								</div>
+							)}
+							{messages.length === 0 && live?.phase === "ready" && (
+								<div className="hero">
+									<h2>무엇을 도와드릴까요?</h2>
+									<p className="muted mono">{cwd}</p>
+								</div>
+							)}
+							{messages.map((m, i) => (
+								<MessageView key={i} m={m} index={i} results={results} tools={live?.tools ?? {}} streaming={i >= streamingFrom} />
+							))}
+							{live?.busy && !Object.keys(live.streaming).length && !live.uiRequests.length && (
+								<div className="working">
+									<Loader2 size={14} className="spin" /> {live.compacting ? "컨텍스트 압축 중…" : live.retry ? `재시도 ${live.retry.attempt}/${live.retry.maxAttempts}…` : "작업 중…"}
+								</div>
+							)}
+							{live?.uiRequests.map(r => (
+								<UiRequestCard key={r.id} liveId={live.liveId} req={r} />
+							))}
+							{live?.notices.slice(-2).map(n => (
+								<div key={n.at} className={`banner ${n.level === "error" ? "banner-error" : n.level === "warning" ? "banner-warn" : ""}`}>
+									{n.message}
+								</div>
+							))}
+						</div>
+					</div>
+					<Composer live={live} disabledReason={disabledReason} />
+					{stats && (
+						<div className="statusline">
+							<span>입력 {tokens(stats.tokens?.input)}</span>
+							<span>출력 {tokens(stats.tokens?.output)}</span>
+							<span>{cost(stats.cost)}</span>
+							{live?.state?.tokensPerSecond ? <span>{Math.round(live.state.tokensPerSecond)} tok/s</span> : null}
+							{role === "remote" && <span>원격 접속</span>}
+						</div>
+					)}
+				</div>
+				{panel.open && <RightPanel live={live} />}
+			</div>
+		</ArtifactContext.Provider>
+	);
+}

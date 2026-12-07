@@ -1,0 +1,231 @@
+// Types shared by the bridge server and the UI.
+// omp wire shapes are kept loose on purpose: unknown fields must survive.
+
+export type Json = any;
+
+export interface ContentBlock {
+	type: string;
+	text?: string;
+	thinking?: string;
+	id?: string;
+	name?: string;
+	arguments?: Record<string, Json>;
+	data?: string;
+	mimeType?: string;
+	/** UI-only: raw JSON fragments of a tool call still streaming. */
+	_argsText?: string;
+	[k: string]: Json;
+}
+
+export interface Message {
+	role: string;
+	content?: string | ContentBlock[];
+	timestamp?: number;
+	provider?: string;
+	model?: string;
+	stopReason?: string;
+	errorMessage?: string;
+	usage?: Json;
+	toolCallId?: string;
+	toolName?: string;
+	isError?: boolean;
+	details?: Json;
+	[k: string]: Json;
+}
+
+export interface ToolRun {
+	toolCallId: string;
+	toolName: string;
+	args?: Json;
+	intent?: string;
+	status: "running" | "done" | "error";
+	partial?: Json;
+	result?: Json;
+	startedAt: number;
+	endedAt?: number;
+}
+
+/** Mirrors omp's AgentProgress (packages/wire + task/task-details.ts). */
+export interface SubagentProgress {
+	index: number;
+	id: string;
+	agent: string;
+	status: "pending" | "running" | "completed" | "failed" | "aborted";
+	task?: string;
+	description?: string;
+	lastIntent?: string;
+	currentTool?: string;
+	currentToolArgs?: string;
+	currentToolIntent?: string;
+	recentTools?: { tool: string; args: string; intent?: string; isError?: boolean; endMs: number }[];
+	recentOutput?: string[];
+	toolCount?: number;
+	requests?: number;
+	tokens?: number;
+	contextTokens?: number;
+	contextWindow?: number;
+	cost?: number;
+	durationMs?: number;
+	resolvedModel?: string;
+	resolvedModelIdentity?: string;
+	resolvedThinkingLevel?: string;
+	modelRole?: string;
+	stage?: string;
+	completionPercent?: number;
+	[k: string]: Json;
+}
+
+export interface Subagent {
+	id: string;
+	index: number;
+	agent: string;
+	agentSource?: string;
+	status: "pending" | "running" | "completed" | "failed" | "aborted";
+	description?: string;
+	task?: string;
+	sessionFile?: string;
+	parentToolCallId?: string;
+	detached?: boolean;
+	progress?: SubagentProgress;
+	startedAt: number;
+	updatedAt: number;
+}
+
+export interface UiRequest {
+	id: string;
+	method: string;
+	title?: string;
+	message?: string;
+	options?: string[];
+	optionDetails?: { description?: string }[];
+	placeholder?: string;
+	prefill?: string;
+	secret?: boolean;
+	questions?: Json[];
+	url?: string;
+	instructions?: string;
+	html?: string;
+	[k: string]: Json;
+}
+
+export interface Notice {
+	level: "info" | "warning" | "error";
+	message: string;
+	at: number;
+}
+
+export interface LiveState {
+	liveId: string;
+	cwd: string;
+	/** "session" for normal chats, "util" for the hidden settings helper process. */
+	kind: "session" | "util";
+	phase: "starting" | "ready" | "exited";
+	exitCode?: number | null;
+	error?: string;
+	sessionFile?: string;
+	sessionId?: string;
+	title?: string;
+	state?: Json;
+	stats?: Json;
+	messages: Message[];
+	streaming: Record<string, Message>;
+	tools: Record<string, ToolRun>;
+	subagents: Record<string, Subagent>;
+	uiRequests: UiRequest[];
+	notices: Notice[];
+	queue: { steering: string[]; followUp: string[] };
+	commands: Json[];
+	busy: boolean;
+	compacting: boolean;
+	retry?: { attempt: number; maxAttempts: number; errorMessage: string } | null;
+	startedAt: number;
+	lastActivity: number;
+}
+
+export interface SavedSession {
+	path: string;
+	id: string;
+	cwd: string;
+	title?: string;
+	firstMessage?: string;
+	created: string;
+	modified: number;
+	size: number;
+	status: "complete" | "error" | "aborted" | "interrupted" | "pending" | "unknown";
+	model?: string;
+	subagentCount: number;
+}
+
+export interface OmpInfo {
+	found: boolean;
+	demo: boolean;
+	path?: string;
+	version?: string;
+	agentDir: string;
+}
+
+export interface AppConfig {
+	ompPath?: string;
+	demo?: boolean;
+	approvalMode?: "" | "always-ask" | "always-ask-cached" | "write" | "yolo";
+	recentProjects: string[];
+	remotePort?: number;
+}
+
+export interface AgentDef {
+	name: string;
+	description: string;
+	source: "bundled" | "user" | "project";
+	path?: string;
+	model?: string;
+	thinking?: string;
+	tools?: string;
+	spawns?: string;
+}
+
+export interface RemoteStatus {
+	enabled: boolean;
+	port?: number;
+	urls: string[];
+	code?: string;
+	qr?: string;
+	devices: { id: string; name: string; pairedAt: number; lastSeen: number; online: boolean }[];
+}
+
+export interface Hello {
+	role: "local" | "remote";
+	omp: OmpInfo;
+	config: AppConfig;
+	home: string;
+	platform: string;
+	electron: boolean;
+	version: string;
+}
+
+/** Server → client push frames. */
+export type Push =
+	| { ev: "live"; liveId: string; frame: Json }
+	| { ev: "live.added"; live: LiveState }
+	| { ev: "live.removed"; liveId: string }
+	| { ev: "sessions.changed" }
+	| { ev: "remote.changed"; status: RemoteStatus }
+	| { ev: "hello.changed"; hello: Hello };
+
+export const THINKING_LEVELS = ["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const;
+
+export const MODEL_ROLES: { id: string; label: string; hint: string; kind?: boolean }[] = [
+	{ id: "default", label: "Default", hint: "메인 세션 모델" },
+	{ id: "smol", label: "Fast", hint: "가볍고 빠른 작업, scout·sonic 에이전트" },
+	{ id: "slow", label: "Thinking", hint: "깊은 추론, reviewer 에이전트" },
+	{ id: "plan", label: "Architect", hint: "플랜 모드" },
+	{ id: "task", label: "Subtask", hint: "task 서브에이전트 (비우면 세션 모델 상속)" },
+	{ id: "commit", label: "Commit", hint: "커밋 메시지 작성" },
+	{ id: "vision", label: "Vision", hint: "이미지 분석" },
+	{ id: "advisor", label: "Advisor", hint: "어드바이저 리뷰" },
+	{ id: "tiny", label: "Tiny", hint: "제목 생성 등 백그라운드 작업" },
+	{ id: "memory", label: "Memory", hint: "메모리 정리" },
+	{ id: "widget", label: "Job widgets", hint: "백그라운드 작업 위젯" },
+	{ id: "image", label: "Image", hint: "이미지 생성", kind: true },
+	{ id: "web", label: "Web", hint: "검색 기반 답변", kind: true },
+	{ id: "judge", label: "Judge", hint: "판정", kind: true },
+];

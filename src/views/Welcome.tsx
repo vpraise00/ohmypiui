@@ -1,0 +1,90 @@
+import { Folder, FolderOpen } from "lucide-react";
+import { useMemo, useState } from "react";
+import { FolderPicker } from "../components/common";
+import { baseName, shortPath } from "../lib/format";
+import { run, setState, startSession, useApp } from "../store";
+
+export function Welcome() {
+	const hello = useApp(s => s.hello);
+	const saved = useApp(s => s.saved);
+	const [picking, setPicking] = useState(false);
+
+	// Recent projects: ones opened here first, then every folder that has omp sessions.
+	const projects = useMemo(() => {
+		const out = [...(hello?.config.recentProjects ?? [])];
+		for (const s of saved) if (s.cwd && !out.includes(s.cwd)) out.push(s.cwd);
+		return out.slice(0, 9);
+	}, [hello, saved]);
+
+	const pick = async () => {
+		const r = await run<{ path: string | null; supported: boolean }>("fs.pickFolder");
+		if (r?.supported) {
+			if (r.path) void startSession(r.path);
+		} else setPicking(true);
+	};
+
+	const omp = hello?.omp;
+	const remote = hello?.role === "remote";
+	return (
+		<div className="welcome">
+			<div className="welcome-inner">
+				<h1>
+					<span className="brand-mark big">π</span> 새 세션
+				</h1>
+				<p className="muted">프로젝트 폴더를 고르면 그 폴더에서 omp 세션을 시작합니다.</p>
+
+				{omp && !omp.found && (
+					<div className="banner banner-warn col">
+						<b>omp 실행 파일을 찾지 못했습니다.</b>
+						<span>
+							PowerShell에서 <code>irm https://omp.sh/install.ps1 | iex</code> 로 설치하거나, 설정 › 일반에서 경로를 지정하세요. 설치 없이 화면만 보려면 데모 모드를 켤 수 있습니다.
+						</span>
+						{!remote && (
+							<div className="row">
+								<button type="button" className="btn" onClick={() => setState({ view: { kind: "settings", tab: "general" } })}>
+									설정 열기
+								</button>
+								<button type="button" className="btn btn-primary" onClick={() => void run("app.config.set", { patch: { demo: true } })}>
+									데모 모드 켜기
+								</button>
+							</div>
+						)}
+					</div>
+				)}
+				{omp?.demo && <div className="banner">데모 모드입니다. 응답은 내장 모의 omp가 만들며 실제 모델은 호출되지 않습니다.</div>}
+
+				{!remote && (
+					<button type="button" className="btn btn-primary btn-lg" disabled={!omp?.found} onClick={() => void pick()}>
+						<FolderOpen size={17} /> 폴더 선택…
+					</button>
+				)}
+
+				{projects.length > 0 && (
+					<>
+						<h4>최근 프로젝트</h4>
+						<div className="project-grid">
+							{projects.map(p => (
+								<button type="button" key={p} className="project-card" disabled={!omp?.found} onClick={() => void startSession(p)} title={p}>
+									<Folder size={16} />
+									<span>
+										<b>{baseName(p)}</b>
+										<small className="mono">{shortPath(p, hello?.home)}</small>
+									</span>
+								</button>
+							))}
+						</div>
+					</>
+				)}
+			</div>
+			{picking && (
+				<FolderPicker
+					onCancel={() => setPicking(false)}
+					onPick={p => {
+						setPicking(false);
+						void startSession(p);
+					}}
+				/>
+			)}
+		</div>
+	);
+}

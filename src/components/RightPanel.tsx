@@ -1,0 +1,381 @@
+import { ArrowLeft, Bot, Download, ExternalLink, FileCode2, ListChecks, Send, Square, X } from "lucide-react";
+import { useContext, useEffect, useMemo, useState } from "react";
+import type { LiveState, Subagent } from "../../shared/types";
+import { type Artifact, kindLabel } from "../lib/artifacts";
+import { cost, duration, tokens } from "../lib/format";
+import { call, type PanelTab, run, runRpc, setState, useApp } from "../store";
+import { ArtifactContext, CodeBlock, CopyButton, EffortChip, Markdown, Meter, ModelChip, StatusDot, statusLabel } from "./common";
+
+// ── artifact preview ───────────────────────────────────────────────────────
+const FRAME_CSS = "html,body{margin:0;height:100%}body{display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:#fff;font-family:system-ui,sans-serif}svg{max-width:100%;max-height:100%;height:auto}";
+
+function MermaidPreview({ code }: { code: string }) {
+	const [svg, setSvg] = useState<string>();
+	const [error, setError] = useState<string>();
+	useEffect(() => {
+		let alive = true;
+		setSvg(undefined);
+		setError(undefined);
+		void import("mermaid")
+			.then(async ({ default: mermaid }) => {
+				mermaid.initialize({ startOnLoad: false, securityLevel: "strict", theme: "neutral" });
+				const { svg } = await mermaid.render(`m${Date.now()}`, code);
+				if (alive) setSvg(svg);
+			})
+			.catch(err => alive && setError(String(err?.message ?? err)));
+		return () => {
+			alive = false;
+		};
+	}, [code]);
+	if (error) return <div className="banner banner-error">다이어그램을 그리지 못했습니다: {error}</div>;
+	if (!svg) return <div className="empty-note">다이어그램 그리는 중…</div>;
+	return <iframe className="artifact-frame" title="다이어그램 미리보기" sandbox="" srcDoc={`<style>${FRAME_CSS}</style>${svg}`} />;
+}
+
+function Preview({ artifact, content }: { artifact: Artifact; content: string }) {
+	switch (artifact.kind) {
+		case "html":
+			// Scripts may run, but without allow-same-origin the frame cannot reach this page or its storage.
+			return <iframe className="artifact-frame" title={artifact.title} sandbox="allow-scripts" srcDoc={content} />;
+		case "svg":
+			return <iframe className="artifact-frame" title={artifact.title} sandbox="" srcDoc={`<style>${FRAME_CSS}</style>${content}`} />;
+		case "mermaid":
+			return <MermaidPreview code={content} />;
+		case "markdown":
+			return (
+				<div className="artifact-doc">
+					<Markdown text={content} />
+				</div>
+			);
+		default:
+			return <CodeBlock code={content} lang={artifact.lang} />;
+	}
+}
+
+const MIME: Record<string, string> = { html: "text/html", svg: "image/svg+xml", markdown: "text/markdown", mermaid: "text/plain", code: "text/plain" };
+const EXT: Record<string, string> = { html: "html", svg: "svg", markdown: "md", mermaid: "mmd" };
+
+function ArtifactViewer({ artifact, version, live }: { artifact: Artifact; version: number; live?: LiveState }) {
+	const v = artifact.versions[version] ?? artifact.versions.at(-1)!;
+	const previewable = artifact.kind !== "code";
+	const [mode, setMode] = useState<"preview" | "code">(previewable ? "preview" : "code");
+	const [disk, setDisk] = useState<{ key: string; text?: string; error?: string }>();
+	const diskKey = `${artifact.id}:${version}:${live?.liveId ?? ""}`;
+
+	useEffect(() => {
+		setMode(previewable ? "preview" : "code");
+	}, [previewable]);
+	useEffect(() => {
+		if (!v.fromDisk || !artifact.path) return;
+		if (!live) {
+			setDisk({ key: diskKey, error: "이 버전은 파일을 수정한 결과라 실행 중인 세션에서만 불러올 수 있습니다." });
+			return;
+		}
+		let alive = true;
+		void call<{ text: string }>("fs.readText", { liveId: live.liveId, path: artifact.path })
+			.then(r => alive && setDisk({ key: diskKey, text: r.text }))
+			.catch(err => alive && setDisk({ key: diskKey, error: String(err.message) }));
+		return () => {
+			alive = false;
+		};
+	}, [v.fromDisk, artifact.path, live, diskKey]);
+
+	const content = v.fromDisk ? (disk?.key === diskKey ? disk.text : undefined) : v.content;
+	const fileName = artifact.path?.split(/[/\\]/).pop() ?? `${artifact.title.replace(/[^\w가-힣.-]+/g, "_")}.${EXT[artifact.kind] ?? "txt"}`;
+	const blobUrl = () => URL.createObjectURL(new Blob([content ?? ""], { type: `${MIME[artifact.kind]};charset=utf-8` }));
+
+	return (
+		<div className="artifact-viewer">
+			<div className="artifact-bar">
+				<button type="button" className="icon-btn" title="목록으로" onClick={() => setState(s => ({ panel: { ...s.panel, artifactId: undefined, version: undefined } }))}>
+					<ArrowLeft size={16} />
+				</button>
+				<div className="artifact-title">
+					<b>{artifact.title}</b>
+					<small>
+						{kindLabel(artifact.kind)}
+						{artifact.path ? ` · ${artifact.path}` : ""}
+					</small>
+				</div>
+				{artifact.versions.length > 1 && (
+					<select className="input input-sm" value={version} aria-label="버전" onChange={e => setState(s => ({ panel: { ...s.panel, version: Number(e.target.value) } }))}>
+						{artifact.versions.map((x, i) => (
+							<option key={i} value={i}>
+								버전 {i + 1}
+								{x.source === "edit" ? " (수정)" : ""}
+								{i === artifact.versions.length - 1 ? " · 최신" : ""}
+							</option>
+						))}
+					</select>
+				)}
+			</div>
+			<div className="artifact-bar">
+				{previewable && (
+					<div className="seg">
+						<button type="button" className={mode === "preview" ? "on" : ""} onClick={() => setMode("preview")}>
+							미리보기
+						</button>
+						<button type="button" className={mode === "code" ? "on" : ""} onClick={() => setMode("code")}>
+							코드
+						</button>
+					</div>
+				)}
+				<span className="grow" />
+				{content != null && (
+					<>
+						<CopyButton text={content} label="복사" />
+						<button
+							type="button"
+							className="icon-btn"
+							title="다운로드"
+							onClick={() => {
+								const a = document.createElement("a");
+								a.href = blobUrl();
+								a.download = fileName;
+								a.click();
+								setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+							}}
+						>
+							<Download size={14} />
+						</button>
+						{(artifact.kind === "html" || artifact.kind === "svg") && (
+							<button type="button" className="icon-btn" title="새 창에서 열기" onClick={() => window.open(blobUrl(), "_blank", "noopener")}>
+								<ExternalLink size={14} />
+							</button>
+						)}
+					</>
+				)}
+			</div>
+			<div className="artifact-body">
+				{content == null ? (
+					<div className={disk?.error ? "banner banner-warn" : "empty-note"}>{disk?.error ?? "파일을 불러오는 중…"}</div>
+				) : mode === "preview" ? (
+					<Preview artifact={artifact} content={content} />
+				) : (
+					<CodeBlock code={content} lang={artifact.lang} />
+				)}
+			</div>
+		</div>
+	);
+}
+
+function ArtifactsTab({ live }: { live?: LiveState }) {
+	const { artifacts } = useContext(ArtifactContext);
+	const panel = useApp(s => s.panel);
+	const current = artifacts.find(a => a.id === panel.artifactId);
+	if (current) return <ArtifactViewer artifact={current} version={panel.version ?? current.versions.length - 1} live={live} />;
+	if (!artifacts.length)
+		return (
+			<div className="empty-note">
+				아직 아티팩트가 없습니다.
+				<br />
+				HTML·SVG·다이어그램·문서나 에이전트가 쓴 파일이 여기에 모입니다.
+			</div>
+		);
+	return (
+		<div className="panel-list">
+			{[...artifacts].reverse().map(a => (
+				<button type="button" key={a.id} className="artifact-row" onClick={() => setState(s => ({ panel: { ...s.panel, artifactId: a.id, version: undefined } }))}>
+					<FileCode2 size={16} />
+					<span className="grow">
+						<b>{a.title}</b>
+						<small>
+							{kindLabel(a.kind)}
+							{a.versions.length > 1 ? ` · 버전 ${a.versions.length}개` : ""}
+							{a.path ? ` · ${a.path}` : ""}
+						</small>
+					</span>
+				</button>
+			))}
+		</div>
+	);
+}
+
+// ── subagents ──────────────────────────────────────────────────────────────
+export function SubagentCard({ liveId, a }: { liveId: string; a: Subagent }) {
+	const [msg, setMsg] = useState("");
+	const [steering, setSteering] = useState(false);
+	const p = a.progress;
+	const running = a.status === "running" || a.status === "pending";
+	const ctxPct = p?.contextTokens && p?.contextWindow ? (p.contextTokens / p.contextWindow) * 100 : undefined;
+	return (
+		<div className={`agent-card agent-${a.status}`}>
+			<div className="agent-head">
+				<StatusDot status={a.status} />
+				<b>{a.agent}</b>
+				<span className="mono muted">{a.id}</span>
+				<span className="grow" />
+				<small>{statusLabel(a.status)}</small>
+			</div>
+			<div className="agent-task">{a.description ?? a.task}</div>
+			<div className="agent-chips">
+				<ModelChip model={p?.resolvedModelIdentity ?? p?.resolvedModel} />
+				<EffortChip level={p?.resolvedThinkingLevel} />
+				{p?.modelRole && <span className="chip chip-muted">@{p.modelRole}</span>}
+			</div>
+			{running && p?.currentTool && (
+				<div className="agent-now mono">
+					▸ {p.currentTool} {p.currentToolArgs}
+				</div>
+			)}
+			<div className="agent-stats num">
+				<span title="도구 호출">도구 {p?.toolCount ?? 0}</span>
+				<span title="누적 토큰">{tokens(p?.tokens)} tok</span>
+				<span>{cost(p?.cost)}</span>
+				<span>{duration(p?.durationMs)}</span>
+			</div>
+			{ctxPct != null && (
+				<div className="agent-ctx" title={`컨텍스트 ${tokens(p?.contextTokens)} / ${tokens(p?.contextWindow)}`}>
+					<Meter value={ctxPct} />
+					<small className="num">{Math.round(ctxPct)}%</small>
+				</div>
+			)}
+			{running && (
+				<div className="agent-actions">
+					{steering ? (
+						<form
+							className="row grow"
+							onSubmit={e => {
+								e.preventDefault();
+								if (!msg.trim()) return;
+								void runRpc(liveId, { type: "steer_subagent", subagentId: a.id, message: msg.trim() });
+								setMsg("");
+								setSteering(false);
+							}}
+						>
+							{/* biome-ignore lint/a11y/noAutofocus: opened by the user to type a message */}
+							<input className="input input-sm grow" autoFocus value={msg} onChange={e => setMsg(e.target.value)} placeholder="이 에이전트에게 전달할 말" />
+							<button type="submit" className="icon-btn" aria-label="보내기">
+								<Send size={13} />
+							</button>
+							<button type="button" className="icon-btn" aria-label="닫기" onClick={() => setSteering(false)}>
+								<X size={13} />
+							</button>
+						</form>
+					) : (
+						<>
+							<button type="button" className="btn btn-sm" onClick={() => setSteering(true)}>
+								<Send size={12} /> 메시지
+							</button>
+							<button type="button" className="btn btn-sm btn-danger" onClick={() => void runRpc(liveId, { type: "cancel_subagent", subagentId: a.id })}>
+								<Square size={11} /> 취소
+							</button>
+						</>
+					)}
+				</div>
+			)}
+		</div>
+	);
+}
+
+function AgentsTab({ live }: { live?: LiveState }) {
+	const list = useMemo(() => Object.values(live?.subagents ?? {}).sort((a, b) => Number(b.status === "running") - Number(a.status === "running") || a.index - b.index), [live?.subagents]);
+	if (!live) return <div className="empty-note">실행 중인 세션에서 서브에이전트가 표시됩니다.</div>;
+	if (!list.length)
+		return (
+			<div className="empty-note">
+				이 세션에서 실행된 서브에이전트가 없습니다.
+				<br />
+				에이전트가 작업을 위임하면 모델·effort·진행 상황이 여기에 나타납니다.
+			</div>
+		);
+	const running = list.filter(a => a.status === "running").length;
+	const total = list.reduce((s, a) => ({ tokens: s.tokens + (a.progress?.tokens ?? 0), cost: s.cost + (a.progress?.cost ?? 0) }), { tokens: 0, cost: 0 });
+	return (
+		<div className="panel-list">
+			<div className="panel-summary num">
+				<span>
+					<b>{running}</b> 실행 중 / {list.length}
+				</span>
+				<span>{tokens(total.tokens)} tok</span>
+				<span>{cost(total.cost)}</span>
+			</div>
+			{list.map(a => (
+				<SubagentCard key={a.id} liveId={live.liveId} a={a} />
+			))}
+		</div>
+	);
+}
+
+// ── todos + session stats ──────────────────────────────────────────────────
+function TodosTab({ live }: { live?: LiveState }) {
+	const phases: any[] = live?.state?.todoPhases ?? [];
+	const stats = live?.stats;
+	useEffect(() => {
+		if (live?.phase === "ready" && !live.stats) void run("live.rpc", { liveId: live.liveId, cmd: { type: "get_session_stats" } });
+	}, [live?.phase, live?.liveId, live?.stats]);
+	return (
+		<div className="panel-list">
+			{!phases.length && <div className="empty-note">할 일 목록이 없습니다.</div>}
+			{phases.map(ph => (
+				<div key={ph.name} className="todo-phase">
+					<h5>{ph.name}</h5>
+					{(ph.tasks ?? []).map((t: any, i: number) => (
+						<div key={i} className={`todo todo-${t.status}`}>
+							<StatusDot status={t.status === "in_progress" ? "running" : t.status === "completed" ? "completed" : t.status === "abandoned" ? "aborted" : "pending"} />
+							{t.content}
+						</div>
+					))}
+				</div>
+			))}
+			{stats && (
+				<div className="stat-grid num">
+					<div>
+						<small>메시지</small>
+						<b>{stats.totalMessages}</b>
+					</div>
+					<div>
+						<small>도구 호출</small>
+						<b>{stats.toolCalls}</b>
+					</div>
+					<div>
+						<small>입력 토큰</small>
+						<b>{tokens(stats.tokens?.input)}</b>
+					</div>
+					<div>
+						<small>출력 토큰</small>
+						<b>{tokens(stats.tokens?.output)}</b>
+					</div>
+					<div>
+						<small>비용</small>
+						<b>{cost(stats.cost)}</b>
+					</div>
+				</div>
+			)}
+		</div>
+	);
+}
+
+const TABS: { id: PanelTab; label: string; icon: typeof Bot }[] = [
+	{ id: "artifacts", label: "아티팩트", icon: FileCode2 },
+	{ id: "agents", label: "에이전트", icon: Bot },
+	{ id: "todos", label: "할 일", icon: ListChecks },
+];
+
+export function RightPanel({ live }: { live?: LiveState }) {
+	const panel = useApp(s => s.panel);
+	const { artifacts } = useContext(ArtifactContext);
+	const runningAgents = Object.values(live?.subagents ?? {}).filter(a => a.status === "running").length;
+	return (
+		<aside className={`right-panel ${panel.tab === "artifacts" && panel.artifactId ? "wide" : ""}`}>
+			<div className="panel-tabs">
+				{TABS.map(t => (
+					<button type="button" key={t.id} className={panel.tab === t.id ? "on" : ""} onClick={() => setState({ panel: { ...panel, tab: t.id } })}>
+						<t.icon size={14} /> {t.label}
+						{t.id === "artifacts" && artifacts.length > 0 && <span className="badge badge-muted">{artifacts.length}</span>}
+						{t.id === "agents" && runningAgents > 0 && <span className="badge">{runningAgents}</span>}
+					</button>
+				))}
+				<span className="grow" />
+				<button type="button" className="icon-btn" aria-label="패널 닫기" onClick={() => setState({ panel: { ...panel, open: false } })}>
+					<X size={15} />
+				</button>
+			</div>
+			<div className="panel-body">
+				{panel.tab === "artifacts" && <ArtifactsTab live={live} />}
+				{panel.tab === "agents" && <AgentsTab live={live} />}
+				{panel.tab === "todos" && <TodosTab live={live} />}
+			</div>
+		</aside>
+	);
+}

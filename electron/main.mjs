@@ -1,0 +1,69 @@
+// Electron shell: starts the bridge server in-process and shows its UI.
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { app, BrowserWindow, dialog, shell } from "electron";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+let win = null;
+let server = null;
+
+async function pickFolder() {
+	const r = await dialog.showOpenDialog(win, { title: "프로젝트 폴더 선택", properties: ["openDirectory", "createDirectory"] });
+	return r.canceled ? null : r.filePaths[0];
+}
+
+async function createWindow() {
+	const { startServer } = await import("../dist-server/index.mjs");
+	server = await startServer({
+		electron: true,
+		demo: process.argv.includes("--demo") || process.env.OMPUI_DEMO === "1",
+		pickFolder,
+	});
+	win = new BrowserWindow({
+		width: 1360,
+		height: 880,
+		minWidth: 900,
+		minHeight: 600,
+		backgroundColor: "#f6f5f2",
+		autoHideMenuBar: true,
+		title: "OhmyPiUI",
+		webPreferences: {
+			preload: path.join(here, "preload.cjs"),
+			contextIsolation: true,
+			nodeIntegration: false,
+			sandbox: true,
+		},
+	});
+	const origin = new URL(server.url).origin;
+	// Links (login pages, collab links, artifact pop-outs) open in the system browser.
+	win.webContents.setWindowOpenHandler(({ url }) => {
+		if (/^https?:/i.test(url) && !url.startsWith(origin)) void shell.openExternal(url);
+		else if (url.startsWith("blob:")) return { action: "allow", overrideBrowserWindowOptions: { autoHideMenuBar: true, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, javascript: true } } };
+		return { action: "deny" };
+	});
+	win.webContents.on("will-navigate", (e, url) => {
+		if (!url.startsWith(origin)) {
+			e.preventDefault();
+			if (/^https?:/i.test(url)) void shell.openExternal(url);
+		}
+	});
+	await win.loadURL(server.url);
+	win.on("closed", () => {
+		win = null;
+	});
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+	app.on("second-instance", () => {
+		if (win) {
+			if (win.isMinimized()) win.restore();
+			win.focus();
+		}
+	});
+	app.whenReady().then(createWindow);
+	app.on("window-all-closed", () => {
+		server?.close();
+		app.quit();
+	});
+}
