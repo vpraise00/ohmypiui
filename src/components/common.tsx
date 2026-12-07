@@ -160,8 +160,8 @@ export function StatusDot({ status }: { status: string }) {
 }
 
 // ── popover ────────────────────────────────────────────────────────────────
-export function Popover({ trigger, children, align = "left", width, up }: { trigger: (open: boolean) => ReactNode; children: (close: () => void) => ReactNode; align?: "left" | "right"; width?: number; /** opens above the trigger */ up?: boolean }) {
-	const [open, setOpen] = useState(false);
+export function Popover({ trigger, children, align = "left", width, up, defaultOpen }: { trigger: (open: boolean) => ReactNode; children: (close: () => void) => ReactNode; align?: "left" | "right"; width?: number; /** opens above the trigger */ up?: boolean; /** already open when it first appears */ defaultOpen?: boolean }) {
+	const [open, setOpen] = useState(!!defaultOpen);
 	const ref = useRef<HTMLDivElement>(null);
 	useEffect(() => {
 		if (!open) return;

@@ -1,11 +1,11 @@
 // The row under the composer: which model and effort this session runs on, a quick way to
 // change them (for the session and per subagent), and how full the context is.
-import { ChevronLeft, ChevronRight, ChevronUp, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronUp, Loader2, Search } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import type { AgentDef, LiveState, Message } from "../../shared/types";
 import { cost, tokens as fmtTokens, joinSelector, modelKey, parseSelector } from "../lib/format";
 import { t } from "../lib/i18n";
-import { call, loadModels, runRpc, setState, toast, useApp } from "../store";
+import { call, ensureLive, loadModels, runRpc, setState, toast, useApp } from "../store";
 import { EffortChip, Meter, ModelChip, Popover } from "./common";
 
 const EFFORT_NAME: Record<string, string> = { off: "끔", minimal: "최소", low: "낮음", medium: "중간", high: "높음", xhigh: "매우 높음", max: "최대" };
@@ -301,17 +301,29 @@ export function ModelBar({ live, messages, savedModel, savedLevel }: { live?: Li
 	const saved = parseSelector(savedModel).model;
 	const name = ready ? (st?.model?.name ?? st?.model?.id) : saved ? saved.slice(saved.indexOf("/") + 1) : undefined;
 	const level = ready ? st?.thinkingLevel : savedLevel;
+	// The model can only be changed on a running omp. A saved or stopped session is started by
+	// the click itself, and the panel opens as soon as omp is ready.
+	const [want, setWant] = useState(false);
+	const phase = live?.phase;
+	useEffect(() => {
+		if (phase === "exited") setWant(false);
+	}, [phase]);
+	const begin = async () => {
+		if (ready || want) return;
+		setWant(true);
+		if (!(await ensureLive())) setWant(false);
+	};
 	const button = (
-		<button type="button" className="mb-btn" disabled={!ready} title={ready ? t("모델과 effort 바꾸기") : t("세션이 시작되면 바꿀 수 있습니다.")}>
+		<button type="button" className="mb-btn" onClick={() => void begin()} title={ready ? t("모델과 effort 바꾸기") : want ? t("omp를 시작하는 중…") : t("눌러서 세션을 시작하고 모델을 바꿉니다.")}>
 			<span className="mb-name">{name ?? t("모델")}</span>
 			{level && <span className="mb-level">{effortName(level)}</span>}
-			{ready && <ChevronUp size={13} />}
+			{want && !ready ? <Loader2 size={13} className="spin" /> : <ChevronUp size={13} />}
 		</button>
 	);
 	return (
 		<div className="modelbar">
 			{ready && live ? (
-				<Popover up align="right" width={360} trigger={() => button}>
+				<Popover up align="right" width={360} defaultOpen={want} trigger={() => button}>
 					{close => <ModelPanel live={live} close={close} />}
 				</Popover>
 			) : (

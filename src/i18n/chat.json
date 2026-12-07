@@ -699,9 +699,9 @@
 		"ja": "モデルと effort を変更",
 		"zh": "更改模型和 effort"
 	},
-	"세션이 시작되면 바꿀 수 있습니다.": {
-		"en": "Available once the session is running.",
-		"ja": "セッションが開始されると変更できます。",
-		"zh": "会话启动后即可更改。"
+	"눌러서 세션을 시작하고 모델을 바꿉니다.": {
+		"en": "Click to start the session and change the model.",
+		"ja": "クリックするとセッションを開始してモデルを変更できます。",
+		"zh": "点击即可启动会话并更改模型。"
 	}
 }
