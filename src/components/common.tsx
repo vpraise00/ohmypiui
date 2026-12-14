@@ -8,6 +8,7 @@ import { type Artifact, isArtifactBlock, kindLabel, segments } from "../lib/arti
 import { fileUrl } from "../lib/files";
 import { modelKey, parseSelector, tokens as fmtTokens } from "../lib/format";
 import { t } from "../lib/i18n";
+import { copyText } from "../lib/math";
 import { run, setState, useApp } from "../store";
 
 // ── artifacts context ──────────────────────────────────────────────────────
@@ -42,7 +43,8 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
 			className="icon-btn"
 			title={t("복사")}
 			onClick={() => {
-				void navigator.clipboard.writeText(text).then(() => {
+				void copyText(text).then(ok => {
+					if (!ok) return;
 					setDone(true);
 					setTimeout(() => setDone(false), 1200);
 				});

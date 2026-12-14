@@ -1,6 +1,6 @@
 {
 	"name": "ohmypiui",
-	"version": "0.8.2",
+	"version": "0.8.3",
 	"description": "Desktop GUI for the oh-my-pi (omp) coding agent",
 	"license": "MIT",
 	"private": true,
@@ -19,6 +19,7 @@
 		"icons": "node scripts/make-icon.mjs"
 	},
 	"dependencies": {
+		"katex": "^0.16.47",
 		"node-pty": "^1.1.0",
 		"qrcode": "^1.5.4",
 		"ws": "^8.18.0",

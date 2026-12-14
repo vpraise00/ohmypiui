@@ -881,5 +881,12 @@ input[type="radio"].hf-invalid, input[type="checkbox"].hf-invalid { outline: 2px
 @media (hover: none) { .msg-actions { opacity: 1; } }
 .bubble-edit { width: min(82%, 640px); display: flex; flex-direction: column; gap: 8px; white-space: normal; border-radius: 12px; }
 .bubble-edit textarea { height: auto; padding: 8px 10px; resize: vertical; font: inherit; line-height: 1.5; width: 100%; }
+.msg-queued .bubble { background: transparent; border: 1px dashed var(--border-strong); color: var(--text-2); }
+.msg-queued-note { display: inline-flex; align-items: center; gap: 4px; margin-right: 4px; color: var(--text-3); font-size: 12px; }
 .chip-x { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px; margin-left: 2px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--text-3); cursor: pointer; flex: none; }
 .chip-x:hover { background: var(--border); color: var(--text); }
+
+/* ── maths ── */
+.md .katex { font-size: 1.08em; }
+.md .math-block { margin: 10px 0; overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.md .katex-display { margin: 0; }

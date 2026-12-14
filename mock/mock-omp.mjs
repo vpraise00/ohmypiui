@@ -665,6 +665,24 @@ function rpc() {
 				const text = typeof target.content === "string" ? target.content : (target.content ?? []).filter(b => b.type === "text").map(b => b.text).join("\n");
 				return ok(target.role === "user" ? { cancelled: false, editorText: text } : { cancelled: false });
 			}
+			case "promote_queued_message": {
+				const at = queue.followUp.indexOf(c.message);
+				if (at < 0) return ok({ promoted: false });
+				queue.steering.push(...queue.followUp.splice(at, 1));
+				send({ type: "queue_update", steering: queue.steering, followUp: queue.followUp });
+				return ok({ promoted: true });
+			}
+			case "abort_and_deliver_queue": {
+				if (!streaming || !(queue.steering.length + queue.followUp.length)) return ok({ aborted: false });
+				retryWait?.resolve();
+				aborted = true;
+				for (const [id, w] of uiWaiters) {
+					send({ type: "extension_ui_request", id: `c-${id}`, method: "cancel", targetId: id });
+					w({ cancelled: true });
+				}
+				uiWaiters.clear();
+				return ok({ aborted: true });
+			}
 			case "remove_queued_message": {
 				const list = queue[c.queue === "followUp" ? "followUp" : "steering"];
 				const at = list.indexOf(c.message);

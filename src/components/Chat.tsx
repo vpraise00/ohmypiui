@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowDown, ArrowUp, Bot, Brain, Check, ChevronRight, Columns2, CornerDownRight, Download, ExternalLink, FileText, Hourglass, ListPlus, Loader2, MoreHorizontal, PanelRight, Paperclip, Pencil, ShieldQuestion, Square, Terminal, Undo2, Upload, Wrench, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Bot, Brain, Check, ChevronRight, Columns2, Copy, CornerDownRight, Download, ExternalLink, FileText, Hourglass, ListPlus, Loader2, MoreHorizontal, PanelRight, Paperclip, Pencil, ShieldQuestion, Square, Terminal, Undo2, Upload, Wrench, X } from "lucide-react";
 import { Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { indexToolResults, messageText } from "../../shared/reduce";
@@ -6,6 +6,7 @@ import type { ContentBlock, LiveState, Message, ToolRun, UiRequest } from "../..
 import { type Artifact, extractArtifacts } from "../lib/artifacts";
 import { type AttachedFile, attachFile, downloadFile, fileSize, fileUrl, isImagePath, sessionPath } from "../lib/files";
 import { locale, t } from "../lib/i18n";
+import { copyText } from "../lib/math";
 import { ago, baseName, cost, duration, modelKey, shortPath, tokens } from "../lib/format";
 import { call, closePane, ensureLive, focusPane, getState, loadLibrary, loadModels, MAX_PANES, openLive, openSaved, paneLive, rpc, run, runRpc, type Sel, setPrefs, setState, splitPane, startSession, toast, useApp } from "../store";
 import { ArtifactCard, ArtifactContext, CodeBlock, EffortChip, EffortSelect, Markdown, Meter, ModelChip, ModelPicker, NavButton, Popover, Resizer, StatusDot } from "./common";
@@ -239,6 +240,70 @@ function UserMessage({ m, liveId, fromEnd, busy }: { m: Message; liveId?: string
 					)}
 				</div>
 			)}
+		</div>
+	);
+}
+
+/**
+ * A message that waits for the agent: sent, but not delivered yet. Until omp takes it, it can be
+ * taken back to rewrite, dropped, or sent ahead of its turn.
+ */
+function QueuedMessage({ liveId, text, queue }: { liveId: string; text: string; queue: "steering" | "followUp" }) {
+	const [working, setWorking] = useState(false);
+	const [copied, setCopied] = useState(false);
+	const act = async (fn: () => Promise<void>) => {
+		if (working) return;
+		setWorking(true);
+		try {
+			await fn();
+		} finally {
+			setWorking(false);
+		}
+	};
+	/** Takes it out of the queue; `restore` hands the text back to the composer. */
+	const remove = (restore: boolean) =>
+		act(async () => {
+			const r = await runRpc(liveId, { type: "remove_queued_message", message: text, queue });
+			if (!r) return;
+			if (!r.removed) return toast(t("이미 전달된 메시지라 취소할 수 없습니다."), "error");
+			if (restore) draftSinks.get(liveId)?.(text, r.images);
+		});
+	const now = () =>
+		act(async () => {
+			// A follow-up first joins the messages that interrupt; then the run is interrupted to take them.
+			if (queue === "followUp") {
+				const r = await runRpc(liveId, { type: "promote_queued_message", message: text });
+				if (!r) return;
+				if (!r.promoted) return toast(t("이미 전달된 메시지입니다."), "error");
+			}
+			await runRpc(liveId, { type: "abort_and_deliver_queue" });
+		});
+	return (
+		<div className="msg msg-user msg-queued">
+			<div className="bubble">{text}</div>
+			<div className="msg-actions on">
+				<span className="msg-queued-note">
+					{queue === "steering" ? <CornerDownRight size={12} /> : <ListPlus size={12} />} {queue === "steering" ? t("곧 끼어듦") : t("끝난 뒤 전달")}
+				</span>
+				<button type="button" className="icon-btn" disabled={working} title={t("대기 중인 메시지를 취소하고 입력창으로 되돌립니다")} aria-label={t("수정")} onClick={() => void remove(true)}>
+					<Pencil size={13} />
+				</button>
+				<button
+					type="button"
+					className="icon-btn"
+					title={t("복사")}
+					aria-label={t("복사")}
+					onClick={() => void copyText(text).then(ok => ok && (setCopied(true), setTimeout(() => setCopied(false), 1200)))}
+				>
+					{copied ? <Check size={13} /> : <Copy size={13} />}
+				</button>
+				<button type="button" className="icon-btn" disabled={working} title={t("보내기 취소")} aria-label={t("보내기 취소")} onClick={() => void remove(false)}>
+					<X size={13} />
+				</button>
+				<button type="button" className="icon-btn" disabled={working} title={t("에이전트가 하던 일을 멈추고 이 메시지를 바로 전달합니다")} onClick={() => void now()}>
+					{working ? <Loader2 size={13} className="spin" /> : null} {t("지금 보내기")}
+				</button>
+			</div>
 		</div>
 	);
 }
@@ -670,13 +735,6 @@ function Composer({ live, disabledReason, dropRef }: { live?: LiveState; disable
 		});
 		return () => void draftSinks.delete(sinkId);
 	}, [sinkId]);
-	const unqueue = async (message: string, queue: "steering" | "followUp") => {
-		if (!live) return;
-		const r = await runRpc(live.liveId, { type: "remove_queued_message", message, queue });
-		if (!r) return;
-		if (!r.removed) return toast(t("이미 전달된 메시지라 취소할 수 없습니다."), "error");
-		draftSinks.get(live.liveId)?.(message, r.images);
-	};
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: resize whenever the text changes
 	useLayoutEffect(() => {
@@ -743,26 +801,6 @@ function Composer({ live, disabledReason, dropRef }: { live?: LiveState; disable
 							<span className="mono">/{c.name}</span>
 							<small>{c.description}</small>
 						</button>
-					))}
-				</div>
-			)}
-			{live && (live.queue.steering.length > 0 || live.queue.followUp.length > 0) && (
-				<div className="queue">
-					{live.queue.steering.map((q, i) => (
-						<span key={`s${i}`} className="chip">
-							<CornerDownRight size={11} /> {q.slice(0, 60)}
-							<button type="button" className="chip-x" aria-label={t("보내기 취소")} title={t("대기 중인 메시지를 취소하고 입력창으로 되돌립니다")} onClick={() => void unqueue(q, "steering")}>
-								<X size={11} />
-							</button>
-						</span>
-					))}
-					{live.queue.followUp.map((q, i) => (
-						<span key={`f${i}`} className="chip chip-muted">
-							<ListPlus size={11} /> {q.slice(0, 60)}
-							<button type="button" className="chip-x" aria-label={t("보내기 취소")} title={t("대기 중인 메시지를 취소하고 입력창으로 되돌립니다")} onClick={() => void unqueue(q, "followUp")}>
-								<X size={11} />
-							</button>
-						</span>
 					))}
 				</div>
 			)}
@@ -1220,6 +1258,12 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 									<Loader2 size={14} className="spin" /> {live.compacting ? t("컨텍스트 압축 중…") : live.retry ? t("재시도 {attempt}/{max}…", { attempt: live.retry.attempt, max: live.retry.maxAttempts }) : t("작업 중…")}
 								</div>
 							)}
+							{live?.queue.steering.map((q, i) => (
+								<QueuedMessage key={`s${i}:${q}`} liveId={live.liveId} text={q} queue="steering" />
+							))}
+							{live?.queue.followUp.map((q, i) => (
+								<QueuedMessage key={`f${i}:${q}`} liveId={live.liveId} text={q} queue="followUp" />
+							))}
 							{live?.uiRequests.map(r => (
 								<UiRequestCard key={r.id} liveId={live.liveId} req={r} />
 							))}
