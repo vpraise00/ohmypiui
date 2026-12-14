@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowDown, ArrowUp, Bot, Brain, Check, ChevronRight, Columns2, CornerDownRight, Download, ExternalLink, FileText, Hourglass, ListPlus, Loader2, MoreHorizontal, PanelRight, Paperclip, ShieldQuestion, Square, Terminal, Upload, Wrench, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Bot, Brain, Check, ChevronRight, Columns2, CornerDownRight, Download, ExternalLink, FileText, Hourglass, ListPlus, Loader2, MoreHorizontal, PanelRight, Paperclip, Pencil, ShieldQuestion, Square, Terminal, Undo2, Upload, Wrench, X } from "lucide-react";
 import { Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { indexToolResults, messageText } from "../../shared/reduce";
@@ -9,6 +9,7 @@ import { locale, t } from "../lib/i18n";
 import { ago, baseName, cost, duration, modelKey, shortPath, tokens } from "../lib/format";
 import { call, closePane, ensureLive, focusPane, getState, loadLibrary, loadModels, MAX_PANES, openLive, openSaved, paneLive, rpc, run, runRpc, type Sel, setPrefs, setState, splitPane, startSession, toast, useApp } from "../store";
 import { ArtifactCard, ArtifactContext, CodeBlock, EffortChip, EffortSelect, Markdown, Meter, ModelChip, ModelPicker, NavButton, Popover, Resizer, StatusDot } from "./common";
+import { HtmlFormCard } from "./HtmlForm";
 import { ModelBar } from "./ModelBar";
 import { RightPanel } from "./RightPanel";
 
@@ -134,23 +135,136 @@ function contentBlocks(m: Message): ContentBlock[] {
 	return Array.isArray(m.content) ? m.content : [];
 }
 
-const MessageView = memo(function MessageView({ m, index, results, tools, streaming }: { m: Message; index: number; results: Record<string, Message>; tools: Record<string, ToolRun>; streaming: boolean }) {
-	switch (m.role) {
-		case "user": {
-			const text = messageText(m);
-			const images = contentBlocks(m).filter(b => b.type === "image" && b.data && !String(b.data).startsWith("blob:"));
-			if (!text && !images.length) return null;
-			return (
-				<div className="msg msg-user">
-					<div className="bubble">
-						{images.map((b, i) => (
-							<img key={i} src={`data:${b.mimeType};base64,${b.data}`} alt={t("첨부 이미지")} />
-						))}
-						{text}
+/** Where a composer takes text handed back to it: a message taken out of the queue, or one being unsent. */
+const draftSinks = new Map<string, (text: string, images?: { data: string; mimeType: string }[]) => void>();
+
+async function waitIdle(liveId: string): Promise<boolean> {
+	for (let i = 0; i < 300; i++) {
+		const l = getState().lives[liveId];
+		if (!l || l.phase === "exited") return false;
+		if (!l.busy) return true;
+		await new Promise(r => setTimeout(r, 50));
+	}
+	return false;
+}
+
+/**
+ * One of the user's own messages. In a running session it can be rewritten (the conversation goes
+ * back to just before it and continues from the new text) or, while the agent is still answering
+ * it, taken back into the composer.
+ */
+function UserMessage({ m, liveId, fromEnd, busy }: { m: Message; liveId?: string; fromEnd: number; busy: boolean }) {
+	const text = messageText(m);
+	const images = contentBlocks(m).filter(b => b.type === "image" && b.data && !String(b.data).startsWith("blob:"));
+	const [editing, setEditing] = useState(false);
+	const [draft, setDraft] = useState("");
+	const [working, setWorking] = useState(false);
+	if (!text && !images.length) return null;
+	const pictures = images.map(b => ({ data: String(b.data), mimeType: String(b.mimeType) }));
+
+	const resend = async () => {
+		const next = draft.trim();
+		if (!liveId || working || (!next && !pictures.length)) return;
+		setWorking(true);
+		try {
+			if (!(await run("live.rewind", { liveId, fromEnd, text }))) return;
+			setEditing(false);
+			await runRpc(liveId, { type: "prompt", message: next, ...(pictures.length ? { images: pictures.map(p => ({ type: "image", ...p })) } : {}) });
+		} finally {
+			setWorking(false);
+		}
+	};
+	const unsend = async () => {
+		if (!liveId || working) return;
+		setWorking(true);
+		try {
+			await runRpc(liveId, { type: "abort" });
+			if (!(await waitIdle(liveId))) return;
+			if (!(await run("live.rewind", { liveId, fromEnd, text }))) return;
+			draftSinks.get(liveId)?.(text, pictures);
+		} finally {
+			setWorking(false);
+		}
+	};
+
+	if (editing)
+		return (
+			<div className="msg msg-user">
+				<div className="bubble bubble-edit">
+					{images.map((b, i) => (
+						<img key={i} src={`data:${b.mimeType};base64,${b.data}`} alt={t("첨부 이미지")} />
+					))}
+					<textarea
+						className="input"
+						autoFocus
+						rows={Math.min(Math.max(draft.split("\n").length, 2), 12)}
+						value={draft}
+						onChange={e => setDraft(e.target.value)}
+						onKeyDown={e => {
+							if (e.key === "Escape") setEditing(false);
+							if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) void resend();
+						}}
+					/>
+					<small className="muted">{t("이 메시지 뒤의 대화는 접히고, 여기서부터 다시 진행합니다. 그동안 바뀐 파일은 되돌려지지 않습니다.")}</small>
+					<div className="row end">
+						<button type="button" className="btn btn-sm" disabled={working} onClick={() => setEditing(false)}>
+							{t("취소")}
+						</button>
+						<button type="button" className="btn btn-sm btn-primary" disabled={working || (!draft.trim() && !pictures.length)} onClick={() => void resend()}>
+							{working ? <Loader2 size={13} className="spin" /> : null} {t("다시 보내기")}
+						</button>
 					</div>
 				</div>
-			);
-		}
+			</div>
+		);
+	return (
+		<div className="msg msg-user">
+			<div className="bubble">
+				{images.map((b, i) => (
+					<img key={i} src={`data:${b.mimeType};base64,${b.data}`} alt={t("첨부 이미지")} />
+				))}
+				{text}
+			</div>
+			{liveId && fromEnd > 0 && (
+				<div className={`msg-actions ${working ? "on" : ""}`}>
+					{busy && fromEnd === 1 && (
+						<button type="button" className="icon-btn" disabled={working} title={t("에이전트를 멈추고 이 메시지를 입력창으로 되돌립니다")} onClick={() => void unsend()}>
+							{working ? <Loader2 size={13} className="spin" /> : <Undo2 size={13} />} {t("보내기 취소")}
+						</button>
+					)}
+					{!busy && (
+						<button type="button" className="icon-btn" title={t("이 메시지를 고쳐서 다시 보냅니다")} onClick={() => (setDraft(text), setEditing(true))}>
+							<Pencil size={13} /> {t("수정")}
+						</button>
+					)}
+				</div>
+			)}
+		</div>
+	);
+}
+
+const MessageView = memo(function MessageView({
+	m,
+	index,
+	results,
+	tools,
+	streaming,
+	liveId,
+	fromEnd = 0,
+	busy = false,
+}: {
+	m: Message;
+	index: number;
+	results: Record<string, Message>;
+	tools: Record<string, ToolRun>;
+	streaming: boolean;
+	liveId?: string;
+	fromEnd?: number;
+	busy?: boolean;
+}) {
+	switch (m.role) {
+		case "user":
+			return <UserMessage m={m} liveId={liveId} fromEnd={fromEnd} busy={busy} />;
 		case "assistant": {
 			const blocks = contentBlocks(m);
 			return (
@@ -380,7 +494,7 @@ export function UiRequestCard({ liveId, req }: { liveId: string; req: UiRequest 
 	return (
 		<div className={`ui-req ${approval ? "ui-req-approval" : ""}`}>
 			<div className="ui-req-title">
-				<ShieldQuestion size={15} /> {approval ? t("도구 실행 승인: {tool}", { tool: lines[0].slice(12) }) : (lines[0] ?? t("입력 요청"))}
+				<ShieldQuestion size={15} /> {approval ? t("도구 실행 승인: {tool}", { tool: lines[0].slice(12) }) : lines[0] || (req.method === "form" || req.method === "ask" ? t("에이전트의 질문") : t("입력 요청"))}
 			</div>
 			{lines.length > 1 && <pre className="ui-req-detail">{lines.slice(1).join("\n").trim()}</pre>}
 			{req.message && <p>{req.message}</p>}
@@ -478,12 +592,7 @@ export function UiRequestCard({ liveId, req }: { liveId: string; req: UiRequest 
 				</div>
 			)}
 			{req.method === "form" && (
-				<div className="row">
-					<span className="muted">{t("이 요청은 HTML 양식이라 여기서 표시할 수 없습니다.")}</span>
-					<button type="button" className="btn" onClick={() => answer({ cancelled: true })}>
-						{t("기본값으로 진행")}
-					</button>
-				</div>
+				<HtmlFormCard html={String(req.html ?? "")} onSubmit={data => answer({ data })} onCancel={() => answer({ cancelled: true })} />
 			)}
 		</div>
 	);
@@ -549,6 +658,25 @@ function Composer({ live, disabledReason, dropRef }: { live?: LiveState; disable
 	const ta = useRef<HTMLTextAreaElement>(null);
 	const fileInput = useRef<HTMLInputElement>(null);
 	const busy = !!live?.busy;
+
+	const sinkId = live?.liveId;
+	useEffect(() => {
+		if (!sinkId) return;
+		draftSinks.set(sinkId, (handed, pictures) => {
+			// Never over what is being typed: the returned text goes in front of it.
+			setText(cur => (cur.trim() ? `${handed}\n${cur}` : handed));
+			if (pictures?.length) setImages(cur => [...cur, ...pictures]);
+			ta.current?.focus();
+		});
+		return () => void draftSinks.delete(sinkId);
+	}, [sinkId]);
+	const unqueue = async (message: string, queue: "steering" | "followUp") => {
+		if (!live) return;
+		const r = await runRpc(live.liveId, { type: "remove_queued_message", message, queue });
+		if (!r) return;
+		if (!r.removed) return toast(t("이미 전달된 메시지라 취소할 수 없습니다."), "error");
+		draftSinks.get(live.liveId)?.(message, r.images);
+	};
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: resize whenever the text changes
 	useLayoutEffect(() => {
@@ -623,11 +751,17 @@ function Composer({ live, disabledReason, dropRef }: { live?: LiveState; disable
 					{live.queue.steering.map((q, i) => (
 						<span key={`s${i}`} className="chip">
 							<CornerDownRight size={11} /> {q.slice(0, 60)}
+							<button type="button" className="chip-x" aria-label={t("보내기 취소")} title={t("대기 중인 메시지를 취소하고 입력창으로 되돌립니다")} onClick={() => void unqueue(q, "steering")}>
+								<X size={11} />
+							</button>
 						</span>
 					))}
 					{live.queue.followUp.map((q, i) => (
 						<span key={`f${i}`} className="chip chip-muted">
 							<ListPlus size={11} /> {q.slice(0, 60)}
+							<button type="button" className="chip-x" aria-label={t("보내기 취소")} title={t("대기 중인 메시지를 취소하고 입력창으로 되돌립니다")} onClick={() => void unqueue(q, "followUp")}>
+								<X size={11} />
+							</button>
 						</span>
 					))}
 				</div>
@@ -912,6 +1046,13 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 	}, [useLive, live, transcript]);
 	const streamingFrom = useLive && live ? live.messages.length : messages.length;
 	const results = useMemo(() => indexToolResults(messages), [messages]);
+	// Each user message's place counted from the end: how the server finds it again in omp's history.
+	const userFromEnd = useMemo(() => {
+		const out: number[] = [];
+		let n = 0;
+		for (let i = messages.length - 1; i >= 0; i--) out[i] = messages[i].role === "user" ? ++n : 0;
+		return out;
+	}, [messages]);
 	// The conversation ended on a usage-limit error (omp did not, or could not, wait it out).
 	const last = messages[messages.length - 1];
 	const lastLimit = useLive && last?.role === "assistant" && last.stopReason === "error" && USAGE_LIMIT.test(last.errorMessage ?? "");
@@ -1070,7 +1211,7 @@ function ChatPane({ index, sel, host }: { index: number; sel: Sel; host: HTMLEle
 								</div>
 							)}
 							{messages.map((m, i) => (
-								<MessageView key={i} m={m} index={i} results={results} tools={live?.tools ?? {}} streaming={i >= streamingFrom} />
+								<MessageView key={i} m={m} index={i} results={results} tools={live?.tools ?? {}} streaming={i >= streamingFrom} liveId={live?.phase === "ready" ? live.liveId : undefined} fromEnd={m.role === "user" ? userFromEnd[i] : 0} busy={!!live?.busy} />
 							))}
 							{live?.busy && live.retry?.until && live.retry.until - Date.now() > 90_000 && <LimitWait liveId={live.liveId} until={live.retry.until} message={live.retry.errorMessage} />}
 							{live && !live.busy && live.phase === "ready" && lastLimit && <LimitEnded key={messages.length} liveId={live.liveId} provider={live.state?.model?.provider} />}

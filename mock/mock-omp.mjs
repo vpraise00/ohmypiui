@@ -561,6 +561,12 @@ function rpc() {
 			}
 			return;
 		}
+		if (has("양식", "form")) {
+			// What the real ask tool sends: one HTML form (with markup the app must never run).
+			const a = await ask({ method: "form", html: L("<form><p>세션이 메모리에만 있어서 재시작하면 사라집니다.</p><fieldset><legend>세션 저장소</legend><label><input type=\"radio\" name=\"store\" value=\"sqlite\" checked> SQLite: 파일 하나, 새 서비스 없음</label><label><input type=\"radio\" name=\"store\" value=\"redis\"> Redis: 인스턴스 간 공유, 운영 필요</label></fieldset><fieldset><legend>함께 넣을 것</legend><label><input type=\"checkbox\" name=\"extras\" value=\"migrate\"> 마이그레이션 스크립트</label><label><input type=\"checkbox\" name=\"extras\" value=\"tests\" checked> 테스트</label></fieldset><label>세션 유지 기간(일) <input type=\"number\" name=\"ttl_days\" value=\"30\" min=\"1\"></label><label>메모 <textarea name=\"note\" rows=\"2\" placeholder=\"추가로 알려 줄 것\"></textarea></label><script>window.__hf_pwned = 1</script><img src=\"x\" onerror=\"window.__hf_pwned = 2\" alt=\"그림\"></form>", "<form><p>Sessions live in memory and are lost on restart.</p><fieldset><legend>Session store</legend><label><input type=\"radio\" name=\"store\" value=\"sqlite\" checked> SQLite: one file, no new service</label><label><input type=\"radio\" name=\"store\" value=\"redis\"> Redis: shared across instances, needs ops</label></fieldset><fieldset><legend>Also include</legend><label><input type=\"checkbox\" name=\"extras\" value=\"migrate\"> Migration script</label><label><input type=\"checkbox\" name=\"extras\" value=\"tests\" checked> Tests</label></fieldset><label>Session lifetime (days) <input type=\"number\" name=\"ttl_days\" value=\"30\" min=\"1\"></label><label>Notes <textarea name=\"note\" rows=\"2\" placeholder=\"Anything else to know\"></textarea></label></form>") });
+			await assistant([{ text: a.cancelled ? L("질문을 건너뛰었습니다. 기본값으로 진행합니다.", "The question was skipped; going with the defaults.") : `${L("받은 답변", "Answers received")}:\n\n\`\`\`json\n${JSON.stringify(a.data, null, 2)}\n\`\`\`` }]);
+			return;
+		}
 		if (has("질문", "ask", "물어")) {
 			const a = await ask({ method: "ask", questions: [{ id: "db", header: "DB", question: "어떤 데이터베이스를 쓸까요?", options: [{ label: "PostgreSQL", description: "기존 인프라와 동일" }, { label: "SQLite", description: "설치 없이 파일 하나" }], recommended: "PostgreSQL" }] });
 			const picked = a.answers?.[0]?.customInput || a.answers?.[0]?.selectedOptions?.[0] || "(선택 안 함)";
@@ -645,6 +651,28 @@ function rpc() {
 			case "set_ask_dialog": return ok({ enabled: c.enabled });
 			case "get_state": return ok(state());
 			case "get_messages": return ok({ messages: session.messages });
+			case "get_entries": {
+				const entries = session.messages.map((message, i) => ({ type: "message", id: `e${i}`, parentId: i ? `e${i - 1}` : null, message }));
+				return ok({ entries, leafId: entries.length ? `e${entries.length - 1}` : null });
+			}
+			case "navigate_tree": {
+				const at = Number(String(c.entryId).slice(1));
+				const target = session.messages[at];
+				if (!target) return fail("Entry not found");
+				if (streaming) return fail("Session is busy");
+				// A user message rewinds past itself and hands its text back.
+				session.messages = session.messages.slice(0, target.role === "user" ? at : at + 1);
+				const text = typeof target.content === "string" ? target.content : (target.content ?? []).filter(b => b.type === "text").map(b => b.text).join("\n");
+				return ok(target.role === "user" ? { cancelled: false, editorText: text } : { cancelled: false });
+			}
+			case "remove_queued_message": {
+				const list = queue[c.queue === "followUp" ? "followUp" : "steering"];
+				const at = list.indexOf(c.message);
+				if (at < 0) return ok({ removed: false });
+				list.splice(at, 1);
+				send({ type: "queue_update", steering: queue.steering, followUp: queue.followUp });
+				return ok({ removed: true });
+			}
 			case "get_session_stats": return ok({ sessionId: session.id, userMessages: session.messages.filter(m => m.role === "user").length, assistantMessages: session.messages.filter(m => m.role === "assistant").length, toolCalls: totals.tools, toolResults: totals.tools, totalMessages: session.messages.length, tokens: { input: totals.input, output: totals.output, cacheRead: 0, cacheWrite: 0, total: totals.input + totals.output }, premiumRequests: 0, cost: totals.cost, sessionFile: session.file });
 			case "get_available_models": return ok({ models: MODELS });
 			case "get_available_thinking_levels": return ok({ levels: ["off", ...(current.thinking?.efforts ?? [])] });

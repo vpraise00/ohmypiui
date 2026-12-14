@@ -80,7 +80,7 @@ interface Device {
 /** RPC commands a paired remote device may not send. */
 const REMOTE_BLOCKED_RPC = new Set(["login", "logout", "bash", "set_host_tools", "set_host_uri_schemes", "export_html", "open_session"]);
 /** Bridge ops available to remote devices: conversation control only. */
-const REMOTE_OPS = new Set(["hello", "sessions.list", "sessions.read", "live.list", "live.start", "live.rpc", "live.ui", "live.stop", "fs.readText", "device.forget", "usage.get", "artifacts.list", "artifacts.get", "artifacts.sync", "media.urls", "browser.watch"]);
+const REMOTE_OPS = new Set(["hello", "sessions.list", "sessions.read", "live.list", "live.start", "live.rpc", "live.rewind", "live.ui", "live.stop", "fs.readText", "device.forget", "usage.get", "artifacts.list", "artifacts.get", "artifacts.sync", "media.urls", "browser.watch"]);
 
 /** Files attached from a browser are kept here; the agent is given their path. */
 const UPLOAD_DIR = path.join(APP_DIR, "uploads");
@@ -758,6 +758,9 @@ ${install}
 				if (client.role === "remote" && (m.liveId === "util" || REMOTE_BLOCKED_RPC.has(m.cmd?.type)))
 					throw new Error("원격 기기에서는 사용할 수 없는 명령입니다.");
 				return hub.rpc(m.liveId, m.cmd);
+			case "live.rewind":
+				if (client.role === "remote" && m.liveId === "util") throw new Error("원격 기기에서는 사용할 수 없는 기능입니다.");
+				return hub.rewind(m.liveId, m.fromEnd, m.text);
 			case "live.ui":
 				if (client.role === "remote" && m.liveId === "util") throw new Error("원격 기기에서는 사용할 수 없는 기능입니다.");
 				hub.uiResponse(m.liveId, m.response);

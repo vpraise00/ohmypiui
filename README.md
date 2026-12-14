@@ -24,6 +24,7 @@ The installer is not code-signed, so Windows SmartScreen may warn before it runs
 - A new session can run on this PC or inside a WSL distro: pick the environment, then the folder.
 - The installed Windows app looks for new releases and updates itself: a button in the sidebar downloads the installer, checks it against the release checksum and restarts into the new version.
 - Plugins: browse the plugins of omp's marketplaces (the Claude Code format) by category, search them, and install, turn off, upgrade or remove them from the app.
+- Questions and second thoughts: the agent's questions arrive as a form you fill in right in the chat (choices, "Other" answers, numbers, notes). A message you sent can be rewritten and sent again from that point, taken back while the agent is still answering, or pulled out of the queue.
 
 **Artifacts**
 - An `artifact` tool is registered with every session (RPC `set_host_tools`; nothing is installed). The agent makes dashboards, reports, documents and diagrams with it and calls it again with the same id to revise them.

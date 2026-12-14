@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 import os from "node:os";
-import { applyFrame, emptyLive } from "../shared/reduce";
+import { applyFrame, emptyLive, messageText } from "../shared/reduce";
 import type { LiveState } from "../shared/types";
 import type { OmpCommand } from "./locate";
 import { RpcProcess } from "./rpc";
@@ -194,6 +194,27 @@ export class SessionHub extends EventEmitter {
 				break;
 		}
 		return data;
+	}
+
+	/**
+	 * Takes the conversation back to just before one of the user's messages, so it can be rewritten.
+	 * The message is named by its place among the user's messages counted from the end, and by its
+	 * text: the count alone could point at another message once the session has been compacted.
+	 */
+	async rewind(liveId: string, fromEnd: number, text: string): Promise<{ text: string }> {
+		const live = this.lives.get(liveId);
+		if (!live) throw new Error("세션을 찾을 수 없습니다.");
+		const found = await live.rpc.call({ type: "get_entries" });
+		const byId = new Map<string, any>((found?.entries ?? []).map((e: any) => [e.id, e]));
+		const users: any[] = [];
+		for (let e = byId.get(found?.leafId); e; e = e.parentId ? byId.get(e.parentId) : undefined) {
+			if (e.type === "message" && e.message?.role === "user") users.unshift(e);
+		}
+		const target = Number.isInteger(fromEnd) && fromEnd > 0 ? users[users.length - fromEnd] : undefined;
+		if (!target || messageText(target.message).trim() !== String(text ?? "").trim()) throw new Error("이 메시지로는 되돌릴 수 없습니다.");
+		const data = await this.rpc(liveId, { type: "navigate_tree", entryId: target.id });
+		if (data?.cancelled) throw new Error("되돌리기가 취소되었습니다.");
+		return { text: typeof data?.editorText === "string" ? data.editorText : text };
 	}
 
 	uiResponse(liveId: string, response: { id: string; [k: string]: any }): void {
