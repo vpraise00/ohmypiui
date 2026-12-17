@@ -15,7 +15,7 @@ The installer is not code-signed, so Windows SmartScreen may warn before it runs
 - Streaming answers, thinking blocks, tool cards, approvals and questions answered in place.
 - While the agent works: steer it (Enter), queue a message for when it finishes (Ctrl+Enter), or stop it.
 - `/` command completion, files and images by drag and drop, paste or the clip button.
-- Two conversations side by side; every divider can be dragged.
+- Up to four conversations at once: in a row (2, 3 or 4 across) or as a 2×2 grid. Drag a session from the sidebar onto a pane to put it there, or onto a pane's left or right edge to open it beside it; drag a pane's title to move it.
 - The conversation opens at its newest message, and a round button jumps back to the bottom.
 
 **Sessions and environments**
@@ -141,7 +141,7 @@ The UI talks to the bridge server over one WebSocket only, which is why the desk
 - The agent's browser view covers sessions started on this PC after the option is on. WSL sessions and sessions that pick another browser (`app: "own"`, the relay) are not shown.
 - The Android app has been built and signature-checked; phone and foldable layouts were checked in a desktop browser at those sizes, not on a physical device.
 - Remote connections are HTTP. TLS is a later step.
-- Split view has two panes. Plugin and skill installation, secrets and SSH hosts are managed with the omp CLI.
+- With three or four panes the widths are equal (only the two-pane divider can be dragged). Plugin and skill installation, secrets and SSH hosts are managed with the omp CLI.
 - Session files of tens of megabytes show the last 300 entries of the active branch when opened from disk.
 - Setting descriptions are translated as of omp 19.7.1; settings added later appear in English.
 

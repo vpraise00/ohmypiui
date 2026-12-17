@@ -4,7 +4,8 @@ import type { LiveState, SavedSession } from "../../shared/types";
 import { messageText } from "../../shared/reduce";
 import { ago, baseName, shortPath } from "../lib/format";
 import { t } from "../lib/i18n";
-import { call, run, liveForPath, openLive, openSaved, setPrefs, setState, useApp } from "../store";
+import { call, run, liveForPath, openLive, openSaved, setDragged, setPrefs, setState, useApp } from "../store";
+import { DRAG_TYPE } from "./Chat";
 import { BrandMark, Resizer, StatusDot } from "./common";
 
 const SIDEBAR_MIN = 200;
@@ -99,7 +100,18 @@ export function Sidebar() {
 						<h4>{t("실행 중")}</h4>
 						{running.map(l => (
 							<div key={l.liveId} className={`session-item ${inChat && panes.some(p => p.liveId === l.liveId) ? "active" : ""}`}>
-								<button type="button" className="session-main" onClick={() => openLive(l.liveId)}>
+								<button
+									type="button"
+									className="session-main"
+									onClick={() => openLive(l.liveId)}
+									draggable
+									onDragStart={e => {
+										e.dataTransfer.setData(DRAG_TYPE, "1");
+										e.dataTransfer.effectAllowed = "move";
+										setDragged({ liveId: l.liveId });
+									}}
+									onDragEnd={() => setDragged(undefined)}
+								>
 									<StatusDot status={liveStatus(l)} />
 									<span className="session-text">
 										<b>{liveTitle(l)}</b>
@@ -136,7 +148,19 @@ export function Sidebar() {
 						{!collapsed[key] &&
 							list.map(s => (
 								<div key={s.path} className={`session-item ${inChat && panes.some(p => p.path === s.path && !p.liveId) ? "active" : ""}`}>
-									<button type="button" className="session-main" onClick={() => void openSaved(s.path)} title={shortPath(s.cwd, hello?.home)}>
+									<button
+										type="button"
+										className="session-main"
+										onClick={() => void openSaved(s.path)}
+										title={shortPath(s.cwd, hello?.home)}
+										draggable
+										onDragStart={e => {
+											e.dataTransfer.setData(DRAG_TYPE, "1");
+											e.dataTransfer.effectAllowed = "move";
+											setDragged({ path: s.path });
+										}}
+										onDragEnd={() => setDragged(undefined)}
+									>
 										<StatusDot status={s.status} />
 										<span className="session-text">
 											<b>{s.title ?? s.firstMessage ?? t("제목 없음")}</b>

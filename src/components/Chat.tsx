@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowDown, ArrowUp, Bot, Brain, Check, ChevronRight, Columns2, Copy, CornerDownRight, Download, ExternalLink, FileText, Hourglass, ListPlus, Loader2, MoreHorizontal, PanelRight, Paperclip, Pencil, ShieldQuestion, Square, Terminal, Undo2, Upload, Wrench, X } from "lucide-react";
+import { AlertTriangle, ArrowDown, ArrowUp, Bot, Brain, Check, ChevronRight, Columns2, Columns3, Copy, CornerDownRight, Download, ExternalLink, FileText, Grid2x2, Hourglass, ListPlus, Loader2, MoreHorizontal, PanelRight, Paperclip, Pencil, ShieldQuestion, Square, Terminal, Undo2, Upload, Wrench, X } from "lucide-react";
 import { Fragment, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { indexToolResults, messageText } from "../../shared/reduce";
@@ -8,7 +8,7 @@ import { type AttachedFile, attachFile, downloadFile, fileSize, fileUrl, isImage
 import { locale, t } from "../lib/i18n";
 import { copyText } from "../lib/math";
 import { ago, baseName, cost, duration, modelKey, shortPath, tokens } from "../lib/format";
-import { call, closePane, ensureLive, focusPane, getState, loadLibrary, loadModels, MAX_PANES, openLive, openSaved, paneLive, rpc, run, runRpc, type Sel, setPrefs, setState, splitPane, startSession, toast, useApp } from "../store";
+import { call, canInsertPane, closePane, ensureLive, focusPane, getDragged, getState, loadLibrary, loadModels, MAX_PANES, openLive, openSaved, paneLive, placePane, rpc, run, runRpc, type Sel, setDragged, setPrefs, setState, splitPane, startSession, toast, useApp } from "../store";
 import { ArtifactCard, ArtifactContext, CodeBlock, EffortChip, EffortSelect, Markdown, Meter, ModelChip, ModelPicker, NavButton, Popover, Resizer, StatusDot } from "./common";
 import { HtmlFormCard } from "./HtmlForm";
 import { ModelBar } from "./ModelBar";
@@ -902,10 +902,15 @@ function Composer({ live, disabledReason, dropRef }: { live?: LiveState; disable
 }
 
 // ── header ─────────────────────────────────────────────────────────────────
+/** Marks a drag as one of this app's sessions; which session it is travels in the store. */
+export const DRAG_TYPE = "application/x-ompui-session";
+
 function Header({ live, title, cwd, env, index }: { live?: LiveState; title: string; cwd: string; env?: string; index: number }) {
 	const home = useApp(s => s.hello?.home);
 	const panel = useApp(s => s.panel);
 	const paneCount = useApp(s => s.panes.length);
+	const sel = useApp(s => s.panes[index]);
+	const grid = useApp(s => s.prefs.grid);
 	const [editing, setEditing] = useState(false);
 	const [draft, setDraft] = useState(title);
 	const ready = live?.phase === "ready";
@@ -926,7 +931,20 @@ function Header({ live, title, cwd, env, index }: { live?: LiveState; title: str
 					// biome-ignore lint/a11y/noAutofocus: the field replaces the title the user just clicked
 					<input className="input" autoFocus value={draft} onChange={e => setDraft(e.target.value)} onBlur={() => void rename()} onKeyDown={e => (e.key === "Enter" ? void rename() : e.key === "Escape" && setEditing(false))} />
 				) : (
-					<button type="button" className="title-btn" title={t("이름 바꾸기")} onClick={() => (setDraft(title), setEditing(true))}>
+					<button
+						type="button"
+						className="title-btn"
+						title={t("이름 바꾸기")}
+						onClick={() => (setDraft(title), setEditing(true))}
+						draggable={!!sel && paneCount > 1}
+						onDragStart={e => {
+							if (!sel) return;
+							e.dataTransfer.setData(DRAG_TYPE, "1");
+							e.dataTransfer.effectAllowed = "move";
+							setDragged(sel);
+						}}
+						onDragEnd={() => setDragged(undefined)}
+					>
 						{title}
 					</button>
 				)}
@@ -958,11 +976,17 @@ function Header({ live, title, cwd, env, index }: { live?: LiveState; title: str
 						</div>
 					)}
 				</Popover>
-				{paneCount < MAX_PANES ? (
+				{paneCount >= 3 && (
+					<button type="button" className="icon-btn hide-narrow" title={grid ? t("한 줄로 나란히 배치") : t("2×2 격자로 배치")} onClick={() => setPrefs({ grid: !grid })}>
+						{grid ? <Columns3 size={17} /> : <Grid2x2 size={17} />}
+					</button>
+				)}
+				{paneCount < MAX_PANES && (
 					<button type="button" className="icon-btn hide-narrow" title={t("화면 분할 — 옆에 다른 세션 열기")} onClick={() => splitPane()}>
 						<Columns2 size={17} />
 					</button>
-				) : (
+				)}
+				{paneCount > 1 && (
 					<button type="button" className="icon-btn hide-narrow" title={t("이 분할 닫기")} onClick={() => closePane(index)}>
 						<X size={17} />
 					</button>
@@ -1031,18 +1055,37 @@ export function Chat() {
 	const focus = useApp(s => s.focus);
 	const panel = useApp(s => s.panel);
 	const split = useApp(s => s.prefs.split);
+	const grid = useApp(s => s.prefs.grid);
 	const [host, setHost] = useState<HTMLElement | null>(null);
 	const row = useRef<HTMLDivElement>(null);
+	// Where a dragged session would land: in a pane, or in a new one at its left or right edge.
+	const [drop, setDrop] = useState<{ index: number; where: "replace" | "before" | "after" } | null>(null);
+	const many = panes.length >= 3;
+	const zone = (e: React.DragEvent<HTMLElement>, index: number) => {
+		const sel = getDragged();
+		if (!sel || !e.dataTransfer.types.includes(DRAG_TYPE)) return null;
+		const r = e.currentTarget.getBoundingClientRect();
+		const x = (e.clientX - r.left) / r.width;
+		const where = !canInsertPane(getState(), sel) ? "replace" : x < 0.28 ? "before" : x > 0.72 ? "after" : "replace";
+		return { index, where } as const;
+	};
 	const ratio = (clientX: number) => {
 		const r = row.current!.getBoundingClientRect();
 		return Math.min(0.75, Math.max(0.25, (clientX - r.left) / r.width));
 	};
 	return (
 		<div className="chat-layout">
-			<div className={`panes ${panes.length > 1 ? "split" : ""}`} ref={row} style={{ "--split": split } as React.CSSProperties}>
+			<div
+				className={`panes ${panes.length > 1 ? "split" : ""} ${many ? `many n${panes.length}` : ""} ${many && grid ? "grid" : ""}`}
+				ref={row}
+				style={{ "--split": split, "--n": panes.length } as React.CSSProperties}
+				onDragLeave={e => {
+					if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDrop(null);
+				}}
+			>
 				{panes.map((sel, i) => (
 					<Fragment key={i}>
-						{i > 0 && (
+						{i > 0 && !many && (
 							<Resizer
 								className="resizer-split"
 								label={t("분할 경계")}
@@ -1052,7 +1095,28 @@ export function Chat() {
 								onNudge={d => setPrefs({ split: Math.min(0.75, Math.max(0.25, split + d * 0.03)) })}
 							/>
 						)}
-						<div className={`pane ${i === focus ? "focused" : ""}`} onPointerDownCapture={() => focusPane(i)} onFocusCapture={() => focusPane(i)}>
+						<div
+							className={`pane ${i === focus ? "focused" : ""}`}
+							onPointerDownCapture={() => focusPane(i)}
+							onFocusCapture={() => focusPane(i)}
+							onDragOver={e => {
+								const z = zone(e, i);
+								if (!z) return;
+								e.preventDefault();
+								e.dataTransfer.dropEffect = "move";
+								if (drop?.index !== z.index || drop.where !== z.where) setDrop(z);
+							}}
+							onDrop={e => {
+								const z = zone(e, i);
+								const dragged = getDragged();
+								setDrop(null);
+								setDragged(undefined);
+								if (!z || !dragged) return;
+								e.preventDefault();
+								placePane(dragged, z.index, z.where);
+							}}
+						>
+							{drop?.index === i && <div className={`drop-hint drop-${drop.where}`} />}
 							{sel.liveId || sel.path ? <ChatPane index={i} sel={sel} host={i === focus ? host : null} /> : <EmptyPane index={i} canClose={panes.length > 1} />}
 						</div>
 					</Fragment>

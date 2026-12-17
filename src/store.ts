@@ -44,6 +44,8 @@ export interface Prefs {
 	artifactW: number;
 	/** Share of the width the left pane takes in split view. */
 	split: number;
+	/** Three or four panes as a grid of two columns, instead of one row. */
+	grid: boolean;
 	/** Which session sources the sidebar lists ("" = all). */
 	source: string;
 	/** Interface language; "auto" follows the browser. */
@@ -51,7 +53,7 @@ export interface Prefs {
 }
 
 export type Sel = { liveId?: string; path?: string };
-export const MAX_PANES = 2;
+export const MAX_PANES = 4;
 
 const DEFAULT_PREFS: Prefs = {
 	theme: "system",
@@ -62,6 +64,7 @@ const DEFAULT_PREFS: Prefs = {
 	panelW: 0,
 	artifactW: 0,
 	split: 0.5,
+	grid: false,
 	source: "",
 	lang: "auto",
 };
@@ -350,7 +353,8 @@ function show(sel: Sel, inSplit = false): void {
 		const at = s.panes.findIndex(p => samePane(p, sel));
 		if (at >= 0) return { view: { kind: "chat" }, focus: at, panes: s.panes.map((p, i) => (i === at ? sel : p)) };
 		if (inSplit && s.view.kind === "chat" && (s.sel.liveId || s.sel.path)) {
-			const other = s.panes.length < MAX_PANES ? s.panes.length : s.focus === 0 ? 1 : 0;
+			// A free place first; when all are taken, the pane after the focused one gives way.
+			const other = s.panes.length < MAX_PANES ? s.panes.length : (s.focus + 1) % s.panes.length;
 			const panes = [...s.panes];
 			panes[other] = sel;
 			return { view: { kind: "chat" }, panes, focus: other };
@@ -372,6 +376,42 @@ export async function openSaved(path: string, inSplit = false): Promise<void> {
 
 export function openLive(liveId: string, inSplit = false): void {
 	show({ liveId, path: state.lives[liveId]?.sessionFile }, inSplit);
+}
+
+/** The session being dragged from the sidebar or a pane's title: a drop only says where. */
+let dragged: Sel | undefined;
+export const setDragged = (sel: Sel | undefined): void => void (dragged = sel);
+export const getDragged = (): Sel | undefined => dragged;
+
+/** Whether a dragged session can get a pane of its own beside the others (it has one already, or one is free). */
+export const canInsertPane = (s: AppState, sel: Sel): boolean => s.panes.length < MAX_PANES || s.panes.some(p => samePane(p, sel));
+
+/**
+ * Puts a conversation where it was dropped: into pane `target`, or into a new pane before or after
+ * it. One that is on screen already moves there instead of showing twice.
+ */
+export function placePane(sel: Sel, target: number, where: "replace" | "before" | "after"): void {
+	const full: Sel = sel.liveId ? { liveId: sel.liveId, path: state.lives[sel.liveId]?.sessionFile } : { path: sel.path, liveId: sel.path ? liveForPath(state, sel.path)?.liveId : undefined };
+	if (!full.liveId && !full.path) return;
+	setState(s => {
+		const panes = [...s.panes];
+		const from = panes.findIndex(p => samePane(p, full));
+		if (target < 0 || target >= panes.length) return {};
+		if (where === "replace") {
+			// Dropped on another pane while on screen: the two trade places.
+			if (from >= 0 && from !== target) [panes[from], panes[target]] = [panes[target], panes[from]];
+			else panes[target] = full;
+			return { view: { kind: "chat" }, panes, focus: target };
+		}
+		let at = where === "before" ? target : target + 1;
+		if (from >= 0) {
+			panes.splice(from, 1);
+			if (from < at) at--;
+		} else if (panes.length >= MAX_PANES) return {};
+		panes.splice(at, 0, full);
+		return { view: { kind: "chat" }, panes, focus: at };
+	});
+	if (full.path) void loadTranscript(full.path);
 }
 
 export function focusPane(index: number): void {
