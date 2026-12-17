@@ -8,7 +8,7 @@ import { t } from "../lib/i18n";
 import { call, ensureLive, loadModels, runRpc, setState, toast, useApp } from "../store";
 import { EffortChip, Meter, ModelChip, Popover } from "./common";
 
-const EFFORT_NAME: Record<string, string> = { off: "끔", minimal: "최소", low: "낮음", medium: "중간", high: "높음", xhigh: "매우 높음", max: "최대" };
+const EFFORT_NAME: Record<string, string> = { off: "끔", minimal: "최소", low: "낮음", medium: "중간", high: "높음", xhigh: "매우 높음", max: "최대", persistent: "지속" };
 const effortName = (level: string): string => (level in EFFORT_NAME ? t(EFFORT_NAME[level]) : level);
 const ALL_LEVELS = ["minimal", "low", "medium", "high", "xhigh", "max"];
 

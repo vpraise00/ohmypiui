@@ -49,7 +49,7 @@ export function shortPath(p: string, home?: string): string {
 	return p;
 }
 
-const LEVELS = new Set(["off", "minimal", "low", "medium", "high", "xhigh", "max", "auto", "inherit"]);
+const LEVELS = new Set(["off", "minimal", "low", "medium", "high", "xhigh", "max", "persistent", "auto", "inherit"]);
 
 /** Splits an omp model selector like "anthropic/claude-x:high" into model and thinking level. */
 export function parseSelector(sel: string | undefined): { model: string; level: string } {
