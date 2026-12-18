@@ -22,6 +22,7 @@ The installer is not code-signed, so Windows SmartScreen may warn before it runs
 - Existing omp CLI sessions from `~/.omp/agent/sessions`, grouped by project, ready to continue.
 - Sessions of WSL distros, other omp profiles and folders you add are listed too.
 - A new session can run on this PC or inside a WSL distro: pick the environment, then the folder.
+- If your omp CLI lives inside WSL, choose that distro in Settings › General › omp environment: the app then uses the CLI's own logins, models, settings and plugins instead of a separate copy on Windows.
 - The installed Windows app looks for new releases and updates itself: a button in the sidebar downloads the installer, checks it against the release checksum and restarts into the new version.
 - Plugins: browse the plugins of omp's marketplaces (the Claude Code format) by category, search them, and install, turn off, upgrade or remove them from the app.
 - Questions and second thoughts: the agent's questions arrive as a form you fill in right in the chat (choices, "Other" answers, numbers, notes). A message you sent can be rewritten and sent again from that point, taken back while the agent is still answering, or pulled out of the queue. Maths written as LaTeX is drawn as formulas, and every code block has a copy button.

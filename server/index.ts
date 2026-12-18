@@ -177,6 +177,22 @@ export async function startServer(opts: ServerOptions = {}) {
 		return omp;
 	};
 
+	/**
+	 * The omp the settings screens talk to. Normally this PC's; when the user's CLI lives in a WSL
+	 * distro and they chose it, that one, so that logins and settings are the CLI's own.
+	 */
+	let firstScan: Promise<void> = Promise.resolve();
+	const main = async (): Promise<{ omp: OmpCommand; agentDir: string }> => {
+		const id = config.primaryEnv;
+		if (!id || id === "local" || opts.demo) return { omp: needOmp(), agentDir: ompInfo.agentDir };
+		// Distros are found in the background at startup: wait rather than answer from the wrong store.
+		if (!sources.some(x => x.id === id)) await Promise.race([firstScan, new Promise(r => setTimeout(r, 25_000))]);
+		const src = sources.find(x => x.id === id);
+		const o = src?.canRun ? sourceCommand(src, omp) : null;
+		if (!src || !o) throw new Error("기본 omp 환경을 찾을 수 없습니다. 설정 › 일반에서 다시 고르세요.");
+		return { omp: o, agentDir: src.agentDir };
+	};
+
 	const broadcast = (push: Push | ((c: Client) => Push), filter?: (c: Client) => boolean) => {
 		for (const c of clients) {
 			if (filter && !filter(c)) continue;
@@ -661,6 +677,8 @@ ${install}
 			case "app.config.set": {
 				Object.assign(config, m.patch ?? {});
 				saveConfig(config);
+				// The helper omp that answers the settings screens belongs to the environment just left.
+				if (m.patch && "primaryEnv" in m.patch) hub.remove("util");
 				({ info: ompInfo, omp } = await describeOmp(config, !!opts.demo));
 				broadcast(c => ({ ev: "hello.changed", hello: hello(c.role) }));
 				broadcast({ ev: "sessions.changed" });
@@ -772,48 +790,48 @@ ${install}
 				hub.remove(m.liveId);
 				return {};
 			case "util.rpc": {
-				const id = hub.util(needOmp());
+				const id = hub.util((await main()).omp);
 				await hub.whenReady(id);
 				return hub.rpc(id, m.cmd);
 			}
 
 			// ── omp configuration ─────────────────────────────────────────
 			case "config.list":
-				return cli.configList(needOmp());
+				return cli.configList((await main()).omp);
 			case "config.set":
-				return cli.configSet(needOmp(), m.key, m.value);
+				return cli.configSet((await main()).omp, m.key, m.value);
 			case "config.reset":
-				return cli.configReset(needOmp(), m.key);
+				return cli.configReset((await main()).omp, m.key);
 			case "usage.get":
-				return cli.usage(needOmp());
+				return cli.usage((await main()).omp);
 			case "accounts.repair":
-				return cli.repairAccountPolicies(needOmp());
+				return cli.repairAccountPolicies((await main()).omp);
 			case "agents.list":
-				return { agents: cli.listAgents(ompInfo.agentDir, config.recentProjects) };
+				return { agents: cli.listAgents((await main()).agentDir, config.recentProjects) };
 			case "agents.read":
-				return cli.readAgent(ompInfo.agentDir, config.recentProjects, m.path);
+				return cli.readAgent((await main()).agentDir, config.recentProjects, m.path);
 			case "agents.save":
-				return { path: cli.saveAgent(ompInfo.agentDir, config.recentProjects, m.agent ?? {}) };
+				return { path: cli.saveAgent((await main()).agentDir, config.recentProjects, m.agent ?? {}) };
 			case "agents.delete":
-				cli.deleteAgent(ompInfo.agentDir, config.recentProjects, m.path);
+				cli.deleteAgent((await main()).agentDir, config.recentProjects, m.path);
 				return {};
 			case "collab.list":
-				return cli.collabList(needOmp()).catch(err => ({ hosts: [], error: String(err.message) }));
+				return cli.collabList((await main()).omp).catch(err => ({ hosts: [], error: String(err.message) }));
 			case "collab.link":
-				return cli.collabLink(needOmp(), String(m.hostId), !!m.view);
+				return cli.collabLink((await main()).omp, String(m.hostId), !!m.view);
 			case "omp.updateCheck":
 				return cli.updateCheck(needOmp());
 			case "ext.list": {
-				const o = needOmp();
+				const o = (await main()).omp;
 				const [plugins, skills] = await Promise.all([
 					cli.pluginList(o).catch(err => ({ error: String(err.message) })),
 					cli.skillList(o).catch(err => ({ error: String(err.message) })),
 				]);
-				return { plugins, skills, local: cli.localSkills(ompInfo.agentDir), mcp: cli.mcpRead(ompInfo.agentDir) };
+				return { plugins, skills, local: cli.localSkills((await main()).agentDir), mcp: cli.mcpRead((await main()).agentDir) };
 			}
 			case "mcp.save":
-				cli.mcpWrite(ompInfo.agentDir, m.servers, Array.isArray(m.disabled) ? m.disabled : []);
-				return cli.mcpRead(ompInfo.agentDir);
+				cli.mcpWrite((await main()).agentDir, m.servers, Array.isArray(m.disabled) ? m.disabled : []);
+				return cli.mcpRead((await main()).agentDir);
 			case "app.attention":
 				opts.attention?.();
 				return {};
@@ -887,7 +905,7 @@ ${install}
 
 			// ── plugins (this PC's window only: installing one runs code here) ──
 			case "plugins.catalog":
-				return plugins.catalog(needOmp(), path.dirname(ompInfo.agentDir));
+				return plugins.catalog((await main()).omp, path.dirname((await main()).agentDir));
 			case "plugins.marketplace.add":
 			case "plugins.marketplace.remove":
 			case "plugins.marketplace.update":
@@ -896,7 +914,7 @@ ${install}
 			case "plugins.upgrade":
 			case "plugins.enable":
 			case "plugins.disable": {
-				const o = needOmp();
+				const o = (await main()).omp;
 				if (o.demo) throw new Error("데모 모드에서는 플러그인을 설치하거나 바꿀 수 없습니다.");
 				const message =
 					m.op === "plugins.marketplace.add"
@@ -995,7 +1013,7 @@ ${install}
 		}
 	};
 
-	void refreshSources();
+	firstScan = refreshSources();
 	void applyUsagePolicy(omp);
 
 	// ── listen (loopback) ───────────────────────────────────────────────────

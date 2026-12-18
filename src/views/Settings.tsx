@@ -70,6 +70,8 @@ function General() {
 	};
 	const save = (patch: Record<string, unknown>) => void run("app.config.set", { patch }).then(r => r && toast(t("저장했습니다.")));
 	const omp = hello.omp;
+	// Environments whose omp can stand in for this PC's: the distros that have one.
+	const mainEnvs = hello.sources.filter(e => e.canRun && (e.kind === "local" || e.kind === "wsl"));
 	const app = hello.update;
 	const [appCheck, setAppCheck] = useState<"checking" | "none" | "failed">();
 	const checkApp = async () => {
@@ -252,6 +254,28 @@ function General() {
 					</div>
 				</div>
 			</Section>
+			{mainEnvs.length > 1 && (
+				<Section title={t("omp 환경")} hint={t("omp CLI를 WSL에서 쓰고 있다면 그 배포판을 고르세요. 계정(로그인), 모델, omp 설정, 플러그인, 사용량이 CLI와 같아지고, 새 세션도 기본으로 그곳에서 실행됩니다.")}>
+					<div className="field">
+						<label htmlFor="primary-env">{t("로그인과 설정을 가져올 omp")}</label>
+						<select
+							id="primary-env"
+							className="input"
+							value={mainEnvs.some(e => e.id === hello.config.primaryEnv) ? hello.config.primaryEnv : "local"}
+							onChange={e => void run("app.config.set", { patch: { primaryEnv: e.target.value } }).then(r => r && window.location.reload())}
+						>
+							{mainEnvs.map(e => (
+								<option key={e.id} value={e.id}>
+									{e.kind === "local" ? t("이 PC") : e.label}
+								</option>
+							))}
+						</select>
+						{hello.config.primaryEnv && hello.config.primaryEnv !== "local" && !mainEnvs.some(e => e.id === hello.config.primaryEnv) && (
+							<small className="muted">{t("고른 환경을 지금 찾을 수 없습니다. WSL이 켜져 있는지 확인하세요.")}</small>
+						)}
+					</div>
+				</Section>
+			)}
 			<Section title={t("새 세션 기본값")}>
 				<div className="field">
 					<label htmlFor="approval">{t("도구 승인 방식")}</label>

@@ -196,6 +196,11 @@ export interface AppConfig {
 	remotePort?: number;
 	/** "auto": an installed omp if there is one, otherwise the bundled copy. */
 	ompSource?: "auto" | "installed" | "bundled";
+	/**
+	 * The omp whose logins, settings, models and plugins the app shows and whose environment new
+	 * sessions start in: a source id ("local" or a WSL distro). Unset means this PC.
+	 */
+	primaryEnv?: string;
 	/** Read sessions from WSL distros too (default on). */
 	scanWsl?: boolean;
 	/** Extra omp agent directories whose sessions are listed. */

@@ -11,8 +11,11 @@ export function Welcome() {
 	const [picking, setPicking] = useState(false);
 	// Where the new session runs: this PC, or an omp inside a WSL distro.
 	const envs = useMemo(() => (hello?.sources ?? []).filter(s => s.canRun && (s.kind === "local" || s.kind === "wsl")), [hello]);
-	const [envId, setEnvId] = useState("local");
-	const env = envs.find(e => e.id === envId)?.kind === "wsl" ? envId : undefined;
+	const [envId, setEnvId] = useState("");
+	// Until the user picks one here, the environment chosen in Settings.
+	const primary = hello?.config.primaryEnv;
+	const chosen = envId || (primary && envs.some(e => e.id === primary) ? primary : "local");
+	const env = envs.find(e => e.id === chosen)?.kind === "wsl" ? chosen : undefined;
 
 	// Recent projects: ones opened here first, then every folder that has omp sessions.
 	const projects = useMemo(() => {
@@ -65,12 +68,12 @@ export function Welcome() {
 						<small>{t("실행 환경")}</small>
 						<div className="seg" role="radiogroup" aria-label={t("실행 환경")}>
 							{envs.map(e => (
-								<button type="button" key={e.id} role="radio" aria-checked={e.id === envId} className={e.id === envId ? "on" : ""} onClick={() => setEnvId(e.id)}>
+								<button type="button" key={e.id} role="radio" aria-checked={e.id === chosen} className={e.id === chosen ? "on" : ""} onClick={() => setEnvId(e.id)}>
 									{e.kind === "local" ? t("이 PC") : e.label}
 								</button>
 							))}
 						</div>
-						{env && <small>{t("고른 폴더에서 {env} 안의 omp가 실행됩니다. Windows 폴더는 /mnt/c/… 경로로 열립니다.", { env: envs.find(e => e.id === envId)?.label ?? "" })}</small>}
+						{env && <small>{t("고른 폴더에서 {env} 안의 omp가 실행됩니다. Windows 폴더는 /mnt/c/… 경로로 열립니다.", { env: envs.find(e => e.id === chosen)?.label ?? "" })}</small>}
 					</div>
 				)}
 				{!remote && (

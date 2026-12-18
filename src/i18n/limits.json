@@ -958,5 +958,30 @@
 		"en": "Arrange as a 2×2 grid",
 		"ja": "2×2 のグリッドに並べる",
 		"zh": "排成 2×2 网格"
+	},
+	"omp 환경": {
+		"en": "omp environment",
+		"ja": "omp 環境",
+		"zh": "omp 环境"
+	},
+	"omp CLI를 WSL에서 쓰고 있다면 그 배포판을 고르세요. 계정(로그인), 모델, omp 설정, 플러그인, 사용량이 CLI와 같아지고, 새 세션도 기본으로 그곳에서 실행됩니다.": {
+		"en": "If you use the omp CLI inside WSL, pick that distro. Accounts (logins), models, omp settings, plugins and usage then match the CLI, and new sessions start there by default.",
+		"ja": "omp CLI を WSL で使っている場合は、そのディストリビューションを選んでください。アカウント(ログイン)、モデル、omp 設定、プラグイン、使用量が CLI と同じになり、新しいセッションも既定でそこで実行されます。",
+		"zh": "如果你在 WSL 中使用 omp CLI,请选择该发行版。账户(登录)、模型、omp 设置、插件和用量将与 CLI 一致,新会话也默认在那里运行。"
+	},
+	"로그인과 설정을 가져올 omp": {
+		"en": "omp to take logins and settings from",
+		"ja": "ログインと設定の取得元 omp",
+		"zh": "读取登录和设置的 omp"
+	},
+	"고른 환경을 지금 찾을 수 없습니다. WSL이 켜져 있는지 확인하세요.": {
+		"en": "The chosen environment cannot be found right now. Check that WSL is running.",
+		"ja": "選んだ環境が今は見つかりません。WSL が起動しているか確認してください。",
+		"zh": "当前找不到所选环境。请确认 WSL 正在运行。"
+	},
+	"기본 omp 환경을 찾을 수 없습니다. 설정 › 일반에서 다시 고르세요.": {
+		"en": "The default omp environment cannot be found. Choose it again in Settings › General.",
+		"ja": "既定の omp 環境が見つかりません。設定 › 一般で選び直してください。",
+		"zh": "找不到默认的 omp 环境。请在 设置 › 常规 中重新选择。"
 	}
 }
